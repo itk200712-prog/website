@@ -16,6 +16,8 @@
 //                          තේරුණේ නැති පණිවිඩ log කිරීම (src/lib/chatbot.ts)
 // ============================================================================
 
+import { resolveKnowledgeChoice,officerConfirmationChoice } from '@/lib/chatbot-context';
+import { officerAvailabilityFollowUp } from '@/lib/live-chat-availability';
 import { Fragment, useEffect, useRef, useState } from "react";
 import { ArrowRight, Bell, BellOff, Bot, Building2, CheckCircle2, Clock, Facebook, Fuel, Images, Loader2, Lock, Minus, Newspaper, Search, Send, Sparkles, Trash2, UserRound, X } from "lucide-react";
 import { MessageImageIcon as MessageCircle, PhoneImageIcon as Phone, PhoneImageIcon as PhoneCall } from "@/components/site-icons";
@@ -231,7 +233,8 @@ export function LiveChat() {
   const [sessionActive, setSessionActive] = useState(false);
   const [officerJoined, setOfficerJoined] = useState(false);
   // 🕘 Live Chat කාර්යාල වේලාව (Asia/Colombo) — තත්පර 30කට වරක් refresh වේ
-  const [liveHours, setLiveHours] = useState(() => getLiveChatHoursStatus());
+  const serverClockRef=useRef(new Date());
+  const [liveHours, setLiveHours] = useState(() => ({...getLiveChatHoursStatus(),open:false}));
   // visitor ඇසූ භාෂාව officer flow එක පුරාම තබා ගන්න — ඊළඟ Yes/No click එකකදීත්
   // මුල් සිංහල පණිවිඩය අතේ නැති නිසා page locale එකෙන් විතරක් තීරණය කරන්න බෑ.
   const [officerReplySi, setOfficerReplySi] = useState<boolean | null>(null);
@@ -381,8 +384,10 @@ export function LiveChat() {
 
   // 🕘 කාර්යාල වේලාව තත්‍ය වේලාවෙන්ම තබා ගන්න (widget එක ඇරලා තියෙද්දී වේලාව පැන ගියත්)
   useEffect(() => {
-    const id = setInterval(() => setLiveHours(getLiveChatHoursStatus()), 30_000);
-    return () => clearInterval(id);
+    let alive=true;
+    const check=async()=>{try{const res=await fetch('/api/live-chat/availability',{cache:'no-store'});const data=await res.json();if(alive&&res.ok&&data.ok&&typeof data.status?.open==='boolean'){serverClockRef.current=new Date(data.serverNow);setLiveHours(data.status);}}catch{if(alive)setLiveHours(s=>({...s,open:false}));}};
+    void check();const id=setInterval(()=>void check(),30_000);
+    return()=>{alive=false;clearInterval(id);};
   }, []);
 
   // ── session + පළමු පණිවිඩය ──
@@ -484,7 +489,7 @@ export function LiveChat() {
         return;
       }
       // 🕘 කාර්යාල වේලාවෙන් පිටත නම් ඊළඟ විවෘත වේලාව පෙන්වනවා
-      if (showLiveChatClosedNotice(responseSi)) return;
+      if (await showLiveChatClosedNotice(responseSi)) return;
       // 🔒 direct live chat නෑ — Baymax හරහා ඇමතුමක් ඉල්ලා නිලධාරියා join වෙනකම් ඉන්න ඕන
       setTab("chat");
       setPanel(null);
@@ -676,7 +681,7 @@ export function LiveChat() {
 
     if (key === "contact") {
       setOfficerReplySi(responseSi);
-      if (showLiveChatClosedNotice(responseSi)) return;
+      if (await showLiveChatClosedNotice(responseSi)) return;
       setTab("chat");
       setPanel("contact");
       setCSent(false);
@@ -684,8 +689,8 @@ export function LiveChat() {
         from: "bot",
         bold: responseSi ? "📨 සජීවී සම්බන්ධය" : "📨 Contact Live Chat",
         text: responseSi
-          ? "ඔබේ නම, NIC සහ දුරකථන අංකය පහත ඇතුළත් කර Submit කරන්න.\nඅපගේ නිලධාරියෙක් ඉක්මනින් ඔබට කතා කරනවා."
-          : "Enter your Name, NIC and Phone Number below, then press Submit.\nOne of our officers will contact you shortly.",
+          ? "ඔබේ නම, NIC සහ දුරකථන අංකය පහත ඇතුළත් කර Submit කරන්න.\nඅපගේ නිලධාරියෙකු ලබාගත හැකි විට ඔබට කතා කරනු ඇත."
+          : "Enter your Name, NIC and Phone Number below, then press Submit.\nAn officer can contact you when available.",
       });
     }
   }
@@ -1099,14 +1104,31 @@ export function LiveChat() {
     // NIC = ඉලක්කම් 9ක් + V හෝ ඉලක්කම් 12ක් · Phone = 0+ඉලක්කම් 9ක් හෝ +94+ඉලක්කම් 9ක්
     if (validateNic(nic) || validatePhone(phone)) return;
     // 🕘 form එක ඇරලා තියෙද්දී කාර්යාල වේලාව ඉවර වුණොත් ඉල්ලීම නොයවයි
-    if (showLiveChatClosedNotice(responseSi)) return;
     setBusy(true);
+    if (await showLiveChatClosedNotice(responseSi)){setBusy(false);return;}
     const ref = `LC-${Date.now().toString(36).toUpperCase().slice(-6)}`;
     push({ from: "me", text: `${name} · ${nic} · ${phone}` });
+    // ✅ admin ට Live Chats ලැයිස්තුවේ පේන්න session එකක් හදනවා (නම · දුරකථන · reference)
+    const cbNote = `📞 Callback request · ${ref} · NIC ${nic} · ${phone}`;
+    try {
+      const sb = createAnonClient();
+      const key = sessionKey || sessionRef.current;
+      const { error } = await sb.rpc("chat_identify", { p_session: key, p_name: name, p_phone: phone, p_note: cbNote });
+      if (error) throw new Error(error.message);
+      setSessionActive(true);
+      try { localStorage.setItem("mpcs_chat_request", "1"); } catch { /* ignore */ }
+    } catch {
+      setBusy(false);
+      if(await showLiveChatClosedNotice(responseSi))return;
+      push({from:'bot',text:responseSi?'ඉල්ලීම සුරැකී ඇති බව තහවුරු කළ නොහැක. කරුණාකර නැවත උත්සාහ කරන්න හෝ “පණිවිඩය” tab එක භාවිත කරන්න.':'Your request could not be confirmed. Please retry or use the Message tab.'});
+      return;
+    }
+
+    let mailAccepted=0;
     try {
       // ✅ ㉕ Admin → Emails → "Live Chat Requests & Callbacks" route එකේ හැම ලිපිනයකටම
       const { sendToRoute } = await import("@/lib/mail-routes");
-      await sendToRoute("livechat", {
+      mailAccepted=await sendToRoute("livechat", {
         _subject: `🔔 Live Chat contact request — ${name} (${ref})`,
         _template: "table",
         Source: "Website Live Chat — Contact Request",
@@ -1135,22 +1157,6 @@ export function LiveChat() {
     }
     void logEvent("contact", ref, 0, sessionRef.current);
 
-    // ✅ admin ට Live Chats ලැයිස්තුවේ පේන්න session එකක් හදනවා (නම · දුරකථන · reference)
-    const cbNote = `📞 Callback request · ${ref} · NIC ${nic} · ${phone}`;
-    try {
-      const sb = createAnonClient();
-      const key = sessionKey || sessionRef.current;
-      const { error } = await sb.rpc("chat_identify", { p_session: key, p_name: name, p_phone: phone, p_note: cbNote });
-      // SQL block එක තවම run කරලා නැත්නම් — session එක හදලා note එක යවන පරණ ක්‍රමයට වැටෙනවා
-      if (error) {
-        await sb.rpc("chat_start", { p_session: key });
-        await sb.rpc("chat_send", { p_session: key, p_body: cbNote, p_name: name });
-      }
-      setSessionActive(true);
-      try { localStorage.setItem("mpcs_chat_request", "1"); } catch { /* ignore */ }
-    } catch {
-      /* ignore */
-    }
 
     setBusy(false);
     setCName("");
@@ -1162,8 +1168,8 @@ export function LiveChat() {
       from: "bot",
       bold: responseSi ? "✅ ඉල්ලීම යවන ලදි" : "✅ Request sent",
       text: responseSi
-        ? "ඔබේ තොරතුරු අපගේ කාර්යාලයට ලැබුණා.\nතහවුරු කිරීමේ email එකක් ද යවා ඇත.\n\n⏱ විනාඩි කීපයක් ඇතුළත අපගේ නිලධාරියෙක් ඔබට කතා කරනවා.\n\nකරුණාකර දුරකථනය ළඟ රැඳී සිටින්න."
-        : "Your details have reached our office and a confirmation email was sent.\n\n⏱ Our officer will contact you within a few minutes.\n\nPlease keep your phone close.",
+        ? `ඔබේ ඉල්ලීම කාර්යාලයේ Live Chat ලැයිස්තුවට සුරැකුණා.\n${mailAccepted>0?'නිලධාරි email දැනුම්දීම SMTP සේවය භාරගෙන ඇත; inbox ලැබීම තහවුරු නැහැ.':'Email දැනුම්දීම තහවුරු කළ නොහැක; ඉල්ලීම සුරැකී ඇත.'}\n\nනිලධාරියෙකු ලබාගත හැකි විට ඔබට කතා කරනු ඇත. වහාම ඇමතුමක් ලැබෙන බව සහතික කළ නොහැක.`
+        : `Your request was saved to the office Live Chat list.\n${mailAccepted>0?'The officer email notification was accepted by SMTP; inbox delivery is unconfirmed.':'Email notification is unconfirmed; your request remains saved.'}\n\nAn officer can contact you when available. An immediate callback is not guaranteed.`,
       card: "waiting",
       ref,
     });
@@ -1415,11 +1421,17 @@ export function LiveChat() {
    * නොයවා, ඊළඟට විවෘත වන වේලාව කියා දෙනවා. දැනටමත් join වී ඇති
    * සංවාදයකට මෙයින් බාධාවක් නෑ. @returns වසා ඇති බව දැනුම් දුන්නා නම් true
    */
-  function showLiveChatClosedNotice(responseSi: boolean = contactReplySi): boolean {
+  async function showLiveChatClosedNotice(responseSi: boolean = contactReplySi): Promise<boolean> {
     setOfficerReplySi(responseSi);
-    const status = getLiveChatHoursStatus();
+    const myFlow=flowRef.current;
+    let status:ReturnType<typeof getLiveChatHoursStatus>,serverNow:Date;
+    try { const res=await fetch('/api/live-chat/availability',{cache:'no-store'});const data=await res.json();if(!res.ok||!data.ok||typeof data.status?.open!=='boolean')throw new Error('availability unavailable');status=data.status;serverNow=new Date(data.serverNow); }
+    catch {if(flowRef.current!==myFlow)return true;push({from:'bot',text:responseSi?'සේවා වේලාව තහවුරු කළ නොහැක. ටික වේලාවකින් නැවත උත්සාහ කරන්න. “පණිවිඩය” tab එකෙන් පණිවිඩයක් තැබිය හැක.':'Unable to verify officer service hours. Please try again shortly or leave a message in the Message tab.'});return true;}
+    if(flowRef.current!==myFlow)return true;
+    serverClockRef.current=serverNow;
     setLiveHours(status);
-    if (status.open || canUseLiveChat(liveStatus)) return false;
+    if (status.open) return false;
+    convoRef.current.officerConfirmation=false;
     setTab("chat");
     setPanel(null);
     setCSent(false);
@@ -1427,18 +1439,20 @@ export function LiveChat() {
       from: "bot",
       bold: responseSi ? "🕘 Live Chat දැන් වසා ඇත" : "🕘 Live Chat is closed right now",
       text: responseSi
-        ? `මේ වෙලාවේ සජීවී නිලධාරියෙක් සම්බන්ධ කර ගැනීම අපහසුයි.\nකරුණාකර ${nextLiveChatOpenPhrase(true)} නැවත සම්බන්ධ වෙන්න.\n\nLive Chat වේලාවන්:\n${liveChatHoursText(true)}\n\nඊට අතරතුරු මට (Baymax) ඕනෑම දෙයක් අහන්න පුළුවන්. පණිවිඩයක් තියන්න ඕන නම් උඩ තියෙන “පණිවිඩය” tab එක පාවිච්චි කරන්න — නිලධාරීන් ඊළඟ කාර්යාල වේලාවේදී එය බලනවා.`
-        : `It's difficult to connect you with a live officer at this time.\nPlease reconnect ${nextLiveChatOpenPhrase(false)}.\n\nLive Chat hours:\n${liveChatHoursText(false)}\n\nIn the meantime, you can ask me (Baymax) anything. If you'd like to leave a message, use the “Message” tab above — our officers will see it during the next office hours.`,
-      chips: si ? MENU_CHIPS_SI : MENU_CHIPS_EN,
+        ? `මේ වෙලාවේ සජීවී නිලධාරියෙක් සම්බන්ධ කර ගැනීම අපහසුයි.\nකරුණාකර ${nextLiveChatOpenPhrase(true,serverNow)} නැවත සම්බන්ධ වෙන්න.\n\nLive Chat වේලාවන්:\n${liveChatHoursText(true)}\n\nඊට අතරතුරු මට (Baymax) ඕනෑම දෙයක් අහන්න පුළුවන්. පණිවිඩයක් තියන්න ඕන නම් උඩ තියෙන “පණිවිඩය” tab එක පාවිච්චි කරන්න — නිලධාරීන් ඊළඟ කාර්යාල වේලාවේදී එය බලනවා.`
+        : `It's difficult to connect you with a live officer at this time.\nPlease reconnect ${nextLiveChatOpenPhrase(false,serverNow)}.\n\nLive Chat hours:\n${liveChatHoursText(false)}\n\nIn the meantime, you can ask me (Baymax) anything. If you'd like to leave a message, use the “Message” tab above — our officers will see it during the next office hours.`,
+      chips: responseSi ? MENU_CHIPS_SI : MENU_CHIPS_EN,
     });
     void logEvent("live_outside_hours", "", 0, sessionRef.current);
     return true;
   }
 
   // ── "Do you want to contact an officer?" — Yes / No ──
-  function askOfficer(responseSi: boolean = contactReplySi) {
+  async function askOfficer(responseSi: boolean = contactReplySi) {
     setOfficerReplySi(responseSi);
-    if (showLiveChatClosedNotice(responseSi)) return;
+    if (await showLiveChatClosedNotice(responseSi)) return;
+    convoRef.current.officerConfirmation=true;
+    convoRef.current.replySi=responseSi;
     setTab("chat");
     setPanel(null);
     setCSent(false);
@@ -1446,8 +1460,8 @@ export function LiveChat() {
       from: "bot",
       bold: responseSi ? "🤝 නිලධාරියෙක් සම්බන්ධ කරගන්නද?" : "🤝 Do you want to contact an officer?",
       text: responseSi
-        ? "අපගේ නිලධාරියෙක් ඔබට කෙලින්ම කතා කරන්න පුළුවන්.\nඔබේ නම, NIC සහ දුරකථන අංකය දුන්නොත් විනාඩි කීපයක් ඇතුළත අපි සම්බන්ධ කරගන්නම්."
-        : "One of our officers can call you back directly.\nShare your name, NIC and phone number and we will contact you within a few minutes.",
+        ? "අපගේ නිලධාරියෙක් ඔබට කෙලින්ම කතා කරන්න පුළුවන්.\nඔබේ නම, NIC සහ දුරකථන අංකය දුන්නොත් නිලධාරියෙකු ලබාගත හැකි විට ඔබට සම්බන්ධ වේ."
+        : "One of our officers can call you back directly.\nShare your name, NIC and phone number and an officer can contact you when available.",
       choices: [
         { label: responseSi ? "ඔව්, සම්බන්ධ කරගන්න" : "Yes, contact me", kind: "yes" },
         { label: responseSi ? "නෑ, පස්සේ" : "No, not now", kind: "no" },
@@ -1461,8 +1475,8 @@ export function LiveChat() {
       from: "bot",
       bold: responseSi ? "🙏 කමක් නෑ" : "🙏 No problem",
       text: responseSi
-        ? "ඕනෑම වෙලාවක “Contact Live Chat” බොත්තමෙන් අපිට කියන්න පුළුවන්.\n📞 දැන්ම කතා කරන්න ඕන නම්: " + SITE.phones[0]
-        : "You can reach us anytime with the “Contact Live Chat” button.\n📞 To talk right now: " + SITE.phones[0],
+        ? "නිලධාරි සේවා වේලාව තුළ “Contact Live Chat” බොත්තමෙන් අපිට කියන්න පුළුවන්.\n📞 දැන්ම කතා කරන්න ඕන නම්: " + SITE.phones[0]
+        : "During officer service hours you can use the “Contact Live Chat” button.\n📞 To talk right now: " + SITE.phones[0],
       chips: responseSi ? ["කාර්යාල වේලාවන්", "සාමාජික සොයන්න"] : ["Office hours", "Find Member"],
     });
     void logEvent("decline_officer", "", 0, sessionRef.current);
@@ -1668,6 +1682,7 @@ export function LiveChat() {
       if (!result) return false;
 
       if (result.ambiguous && result.alternatives.length > 1) {
+        convoRef.current.pendingKnowledge={ids:result.alternatives.map(e=>e.id),labels:result.alternatives.map(e=>(rsi?e.title_si:e.title_en).slice(0,54)),si:rsi};
         push({
           from: "bot",
           bold: rsi ? "🤔 මේවායින් කෝකද අදහස් කළේ?" : "🤔 Which one did you mean?",
@@ -1681,7 +1696,16 @@ export function LiveChat() {
         return true;
       }
 
-      const entry = result.entry;
+      showKnowledgeEntry(result.entry,q,rsi);
+      return true;
+    } catch {
+      setTyping(false);
+      return false;
+    }
+  }
+
+  function showKnowledgeEntry(entry:IndexedKnowledgeEntry,q:string,rsi:boolean){
+    convoRef.current.pendingKnowledge=undefined;
       const body = rsi ? entry.body_si : entry.body_en;
       const phone = body.match(/0\d{2}\s\d{3}\s\d{4}/)?.[0];
       const phoneIntent = /(phone|telephone|number|contact|call|manager|දුරකථන|අංකය|අමතන්න|කළමනාකරු|නොම්බර)/i.test(q);
@@ -1704,12 +1728,7 @@ export function LiveChat() {
       });
       convoRef.current.lastIntent = "knowledge";
       if (entry.topic) convoRef.current.lastTopic = entry.topic;
-      void logEvent("knowledge", `${entry.id} · ${q}`, Math.round(result.score), sessionRef.current);
-      return true;
-    } catch {
-      setTyping(false);
-      return false;
-    }
+      void logEvent("knowledge", `${entry.id} · ${q}`, 0, sessionRef.current);
   }
 
   /**
@@ -1801,10 +1820,30 @@ export function LiveChat() {
     const n = norm(q);
     if (!q) return;
 
+    const previous=convoRef.current;
+    const rsi=replyIsSi(q,si,previous.replySi);
+    convoRef.current.replySi=rsi;
+    if(previous.pendingKnowledge){
+      const selection=resolveKnowledgeChoice(q,previous.pendingKnowledge);
+      if(selection.kind==='selected'){const entry=(await loadKnowledge()).find(e=>e.id===selection.id);if(entry){showKnowledgeEntry(entry,q,selection.si);return;}}
+      if(selection.kind==='invalid'){push({from:'bot',text:previous.pendingKnowledge.si?`කරුණාකර 1 සිට ${previous.pendingKnowledge.ids.length} දක්වා අංකයක් හෝ අදාළ බොත්තම තෝරන්න.`:`Please choose a number from 1 to ${previous.pendingKnowledge.ids.length}, or tap its button.`});return;}
+      convoRef.current.pendingKnowledge=undefined;
+    }
+    if(previous.officerConfirmation){
+      const choice=officerConfirmationChoice(q);convoRef.current.officerConfirmation=false;
+      if(choice==='yes'){await runAction('contact',rsi);return;}
+      if(choice==='no'){declineContact(rsi);return;}
+    }
+    const availabilityQuestion=officerAvailabilityFollowUp(q,convoRef.current.lastIntent==='officer_hours'?convoRef.current.lastOfficerQuestion:undefined);
+    if(availabilityQuestion){
+      const myFlow=flowRef.current;setTyping(true);
+      try{const res=await fetch('/api/live-chat/availability',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:availabilityQuestion,language:rsi?'si':'en'}),cache:'no-store'});const data=await res.json();if(flowRef.current!==myFlow)return;if(!res.ok||!data.ok)throw new Error('availability');push({from:'bot',bold:data.answer.title,text:data.answer.text,chips:rsi?['පණිවිඩයක් යවන්න','කාර්යාල දුරකථන']:['Send a Message','Office Phones']});convoRef.current.lastIntent='officer_hours';convoRef.current.lastOfficerQuestion=availabilityQuestion;}
+      catch{if(flowRef.current===myFlow)push({from:'bot',text:rsi?'මේ මොහොතේ වේලාව තහවුරු කළ නොහැක. නැවත උත්සාහ කරන්න.':'Unable to verify service hours. Please try again.'});}finally{if(flowRef.current===myFlow)setTyping(false);}return;
+    }
     // action shortcut
     const hit = ACTIONS.find((a) => norm(a.en) === n || norm(a.si) === n || (a.key === "find" && /^(search again|නැවත සොයන්න)$/.test(n)));
     if (hit) {
-      await runAction(hit.key, replyIsSi(q, si));
+      await runAction(hit.key, rsi);
       return;
     }
 
@@ -1847,7 +1886,6 @@ export function LiveChat() {
     //  Baymax brain (④) — smalltalk, නම මතක තබා ගැනීම, fuel/news/gallery
     //  patterns ඔක්කොම src/lib/chatbot.ts එකේ — අලුත් වචන එතැනින් ට්‍රේන් කරන්න
     // ───────────────────────────────────────────────────────────────────────
-    const rsi = replyIsSi(q, si);
     // 👋 Greeting නම = sign in වී ඇති profile එකේ username/නම විතරක්.
     // Guest ට සහ chat එකේ නම කියපු අයට නම හිස් — "Hi" පමණයි. වෙනත්
     // visitor කෙනෙක් මේ browser එකේ කියපු නමක් කවදාවත් පාවිච්චි වෙන්නේ නෑ.
@@ -1936,7 +1974,7 @@ export function LiveChat() {
       setOfficerReplySi(rsi);
       convoRef.current.lastIntent = "officer";
       void logEvent("intent_officer", q, 0, sessionRef.current);
-      askOfficer(rsi);
+      await askOfficer(rsi);
       return;
     }
 
@@ -2091,7 +2129,7 @@ export function LiveChat() {
     // පැමිණිල්ලක් → නිලධාරියකුට භාරදීම (වඩාත් වෘත්තීයයි)
     if (detectComplaint(q)) {
       void logEvent("intent_complaint", q, 0, sessionRef.current);
-      askOfficer(rsi);
+      await askOfficer(rsi);
       return;
     }
 
@@ -2287,7 +2325,7 @@ export function LiveChat() {
   const showTypingNow = shouldShowTyping(liveStatus, agentTyping);
   const canChat = canUseLiveChat(liveStatus);   // 🔒 joined විට විතරක් composer unlock
   const liveOfficeClosed = !liveHours.open && !canChat; // 🕘 joined සංවාදයකට බාධා නෑ
-  const nextLiveOpenPhrase = nextLiveChatOpenPhrase(si);
+  const nextLiveOpenPhrase = nextLiveChatOpenPhrase(si,serverClockRef.current);
 
   // ─────────────────────────────────────────────────────────────────────────
   return (
@@ -2689,6 +2727,7 @@ export function LiveChat() {
                               key={c.kind}
                               onClick={() => {
                                 setMsgs((xs) => xs.map((x) => (x.id === m.id ? { ...x, choices: undefined, chips: undefined } : x)));
+                                convoRef.current.officerConfirmation=false;
                                 if (c.kind === "yes") void runAction("contact", contactReplySi);
                                 else declineContact(contactReplySi);
                               }}

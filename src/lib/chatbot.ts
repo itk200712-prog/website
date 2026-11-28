@@ -55,7 +55,7 @@ export function cleanText(raw: string): string {
 }
 
 const SINGLISH_WORDS =
-  /\b(kohomada|kohomadha|komada|ayubowan|aayubowan|hodin|hodai|hondin|hondai|sthuthi|stuthi|bohoma|mage|oyage|oyata|mata|mama|udaw|udawwak|puluwanda|puluvanda|kiyada|monawada|hari|ela|machan|samajika|samajikaya|puwath|thethipola|pinthura|thel|mila|ganan|kiyanna|balanna|pennanna|ona|onee|oona|oni|awashya|awashyai|kenek|kenekwa|kenekta|kenekuta|sambanda|sambandha|sambadha|karaganna|karagannawa|katha|kathakaranna|niladari|niladhari|karyalaya|karyalaye|karunakarala|karunakara)\b/;
+  /\b(kohomada|kohomadha|komada|ayubowan|aayubowan|hodin|hodai|hondin|hondai|sthuthi|stuthi|bohoma|mage|oyage|oyata|mata|mama|udaw|udawwak|puluwanda|puluvanda|kiyada|monawada|hari|ela|machan|samajika|samajikaya|puwath|thethipola|pinthura|thel|mila|ganan|kiyanna|balanna|pennanna|ona|onee|oona|oni|awashya|awashyai|kenek|kenekwa|kenekta|kenekuta|sambanda|sambandha|sambadha|karaganna|karagannawa|katha|kathakaranna|niladari|niladhari|karyalaya|karyalaye|karunakarala|karunakara|ahakida|ahakidha|hakida|passe|pasu|kalin|karanna|karanawada|karannada|eka|eke|ehema|mehema|meka|mokadda|mokakda|monada|kiyala|sinhala|sinhalen|sinhalayen|welawata|welawa|senasurada|irida|ehenam|ethakota|dan|heta)\b/;
 
 /** පණිවිඩය සිංහල/Singlish නම් true — reply සිංහලෙන්ද English වලින්ද තීරණය කරයි */
 export function isSiMessage(raw: string): boolean {
@@ -64,8 +64,11 @@ export function isSiMessage(raw: string): boolean {
 }
 
 /** reply භාෂාව — පණිවිඩය අනුව, බැරිනම් site භාෂාව අනුව */
-export function replyIsSi(raw: string, siteSi: boolean): boolean {
-  return isSiMessage(raw) ? true : siteSi;
+export function replyIsSi(raw: string, siteSi: boolean, previousSi?: boolean): boolean {
+  if (/\b(in english|reply in english|answer in english|english please)\b/i.test(raw)) return false;
+  if (isSiMessage(raw)) return true;
+  if (/^[\d\s.,!?]+$/.test(raw) || /^(ok|yes|no|more|next|first|second|third|more details|tell me more|give an example|make it shorter)$/i.test(raw.trim())) return previousSi ?? siteSi;
+  return siteSi;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -586,6 +589,10 @@ export interface BaymaxMemory {
   lastIntent?: string;
   name?: string;
   lastTopic?: string;
+  replySi?: boolean;
+  pendingKnowledge?: import('./chatbot-context').KnowledgeChoices;
+  officerConfirmation?: boolean;
+  lastOfficerQuestion?: string;
 }
 
 /**

@@ -8,6 +8,9 @@
 //  Enable/Model settings දෙක system_settings (public) එකේ — ඒවා රහස් නෙමෙයි.
 // ============================================================================
 
+import { sameRequestOrigin } from '@/lib/same-origin';
+import { replyIsSi } from '@/lib/chatbot';
+import { isOfficerAvailabilityQuestion,officerAvailabilityAnswer } from '@/lib/live-chat-availability';
 import { NextRequest, NextResponse } from "next/server";
 import {
   buildGeminiRequest,
@@ -37,14 +40,7 @@ function json(body: Record<string, unknown>, status = 200) {
 
 /** අපේම site එකෙන් එන request විතරක් (පිට අයට quota එක කන්න බෑ) */
 function sameOrigin(req: NextRequest): boolean {
-  const source = req.headers.get("origin") || req.headers.get("referer");
-  if (!source) return process.env.NODE_ENV !== "production";
-  try {
-    const host = (req.headers.get("x-forwarded-host") || req.nextUrl.host).split(",")[0].trim();
-    return new URL(source).host === host;
-  } catch {
-    return false;
-  }
+  return sameRequestOrigin(req,process.env.NODE_ENV!=="production");
 }
 
 // සරල rate-limit එකක් (serverless instance එක තුළ) — IP එකකට විනාඩියකට 12යි
@@ -324,7 +320,8 @@ export async function POST(req: NextRequest) {
   }
   const question = normalizeAiQuestion(body.question);
   if (question.length < 2) return json({ ok: false, reason: "empty_question" }, 400);
-  const language: BaymaxAiLanguage = body.language === "en" ? "en" : "si";
+  const language: BaymaxAiLanguage = replyIsSi(question,body.language!=="en")?"si":"en";
+  if(isOfficerAvailabilityQuestion(question)){const answer=officerAvailabilityAnswer(question,language==="si");return json({ok:true,answer:answer.title+"\n\n"+answer.text});}
   const history = normalizeAiHistory(body.history);
 
   const c = await loadConfig();

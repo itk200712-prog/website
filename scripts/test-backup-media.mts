@@ -196,7 +196,7 @@ try {
   await assert.rejects(listStoragePaths(async () => { throw new Error('storage down'); }), /storage down/); pass('Storage listing errors are not reported as zero files');
 
   const snapshotMap=new Map(SITE_SOURCE_FILES.map(file=>[file.path,file.content]));
-  for(const path of ['src/app/globals.css','src/app/news/page.tsx','src/components/news-client.tsx','src/components/site-footer.tsx','src/components/gazette-library.tsx','src/components/gazette-reader.tsx','src/lib/gazettes-server.ts','src/lib/gazettes-admin-server.ts','src/app/admin/gazettes/page.tsx','src/app/api/gazettes/[id]/file/route.ts','src/app/register/page.tsx','src/components/registration-area-picker.tsx','src/lib/registration-areas.ts','src/lib/registered-accounts.ts','src/lib/auth.ts','src/app/admin/members/page.tsx','src/lib/backup.ts'])assert.equal(snapshotMap.get(path),readFileSync(path,'utf8'),`Current release source missing/stale: ${path}`);
+  for(const path of ['src/app/globals.css','src/app/news/page.tsx','src/components/news-client.tsx','src/components/site-footer.tsx','src/components/gazette-library.tsx','src/components/gazette-reader.tsx','src/lib/gazettes-server.ts','src/lib/gazettes-admin-server.ts','src/app/admin/gazettes/page.tsx','src/app/api/gazettes/[id]/file/route.ts','src/app/register/page.tsx','src/components/registration-area-picker.tsx','src/lib/registration-areas.ts','src/lib/registered-accounts.ts','src/lib/auth.ts','src/lib/chatbot-context.ts','src/lib/live-chat-availability.ts','src/app/api/live-chat/availability/route.ts','src/components/live-chat.tsx','scripts/test-chatbot-context.mts','src/app/admin/members/page.tsx','src/lib/backup.ts'])assert.equal(snapshotMap.get(path),readFileSync(path,'utf8'),`Current release source missing/stale: ${path}`);
   for(const file of SITE_SOURCE_FILES)assert.equal(file.content,readFileSync(file.path,'utf8'),file.path+' snapshot mismatch');
   pass('Actual generated source snapshot matches current release files, including Gazette/glass styles, News language fix, WhatsApp and signup area/admin features');
   const slice=new Uint8Array([99,1,2,3,88]).subarray(1,4);assert.equal(await sha256Hex(slice),await sha256Hex(new Uint8Array([1,2,3])));
@@ -425,7 +425,7 @@ try {
   pass('Full ZIP contains visible media/board binary, schema, source, registers, and valid hashes for EVERY file');
   for(const file of SITE_SOURCE_FILES)assert.equal(await zip.file(`site-source/${file.path}`)!.async('string'),file.content);
   const archivedSchema=await zip.file('schema.sql')!.async('string');
-  assert(archivedSchema.includes('MEMBER REGISTRATION AREAS MIGRATION START'));assert(archivedSchema.includes('can_restore_gazettes'));assert(archivedSchema.includes("gazette_schema_version','3"));
+  assert(archivedSchema.includes('MEMBER REGISTRATION AREAS MIGRATION START'));assert(archivedSchema.includes('live_officer_service_open(clock_timestamp())'));assert(archivedSchema.includes('can_restore_gazettes'));assert(archivedSchema.includes("gazette_schema_version','3"));
   assert(!Object.keys(zip.files).some(path=>/(^|\/)\.env(?:\.|$)/.test(path)));
   pass('Normal ZIP carries every actual release source byte plus canonical Gazette-v3/signup SQL, with no environment files');
   const recoveredSource=mkdtempSync(join(tmpdir(),'release-source-recovery-'));

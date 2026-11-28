@@ -106,7 +106,7 @@ import { readdirSync, statSync } from "node:fs";
 import { relative } from "node:path";
 
 const AUTO_ROOTS = ["src", "."]; // src එකේ සියල්ල + root config files
-const AUTO_EXT = /\.(tsx?|css|md|json|mjs)$/;
+const AUTO_EXT = /\.(tsx?|mts|cts|css|md|json|mjs)$/;
 const DENY = [
   /\.generated\.ts$/,
   /^\.env/,

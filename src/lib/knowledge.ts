@@ -590,14 +590,20 @@ function staticEntries(data: KnowledgeSourceData): KnowledgeEntry[] {
       title_si: "වෙබ් ගිණුම, Sign In සහ මුරපද උපකාර",
       title_en: "Website account, sign-in & password help",
       body_si:
-        "වෙබ් අඩවියේ සාමාජික ගිණුමක් හැදීමට Register පිටුවේ සම්පූර්ණ නම, NIC අංකය, දුරකථන අංකය සහ මුරපදයක් ඇතුළත් කරන්න. NIC එක ඉලක්කම් 12ක් හෝ ඉලක්කම් 9ක් + V විය යුතුය. මුරපදය අවම අකුරු 6ක් විය යුතු අතර ඉතා පොදු/දුර්වල මුරපද තෝරා නොගන්න.\nSign In වීමට NIC අංකය සහ මුරපදය භාවිතා කරන්න. මුරපදය අමතක නම් Sign In පිටුවේ Forgot Password තෝරා නම, NIC සහ දුරකථන අංකය යවා WhatsApp මගින් reset ඉල්ලීමක් යවන්න. Sign in වූ පසු Dashboard එකෙන් profile එක බලා මුරපදය වෙනස් කළ හැක.",
+        "වෙබ් අඩවියේ සාමාජික ගිණුමක් හැදීමට Register පිටුවේ සම්පූර්ණ නම, NIC අංකය, දුරකථන අංකය, ඔබගේ ප්‍රදේශය සහ මුරපදයක් ඇතුළත් කරන්න. Email ලිපිනය විකල්පයකි; Gazette දැනුම්දීම් සඳහා භාවිත වේ. NIC එක ඉලක්කම් 12ක් හෝ ඉලක්කම් 9ක් + V විය යුතුය. මුරපදය අවම අකුරු 6ක් විය යුතු අතර ඉතා පොදු/දුර්වල මුරපද තෝරා නොගන්න.\nSign In වීමට NIC අංකය සහ මුරපදය භාවිතා කරන්න. මුරපදය අමතක නම් Sign In පිටුවේ Forgot Password තෝරා නම, NIC සහ දුරකථන අංකය යවා WhatsApp මගින් reset ඉල්ලීමක් යවන්න. Sign in වූ පසු Dashboard එකෙන් profile එක බලා මුරපදය වෙනස් කළ හැක.",
       body_en:
-        "To create a website member account, use the Register page with your full name, NIC, phone number and a password. The NIC must be 12 digits or 9 digits + V. Passwords need at least 6 characters and should not be common or weak.\nSign in with your NIC and password. If you forget the password, choose Forgot Password on the Sign In page and send your name, NIC and phone number through the WhatsApp reset request. After signing in, you can view your profile and change the password from the Dashboard.",
+        "To create a website member account, use the Register page with your full name, NIC, phone number, Area and a password. A real email address is optional and is used for Gazette notifications. The NIC must be 12 digits or 9 digits + V. Passwords need at least 6 characters and should not be common or weak.\nSign in with your NIC and password. If you forget the password, choose Forgot Password on the Sign In page and send your name, NIC and phone number through the WhatsApp reset request. After signing in, you can view your profile and change the password from the Dashboard.",
       keywords: ["register account", "create account", "sign up", "sign in", "login", "log in", "forgot password", "reset password", "change password", "nic format", "password requirements", "dashboard", "member account", "ගිණුමක් හදන්නේ කොහොමද", "ලියාපදිංචි වීම", "ඇතුළු වීම", "ලොගින්", "මුරපදය අමතකයි", "මුරපදය වෙනස් කරන්න", "මුරපදය reset", "hEndunumpath", "murapadaya amathakai", "login wenna", "account hadanna"],
       href: "/signin",
       linkLabel_si: "Sign In පිටුව",
       linkLabel_en: "Go to Sign In",
       topic: "account-help",
+    },
+    {
+      id: "gazette-access-help", kind: "static", emoji: "📚", title_si: "ගැසට් ප්‍රවේශය සහ PDF බාගැනීම", title_en: "Gazette access and PDF downloads",
+      body_si: "ගැසට් ප්‍රවේශ gate එක ON නම් NIC සහ මුරපදයෙන් පිවිසී Request Access තෝරන්න. දැනුම්දීම් සඳහා සැබෑ email ලිපිනයක් දෙන්න. Server එකෙන් තත්පර 60 සම්පූර්ණ වූ පසු ස්වයංක්‍රීයව ප්‍රවේශය ලැබේ. නැවත ඉල්ලීමක් අවශ්‍ය නැහැ; admin විසින් අවලංගු කළහොත් කාර්යාලය අමතන්න. Gate එක OFF නම් පිවිසීමකින් තොරව කියවිය හැක. Download PDF බොත්තම පෙන්වන්නේ admin විසින් එම ලේඛනය සඳහා බාගැනීම ON කළ විට පමණි.",
+      body_en: "When the Gazette access gate is ON, sign in with your NIC and password, choose Request Access and supply a real notification email. Access becomes available after the server's 60-second wait and persists without repeat requests, unless revoked by an administrator. When the gate is OFF, reading is public. Download PDF appears only when the administrator enables downloading for that document.",
+      keywords: ["gazette", "gazette access", "request access", "download pdf", "ගැසට්", "ගැසට් ප්‍රවේශය", "ගැසට් බාගන්න", "gazette balanne kohomada"], href: "/gazettes", topic: "gazette-access-help",
     },
     {
       id: "f28-help",
@@ -622,9 +628,9 @@ function staticEntries(data: KnowledgeSourceData): KnowledgeEntry[] {
       title_si: "නිලධාරියෙකු සම්බන්ධ කර ගන්නා ආකාරය",
       title_en: "How officer contact works",
       body_si:
-        "නිලධාරියෙකු සමඟ කතා කිරීමට මෙහි \"ඇමතුමක් ඉල්ලන්න\" තෝරා ඔබේ නම, NIC අංකය සහ දුරකථන අංකය දෙන්න. ඔබේ ඉල්ලීම නිලධාරීන්ට දැනුම් දෙන අතර කෙනෙකු සූදානම් වූ විට ඇමතුමක් ලැබේ. Live Chat පණිවිඩ ලිවිය හැක්කේ නිලධාරියෙක් ඔබේ ඉල්ලීම පිළිගෙන chat එකට සම්බන්ධ වූ පසුව පමණි — ඊට පෙර Live Chat එක අගුලු දමා ඇත. Live Chat නිලධාරි සේවය සඳුදා සිට සිකුරාදා දක්වා ඕනෑම දිනක පෙ.ව. 8.30–ප.ව. 5.30 දක්වාත්, සෙනසුරාදා පෙ.ව. 8.30–ප.ව. 1.30 දක්වාත් ලබාගත හැක; ඉරිදා වසා ඇත. සාමාන්‍ය විමසුමක් සඳහා Contact පිටුවේ පණිවිඩ පෝරමයද භාවිතා කළ හැක.",
+        "නිලධාරියෙකු සමඟ කතා කිරීමට මෙහි \"ඇමතුමක් ඉල්ලන්න\" තෝරා ඔබේ නම, NIC අංකය සහ දුරකථන අංකය දෙන්න. ඉල්ලීම සාර්ථකව සුරැකුණු පසු නිලධාරීන්ට එය බැලිය හැක. නිලධාරියෙකු ලබාගත හැකි විට ඔබට සම්බන්ධ වේ; වහාම ඇමතුමක් ලැබෙන බව සහතික කළ නොහැක. Live Chat පණිවිඩ ලිවිය හැක්කේ නිලධාරියෙක් ඔබේ ඉල්ලීම පිළිගෙන chat එකට සම්බන්ධ වූ පසුව පමණි — ඊට පෙර Live Chat එක අගුලු දමා ඇත. Live Chat නිලධාරි සේවය සඳුදා සිට සිකුරාදා දක්වා ඕනෑම දිනක පෙ.ව. 8.30–ප.ව. 5.30 දක්වාත්, සෙනසුරාදා පෙ.ව. 8.30–ප.ව. 1.30 දක්වාත් ලබාගත හැක; ඉරිදා වසා ඇත. සාමාන්‍ය විමසුමක් සඳහා Contact පිටුවේ පණිවිඩ පෝරමයද භාවිතා කළ හැක.",
       body_en:
-        "To speak with an officer, choose “Request a Call” here and leave your name, NIC and phone number. Officers are notified and will call when someone is available. You can type in Live Chat only after an officer accepts your request and joins — before that, Live Chat is locked. Live officer chat is available Monday to Friday (any weekday), 8:30 AM–5:30 PM, and Saturday, 8:30 AM–1:30 PM; it is closed on Sunday. For a general written inquiry, you can also use the message form on the Contact page.",
+        "To speak with an officer, choose “Request a Call” here and leave your name, NIC and phone number. Once saved, the request is visible to officers. An officer can call when available; an immediate callback is not guaranteed. You can type in Live Chat only after an officer accepts your request and joins — before that, Live Chat is locked. Live officer chat is available Monday to Friday (any weekday), 8:30 AM–5:30 PM, and Saturday, 8:30 AM–1:30 PM; it is closed on Sunday. For a general written inquiry, you can also use the message form on the Contact page.",
       keywords: [
         "officer contact process",
         "request callback process",

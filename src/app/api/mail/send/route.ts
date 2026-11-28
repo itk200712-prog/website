@@ -6,6 +6,7 @@
 //  · Auth: admin/superadmin Bearer token හෝ x-backup-secret (cron)
 // ============================================================================
 
+import { isLiveChatOpen } from '@/lib/chatbot';
 import { NextRequest, NextResponse } from "next/server";
 import { loadSmtp, sendMail } from "@/lib/mail-server";
 import { rateLimit, routeEmailsServer, SERVER_MAIL_ROUTES, type ServerMailRoute } from "@/lib/mail-routes-server";
@@ -109,6 +110,7 @@ export async function POST(req: NextRequest) {
   //    (ඒ නිසා මේක open relay එකක් නොවේ — යවන්න පුළුවන් ලිපින තීරණය වෙන්නේ admin විසින්මයි)
   const wanted = String(body?.route ?? "").trim() as ServerMailRoute;
   if (!authed && wanted) {
+    if(wanted==="livechat"&&!isLiveChatOpen())return json({ok:false,reason:"live_chat_closed"},409);
     if (!SERVER_MAIL_ROUTES.includes(wanted)) return json({ ok: false, reason: "bad_route" }, 400);
     const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
     if (!rateLimit(ip, wanted)) return json({ ok: false, reason: "rate_limited" }, 429);

@@ -1487,11 +1487,21 @@ notify pgrst, 'reload schema';
 -- ---------------------------------------------------------------------------
 -- §26. LIVE CHAT v2 — callback request → session · identify · delete chat
 -- ---------------------------------------------------------------------------
+-- New officer requests use Sri Lanka time at the database boundary. Existing joined conversations continue.
+create or replace function public.live_officer_service_open(p_at timestamptz default now()) returns boolean
+language sql stable set search_path='' as $$
+ select extract(isodow from p_at at time zone 'Asia/Colombo') between 1 and 6
+ and (p_at at time zone 'Asia/Colombo')::time >= time '08:30'
+ and (p_at at time zone 'Asia/Colombo')::time < case when extract(isodow from p_at at time zone 'Asia/Colombo')=6 then time '13:30' else time '17:30' end;
+$$;
+revoke all on function public.live_officer_service_open(timestamptz) from public;
+grant execute on function public.live_officer_service_open(timestamptz) to anon,authenticated,service_role;
 create or replace function public.chat_identify(
   p_session text, p_name text default '', p_phone text default '', p_note text default ''
 )
 returns void language plpgsql security definer set search_path = public as $$
 begin
+  if not public.live_officer_service_open(clock_timestamp()) then raise exception 'live_chat_closed' using errcode='42501';end if;
   insert into public.chat_sessions (session_key, visitor_name, visitor_phone, last_message, last_at)
   values (p_session, coalesce(p_name, ''), coalesce(p_phone, ''), left(coalesce(p_note, ''), 160), now())
   on conflict (session_key) do update

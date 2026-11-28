@@ -1,3 +1,4 @@
+import { sameRequestOrigin } from '@/lib/same-origin';
 // Server-only. This cookie is an encrypted session bridge, NOT an access grant.
 // Every file/metadata request rechecks the signed Supabase JWT and current DB state.
 import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from 'node:crypto';
@@ -11,7 +12,7 @@ export function sealGazetteSession(token:string){const iv=randomBytes(12),cipher
 export function openGazetteSession(value:string|undefined):string|undefined{try{if(!value||value.length>16000)return;const data=Buffer.from(value,'base64url');const cipher=createDecipheriv('aes-256-gcm',key(),data.subarray(0,12));cipher.setAAD(Buffer.from(GAZETTE_AUTH_COOKIE));cipher.setAuthTag(data.subarray(12,28));const payload=JSON.parse(Buffer.concat([cipher.update(data.subarray(28)),cipher.final()]).toString());if(payload.expires>Date.now()&&typeof payload.token==='string')return payload.token;}catch{/* Expired or tampered: never an authenticated session. */}}
 export function gazetteToken(req:NextRequest){return req.headers.get('authorization')?.match(/^Bearer (.+)$/i)?.[1]??openGazetteSession(req.cookies.get(GAZETTE_AUTH_COOKIE)?.value);}
 export function setGazetteSession(res:NextResponse,req:NextRequest,token?:string){res.cookies.set(GAZETTE_AUTH_COOKIE,token?sealGazetteSession(token):'',{httpOnly:true,secure:process.env.NODE_ENV==='production'||req.nextUrl.protocol==='https:',sameSite:'strict',path:'/',maxAge:token?3600:0});return res;}
-export function requireSameOrigin(req:NextRequest){const origin=req.headers.get('origin');if(origin&&origin!==req.nextUrl.origin)throw new GazetteHttpError('Invalid origin',403);if(req.headers.get('sec-fetch-site')==='cross-site')throw new GazetteHttpError('Cross-site request blocked',403);}
+export function requireSameOrigin(req:NextRequest){if(!sameRequestOrigin(req))throw new GazetteHttpError('Invalid origin',403);}
 export type GazetteAccessState={required:boolean;authenticated:boolean;active:boolean;allowed:boolean;status:'none'|'pending'|'approved'|'revoked';available_at:string|null;approved_at:string|null;email:string;server_now:string};
 export async function gazetteUserRpc(name:string,token?:string,body:object={}){
  if(!BASE||!ANON)throw new GazetteHttpError('Gazette configuration required',503);

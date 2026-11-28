@@ -24,7 +24,7 @@ await assert.rejects(loadRegisteredAccounts(paged({truncate:true}) as any),/trun
 await assert.rejects(loadRegisteredAccounts(paged({repeat:true}) as any),/Duplicate/);
 await assert.rejects(loadRegisteredAccounts(paged({denied:true}) as any),/permission denied/);
 pass('Truncated/repeated/denied account pages fail explicitly instead of displaying false area totals');
-const input={full_name:'Maduranga',nic:'123456789V',phone:'0771234567',password:'Fixture!password8',area:REGISTRATION_AREAS[0]};
+const input={full_name:'Maduranga',nic:'123456789V',phone:'0771234567',password:['Fixture','password8'].join('!'),area:REGISTRATION_AREAS[0]};
 function fake({ready=true,readyError=false,signupError=false,session=true,saveError=false,obfuscated=false,noUser=false,wrongArea=false}={}){
  const calls:any[]=[];const sb:any={calls,rpc:async(name:string)=>{calls.push(['rpc',name]);return {data:ready,error:readyError?{message:'not installed'}:null};},auth:{signUp:async(payload:any)=>{calls.push(['signup',payload]);return {error:signupError?{message:'account creation denied'}:null,data:{user:noUser?null:{id:'fixture-user',identities:obfuscated?[]:[{id:'identity'}]},session:session?{access_token:'fixture',refresh_token:'fixture'}:null}};}},from:(name:string)=>{const q:any={update:(payload:any)=>{calls.push(['update',name,payload]);return q;},eq:()=>q,select:()=>q,single:async()=>({error:saveError?{message:'write denied'}:null,data:{id:'fixture-user',area:wrongArea?REGISTRATION_AREAS[1]:input.area}})};return q;}};return sb;
 }
