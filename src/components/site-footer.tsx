@@ -8,7 +8,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { SiteLogoBadge } from "@/components/site-logo";
 import { Mail, Clock, Facebook, ExternalLink, ShieldCheck } from "lucide-react";
-import { LocationImageIcon as MapPin, PhoneImageIcon as Phone, MessageImageIcon as MessageCircle } from "@/components/site-icons";
+import { LocationImageIcon as MapPin, PhoneImageIcon as Phone } from "@/components/site-icons";
 import { useLang } from "@/lib/i18n";
 import { SITE } from "@/lib/seed";
 
@@ -115,7 +115,7 @@ export function SiteFooter() {
                 title="WhatsApp" aria-label="WhatsApp"
                 className="w-10 h-10 rounded-full border border-white/15 bg-white/5 text-white flex items-center justify-center hover:bg-white/20 transition"
               >
-                <MessageCircle size={17} />
+                <WhatsAppIcon size={17} />
               </a>
             </div>
           </div>
