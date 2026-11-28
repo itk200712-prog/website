@@ -1679,3 +1679,129 @@ notify pgrst,'reload schema';
 commit;
 
 -- GAZETTE LIBRARY MIGRATION END
+
+-- MEMBER REGISTRATION AREAS MIGRATION START
+-- Owner-run, idempotent update. Existing accounts remain unchanged (area NULL).
+begin;
+alter table public.profiles add column if not exists area text;
+create or replace function public.valid_registration_area(value text)
+returns boolean language sql immutable set search_path='' as $areas$
+ select coalesce(value = any(array[
+  'පඬුවස්නුවර',
+  'හෙට්ටිපොල',
+  'කුරු/කඩවලගෙදර',
+  'බණ්ඩාරකොස්වත්ත',
+  'මිදියාල',
+  'දිවුල්වැව',
+  'මදුල්ල',
+  'ටැකෑව',
+  'මඩඉන',
+  'අකුරණ',
+  'මගුලාගම මැදගම',
+  'මණ්ඩාපොල',
+  'රඹෑව',
+  'මොරගනෙ',
+  'කනෝගම',
+  'තිස්සව',
+  'දුනුපොත',
+  'මාවීහේන',
+  'හිත්තරපොල',
+  'දෙමටව',
+  'කිරිමැටියාව',
+  'හංවැල්ල',
+  'විජය උදාගම',
+  'ගල්ලැහැපිටිය',
+  'අඩුක්කනෙ',
+  'කන්දෙ මැදගම',
+  'රත්මල්ල',
+  'මූණමල්දෙනිය',
+  'මඩිගෙ මිදියාල',
+  'මොරගොල්ල',
+  'මගුලාගම',
+  'ගොමුගොමුව',
+  'ඇපළදෙණිය',
+  'කුලි/කඩවලගෙදර',
+  'නින්දවෙල',
+  'මල්වානෙගෙදර',
+  'කඹුරාපොල',
+  'බෝධිමුල්ල',
+  'බරම්පොල',
+  'දහනැක්ගෙදර',
+  'වීදියාවෙල',
+  'ඉහල පිහිඹිය',
+  'බණ්ඩාර දම්පිටිය',
+  'පහල පිහිඹිය',
+  'කරඳව',
+  'උඩගම',
+  'කටගමුව',
+  'මලගනේ කුරුඳුකුඹුර',
+  'කෝන්වැව',
+  'කහටවිල',
+  'දොරබාවිල',
+  'දෙමළදොර'
+ ]::text[]),false);
+$areas$;
+revoke all on function public.valid_registration_area(text) from public;
+grant execute on function public.valid_registration_area(text) to anon,authenticated,service_role;
+do $constraint$ begin
+ if not exists(select 1 from pg_constraint where conrelid='public.profiles'::regclass and conname='profiles_area_allowed') then
+  alter table public.profiles add constraint profiles_area_allowed check (area is null or public.valid_registration_area(area));
+ end if;
+end $constraint$;
+create index if not exists profiles_area_id_idx on public.profiles(area,id);
+
+-- The trusted Auth INSERT transaction writes the selected area even when email
+-- confirmation is enabled and the browser has no session yet. Never trust a role
+-- supplied in user metadata; never store passwords in auth user metadata.
+create or replace function public.capture_member_registration()
+returns trigger language plpgsql security definer set search_path='' as $capture$
+declare meta jsonb := coalesce(new.raw_user_meta_data,'{}'::jsonb); n text;
+begin
+ -- Admin-created logins and legacy SQL backup reconstruction have no marker.
+ if meta->>'registration_source' is distinct from 'public-member-v2' then return new; end if;
+ if not public.valid_registration_area(meta->>'area') then raise exception 'Select a valid registration area'; end if;
+ n := upper(btrim(coalesce(meta->>'nic','')));
+ if n !~ '^([0-9]{12}|[0-9]{9}V)$' then raise exception 'Invalid registration NIC'; end if;
+ if lower(coalesce(new.email,'')) <> lower(n)||'@members.mpcs.lk' then raise exception 'Registration NIC/email mismatch'; end if;
+ if char_length(btrim(coalesce(meta->>'full_name',''))) not between 1 and 180 then raise exception 'Invalid registration name'; end if;
+ if coalesce(meta->>'phone','') !~ '^(0[0-9]{9}|[+]94[0-9]{9}|94[0-9]{9})$' then raise exception 'Invalid registration phone'; end if;
+ insert into public.profiles(id,full_name,nic,phone,auth_email,role,status,area)
+ values(new.id,btrim(meta->>'full_name'),n,meta->>'phone',new.email,'member','active',meta->>'area');
+ return new;
+end;
+$capture$;
+revoke all on function public.capture_member_registration() from public,anon,authenticated;
+drop trigger if exists trg_capture_member_registration on auth.users;
+create trigger trg_capture_member_registration after insert on auth.users
+for each row execute function public.capture_member_registration();
+
+-- A member cannot bypass the form by inserting a profile without an area, or
+-- clear an already selected area. Existing NULL rows and owner/service restores
+-- are preserved. Existing role/root-admin protection and RLS remain in force.
+create or replace function public.check_member_profile_area()
+returns trigger language plpgsql set search_path='' as $profile_area$
+begin
+ if auth.uid() = new.id and not public.is_admin() then
+  if tg_op='INSERT' then
+   if not public.valid_registration_area(new.area) then raise exception 'Select a valid registration area'; end if;
+  elsif new.area is distinct from old.area and not public.valid_registration_area(new.area) then
+   raise exception 'Select a valid registration area';
+  end if;
+ end if;
+ return new;
+end;
+$profile_area$;
+revoke all on function public.check_member_profile_area() from public,anon,authenticated;
+drop trigger if exists trg_check_member_profile_area on public.profiles;
+create trigger trg_check_member_profile_area before insert or update on public.profiles
+for each row execute function public.check_member_profile_area();
+
+-- Public readiness reveals no accounts/counts. Block the UI before auth creation
+-- on a target where the migration has not yet been installed.
+create or replace function public.member_registration_ready()
+returns boolean language sql stable set search_path='' as $ready$ select true; $ready$;
+revoke all on function public.member_registration_ready() from public;
+grant execute on function public.member_registration_ready() to anon,authenticated,service_role;
+notify pgrst,'reload schema';
+commit;
+-- MEMBER REGISTRATION AREAS MIGRATION END

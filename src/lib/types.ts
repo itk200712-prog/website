@@ -212,6 +212,7 @@ export interface FuelPrice {
 }
 
 export interface RegisteredUser {
+  area?: string | null; // NULL for accounts created before area selection was added
   id: string;
   full_name: string;
   nic: string;

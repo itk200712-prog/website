@@ -1,3 +1,5 @@
+import { serializeBackupValue } from "@/lib/backup-column-values";
+import { isRegistrationArea } from "@/lib/registration-areas";
 import { validateGazetteSnapshot } from "@/lib/gazette-backup";
 import { ENCRYPTED_MEDIA_PATH, encryptMediaPackage } from "@/lib/backup-encrypted-media";
 // ============================================================================
@@ -15,9 +17,11 @@ import {
   buildManifest,
   buildRecoveryChecklist,
   dedupeTableRows,
+  remapGalleryCommentItems,
   encryptBackupText,
   sha256Hex,
   type ParsedInsert,
+  type LoginRecoveryAudit,
 } from "@/lib/backup-utils";
 
 import { orderBackupRows } from "@/lib/backup-row-order";
@@ -49,13 +53,7 @@ function decodeDisplayPw(enc: string): string {
 }
 
 /* ------------------------------------------------------------- SQL esc --- */
-function sqlVal(v: unknown): string {
-  if (v === null || v === undefined) return "NULL";
-  if (typeof v === "number" && Number.isFinite(v)) return String(v);
-  if (typeof v === "boolean") return v ? "TRUE" : "FALSE";
-  const s = typeof v === "object" ? JSON.stringify(v) : String(v);
-  return `'${s.replace(/'/g, "''")}'`;
-}
+const sqlVal = serializeBackupValue;
 
 function colName(c: string) {
   return `"${c.replace(/"/g, '""')}"`;
@@ -368,6 +366,11 @@ async function fetchSiteSourceSnapshot(
  * project එකකට database.sql run කළාම හැමෝටම පරණ password එකෙන්ම login වෙන්න පුළුවන්.
  * ⚠ profiles.id → auth.users FK එක නිසා මේ block එක DATA inserts වලට කලින් යා යුතුමයි.
  */
+export function auditLoginRecovery(profiles: Record<string, unknown>[]): LoginRecoveryAudit {
+  const recoverable = profiles.filter(profile => String(profile.id ?? "") && String(profile.auth_email ?? "").trim() && decodeDisplayPw(String(profile.password_display ?? ""))).length;
+  return { profiles: profiles.length, recoverable, missingCredentials: profiles.length - recoverable, browserImportCreatesAuthUsers: false, scope: "profile-credentials-only" };
+}
+
 export function buildLoginAccountsSql(profiles: Record<string, unknown>[]): string[] {
   const lines: string[] = [];
   lines.push(`-- -------------------------- LOGIN ACCOUNTS ----------------------------`);
@@ -413,6 +416,7 @@ export async function generateBackupSql(
   mediaRows: { path: string; b64: string; type: string }[];
   mediaAudit: MediaAudit;
   uninstalledFeatures: string[];
+  loginRecovery: LoginRecoveryAudit;
   /** Format v3: ZIP එකේ site-assets/ files විදිහටත් දාන්න public assets ටික */
   siteAssets: SiteAssetFile[];
   /** ZIP registers වලට ආයෙත් fetch නොකර පාවිච්චි කරන්න (දෙපාරක් ගන්න එක නවත්වයි) */
@@ -432,6 +436,7 @@ export async function generateBackupSql(
   lines.push(`-- ⚠ මෙම file එකේ login passwords + Gemini API key (backup_secrets) අඩංගුයි — රහසිගතව තබා ගන්න!`);
   lines.push(`-- ============================================================`);
   lines.push(``);
+  lines.push(`set standard_conforming_strings = on;`);
   lines.push(`create extension if not exists "pgcrypto";`);
   lines.push(``);
 
@@ -503,6 +508,10 @@ export async function generateBackupSql(
     lines.push("-- Feature gazettes: NOT INSTALLED (both tables absent; no migration marker). No gazette records are claimed in this snapshot.");
   }
   if (tableFailures.length) throw new Error(`Full backup stopped — unreadable/incomplete tables: ${tableFailures.join("; ")}`);
+
+  const galleryItems = gathered.find(t => t.name === "gallery_items");
+  const galleryComments = gathered.find(t => t.name === "gallery_comments");
+  if (galleryItems && galleryComments) galleryComments.rows = remapGalleryCommentItems(galleryItems.rows, galleryComments.rows);
 
   // 🔁 EXPORT dedupe — board_members / gallery_items වල duplicate rows ZIP එකට යන්නේ නෑ
   //    (site එකේ පේන ලෙසම: එකම නම / එකම image එක වරක් විතරයි). Merge කරද්දී හිස් තැන් පිරෙනවා.
@@ -620,11 +629,11 @@ export async function generateBackupSql(
       const cols = Object.keys(r);
       if (!cols.length) continue;
       if (cols.length === firstCols.length && cols.every((c, ci) => c === firstCols[ci])) {
-        lines.push(firstPrefix + cols.map((c) => sqlVal(r[c])).join(", ") + firstSuffix);
+        lines.push(firstPrefix + cols.map((c) => sqlVal(r[c], t.name, c)).join(", ") + firstSuffix);
       } else {
         const sets = cols.filter((c) => c !== pk).map((c) => `${colName(c)} = EXCLUDED.${colName(c)}`).join(", ");
         lines.push(
-          `INSERT INTO public.${t.name} (${cols.map(colName).join(", ")}) VALUES (${cols.map((c) => sqlVal(r[c])).join(", ")})` +
+          `INSERT INTO public.${t.name} (${cols.map(colName).join(", ")}) VALUES (${cols.map((c) => sqlVal(r[c], t.name, c)).join(", ")})` +
             (sets ? ` ON CONFLICT (${colName(pk)}) DO UPDATE SET ${sets};` : ` ON CONFLICT (${colName(pk)}) DO NOTHING;`)
         );
       }
@@ -645,6 +654,7 @@ export async function generateBackupSql(
     mediaRows,
     mediaAudit,
     uninstalledFeatures,
+    loginRecovery: auditLoginRecovery(profilesRows),
     siteAssets,
     registerRows: {
       members: gathered.find((g) => g.name === "member_rows")?.rows ?? [],
@@ -683,6 +693,10 @@ export async function restoreBackup(
   for (const [name, count] of Object.entries(opts?.tableCounts ?? {})) {
     if (BACKUP_TABLES.some((t) => t.name === name) && count === 0 && !byTable.has(name)) byTable.set(name, []);
   }
+  const restoringGallery = !opts?.onlyTables || ["gallery_items", "gallery_comments"].every(name => opts.onlyTables!.includes(name));
+  if (restoringGallery && byTable.has("gallery_items") && byTable.has("gallery_comments")) {
+    byTable.set("gallery_comments", remapGalleryCommentItems(byTable.get("gallery_items")!, byTable.get("gallery_comments")!));
+  }
   // 🔁 IMPORT dedupe — පරණ backup එකක duplicate board/gallery rows තිබුණත් ඒවා
   //    නැවත හැදෙන්නේ නෑ. (board_members_email_uniq index එකත් කැඩෙන්නේ නෑ.)
   let dedupedRows = 0;
@@ -690,6 +704,21 @@ export async function restoreBackup(
     const clean = orderBackupRows(name, dedupeTableRows(name, rows), SCHEMA_SELF_REFERENCES);
     if (clean.length !== rows.length) dedupedRows += rows.length - clean.length;
     byTable.set(name, clean);
+  }
+
+  const profileRows = byTable.get("profiles") ?? [];
+  const restoringProfileAreas = (!opts?.onlyTables || opts.onlyTables.includes("profiles")) &&
+    profileRows.some(row => Object.prototype.hasOwnProperty.call(row, "area"));
+  if (restoringProfileAreas) {
+    for (const row of profileRows) {
+      if (Object.prototype.hasOwnProperty.call(row, "area") && row.area !== null && !isRegistrationArea(row.area)) {
+        throw new Error("Restore stopped before any upload/deletion — invalid signup area in profiles backup.");
+      }
+    }
+    const ready = await sb.rpc("member_registration_ready");
+    if (ready.error || ready.data !== true) {
+      throw new Error("Restore stopped before any upload/deletion — target signup-area SQL update is missing. Run the signup-area migration from the ZIP's canonical schema.sql as database owner before importing area-bearing profiles. " + (ready.error?.message ?? "Area schema unavailable"));
+    }
   }
 
   const restoringGazettes = ["gazettes", "gazette_events"].some(name =>
@@ -1168,7 +1197,7 @@ export async function generateBackupZip(
   }
 
   // 1) database.sql (images base64 + login accounts සමඟ)
-  const { sql, tableCounts, imageCount, registerRows, siteAssets, mediaRows, mediaAudit, uninstalledFeatures } = await generateBackupSql(
+  const { sql, tableCounts, imageCount, registerRows, siteAssets, mediaRows, mediaAudit, uninstalledFeatures, loginRecovery } = await generateBackupSql(
     (msg, pct) => onProgress(msg, Math.round(pct * 0.72)),
     opts?.client,
     opts?.assetBaseUrl,
@@ -1186,6 +1215,8 @@ export async function generateBackupZip(
     onProgress("Encrypting verified Board / bot / template image package…", 74);
     await addFile(ENCRYPTED_MEDIA_PATH, await encryptMediaPackage(mediaRows, mediaAudit, opts.encryptPassword), true);
   }
+
+  await addFile("LOGIN-RECOVERY.json", JSON.stringify({ ...loginRecovery, note: "Counts only; no emails or passwords. This is NOT a complete Supabase Auth dump. Fresh-target login recovery requires schema.sql + database.sql run as database owner; missing credentials require account recovery/reset. Browser Import does not create auth.users or restore provider config, MFA, sessions or hosting env." }, null, 2));
 
   await addFile("MEDIA-VERIFICATION.json", JSON.stringify({ ...mediaAudit, implementation: "encrypted-media-timer-v2", generatedAt, encrypted: !!opts?.encryptPassword, location: opts?.encryptPassword ? "Image bytes are inside encrypted-media/ALL-IMAGES.enc AND encrypted database.sql. Use Admin Backup Preview with the encryption password, or select ALL-IMAGES.enc to verify/view images without SQL or RESTORE." : "Image bytes are in database.sql and media/ or site-assets/public/." }, null, 2));
 
@@ -1291,6 +1322,7 @@ export async function generateBackupZip(
       "  • Members-Register.xlsx — සියලු සාමාජික විස්තර (" + members.length + " පේළි)",
       "  • Voters-Register.xlsx  — සියලු ඡන්ද හිමි විස්තර (" + voters.length + " පේළි)",
       "  • Members-Register.csv / Voters-Register.csv — UTF-8 CSV",
+      "  • LOGIN-RECOVERY.json    — profiles credential recovery ගණන/අඩුපාඩු; මෙය full Supabase Auth dump එකක් නොවේ",
       "  • manifest.json         — backup දිනය/version, table row ගණන, file hashes (integrity පරීක්ෂාවට)",
       "  • site-source/BACKUP_INVENTORY_SI.md — සම්පූර්ණ inventory, fixes හා සීමා (සිංහල)",
       "  • RECOVERY.txt          — හදිසි අවස්ථා checklist (site එක තියන තැන් + ගොඩගන්නා හැටි)",
@@ -1301,7 +1333,8 @@ export async function generateBackupZip(
       "RESTORE කරන විදිහ:",
       "  A) ඒම site එකේම restore කරනවා නම් (සාමාන්‍ය අවස්ථාව):",
       "     Admin → Backup & Restore → Import → මේ ZIP file එකම තෝරන්න → import password එක දෙන්න.",
-      "     (දත්ත + settings + images සියල්ල replace වේ; දැනට තියන login accounts ට බලපෑමක් නෑ)",
+      "     දත්ත/settings/media restore වේ; profiles/history වැනි ආරක්ෂිත tables merge වේ. Source code deploy නොවේ.",
+      "     Gazette-v2 සහ signup-area SQL update target එකේ පළමුව install කරන්න; නැත්නම් preflight එක import නවත්වයි.",
       "  B) අලුත්ම Supabase project එකකට restore කරනවා නම්:",
       "     1) Supabase SQL Editor එකේ schema.sql එක මුලින්ම run කරන්න",
       "     2) ඊට පස්සේ database.sql එක run කරන්න (login accounts password සහිතවම හැදෙනවා)",
@@ -1319,7 +1352,8 @@ export async function generateBackupZip(
       "   එකේම Import කළාම දත්ත/settings/images + site icons/images ටික restore වේ",
       "   (දැනට deploy වී ඇති design එක එලෙසම පවතියි). මුල සිටම site එක හදනවා නම්",
       "   GitHub code එක අරගෙන, මේ folders දෙකේ files ටික project එකේ public/ සහ",
-      "   src/ තැන්වලට copy කරලා deploy කරන්න. සම්පූර්ණ code එක GitHub repo එකෙත් ඇත;",
+      "   src/ ඇතුළුව project root එකට copy කරන්න. ZIP root schema.sql එක project/supabase/schema.sql වෙතත් දාන්න.",
+      "   env keys වෙනම දී npm ci + npm run build කර deploy කරන්න. සම්පූර්ණ code එක GitHub repo එකෙත් ඇත;",
       "   Database එකේ functions/logic සියල්ල schema.sql එකේ ඇත.",
     ].join("\n")
   );
@@ -1348,6 +1382,7 @@ export async function generateBackupZip(
         siteSourceFileCount: siteSourceFiles.length,
         sitePackageVersion,
         uninstalledFeatures,
+        loginRecovery,
         files,
       }),
       null,

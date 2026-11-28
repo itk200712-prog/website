@@ -1,4 +1,6 @@
 "use client";
+
+import { verifyBackupArchive } from "@/lib/backup-archive-security";
 import { ENCRYPTED_MEDIA_PATH, decryptMediaPackage, verifyMediaPackageMatchesSql } from "@/lib/backup-encrypted-media";
 import { repairBackupTimer } from "@/lib/backup-timer";
 
@@ -518,22 +520,18 @@ export default function AdminBackupPage() {
         setAnim({ pct: 2, msg: "Opening ZIP…", done: false });
         const JSZip = (await import("jszip")).default;
         const zip = await JSZip.loadAsync(file);
+        // Check original paths/known expansion sizes before inflating even the manifest.
+        await verifyBackupArchive(zip);
         const entry = zip.file("database.sql") ?? zip.file(/database\.sql$/i)[0];
         if (!entry) throw new Error("ZIP එකේ database.sql නෑ");
-        rawSql = await entry.async("string");
         const mediaEntry = zip.file(ENCRYPTED_MEDIA_PATH);
-        if (mediaEntry) encryptedMedia = await mediaEntry.async("string");
         const manEntry = zip.file("manifest.json") ?? zip.file(/manifest\.json$/i)[0];
         if (manEntry) {
           try { manifest = JSON.parse(await manEntry.async("string")) as BackupManifest; } catch { throw new Error("manifest.json is corrupt — import stopped"); }
-          // Verify every declared file, including missing files, schema and media.
-          for (const [name, info] of Object.entries(manifest.files ?? {})) {
-            const entry = zip.file(name);
-            if (!entry) throw new Error(`Backup file missing: ${name}`);
-            const bytes = await entry.async("uint8array");
-            if (bytes.length !== info.size || await sha256Hex(bytes) !== info.sha256) throw new Error(`Backup integrity check failed: ${name}`);
-          }
         }
+        manifest = await verifyBackupArchive(zip, manEntry ? manifest : undefined);
+        rawSql = await entry.async("string");
+        if (mediaEntry) encryptedMedia = await mediaEntry.async("string");
         // 🌐 Format v3: site design/update files ටිකත් ගෙන manifest hash වලින් verify කරයි.
         // public assets (icons/images) restore එකට තියා ගනී; source files (CSS/cursor)
         // hash එකෙන් තහවුරු කර ගාණ විතරක් තියා ගනී (code එක apply වෙන්නේ deploy එකෙන්).
@@ -575,6 +573,9 @@ export default function AdminBackupPage() {
       }
 
       if (manifest?.uninstalledFeatures?.length) manifestMsg += ` · Not installed at backup time: ${manifest.uninstalledFeatures.join(", ")} (no feature data claimed)`;
+      if (manifest?.loginRecovery) {
+        manifestMsg += ` · Login recovery: ${manifest.loginRecovery.recoverable}/${manifest.loginRecovery.profiles} profiles (credentials නැති ${manifest.loginRecovery.missingCredentials}; Browser Import එක auth.users සාදන්නේ නැහැ)`;
+      }
       // encrypted නම් decrypt
       const encrypted = isEncryptedBackupText(rawSql);
       let sql = rawSql;
@@ -891,7 +892,7 @@ insert into public.backup_secrets (key, value) values ('backup_download_password
               (සියලු CSS · mouse-cursor · mega-menu · hotline cards)
               {preview.siteHashState === "verified" ? " · ✅ hash verify හරි" : preview.siteHashState === "mismatch" ? " · ⚠ hash ගැළපෙන්නේ නෑ!" : preview.siteHashState === "unchecked" ? " · ℹ️ hash නෑ" : ""}
               <div className="mt-0.5 text-[11px] text-indigo-700/80">
-                Restore කළාම icons/images ටික storage එකටත් යනවා. CSS/cursor වැනි design code එක දැනට deploy වී ඇති site එකේම තියෙනවා — source files ටික ZIP එකේ ආරක්ෂිතව තියෙනවා (අලුතින් site එක හදන විට පාවිච්චි කරන්න).
+                Import එක දත්ත/settings/PDFs/images restore කරයි. CSS, Gazette glass design, News language fix, WhatsApp icon සහ signup area dropdown වැනි code ZIP එකේ site-source/ තුළ ඇත; Import එකෙන් code/SQL deploy නොවේ. අලුත් site එකකට source නැවත deploy කර schema.sql මුලින් run කරන්න. දැනට deploy වූ design එක Import එකෙන් වෙනස් නොවේ.
               </div>
             </div>
           ) : (

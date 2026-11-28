@@ -19,6 +19,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SITE_PACKAGE_VERSION = "2026-11-07-full-coverage-v28";
 
 const FILES = [
+  "AGENTS.md",
+  "scripts/test-backup-security.mts",
   "src/app/globals.css",
   "src/app/layout.tsx",
   "src/app/loading.tsx",
@@ -232,8 +234,13 @@ console.log(`public assets manifest: ${publicFiles.length} files → src/lib/pub
 const schemaText = readFileSync(join(root, "supabase/schema.sql"), "utf8");
 const catalog = [];
 const selfReferences = [];
+const structuredColumns = {};
 for (const match of schemaText.matchAll(/create table(?: if not exists)? public\.([a-z0-9_]+)\s*\(([\s\S]*?)\n\);/gi)) {
   for (const line of match[2].split("\n")) {
+    const structured = line.match(/^\s*"?([a-z_][a-z0-9_]*)"?\s+((?:[a-z][a-z0-9_]*(?:\s+precision)?\[\])|jsonb?)(?=\s|,|$)/i);
+    if (structured && (/\[\]$/.test(structured[2]) || /^jsonb?$/i.test(structured[2]))) {
+      (structuredColumns[match[1]] ??= {})[structured[1]] = structured[2].toLowerCase();
+    }
     const self = line.match(/^\s*([a-z_][a-z0-9_]*)\s+.*?references\s+public\.([a-z0-9_]+)\s*\(\s*([a-z_][a-z0-9_]*)\s*\)/i);
     if (self && self[2] === match[1]) selfReferences.push({ table: match[1], column: self[1], targetColumn: self[3] });
   }
@@ -260,7 +267,7 @@ function visitTable(table) {
   orderedCatalog.push({ name: table.name, pk: table.pk });
 }
 catalog.forEach(visitTable);
-writeFileSync(join(root, "src/lib/backup-catalog.generated.ts"), `// Generated from canonical supabase/schema.sql; no runtime secrets.\nexport const SCHEMA_BACKUP_TABLES = ${JSON.stringify(orderedCatalog, null, 2)};\nexport const SCHEMA_SELF_REFERENCES = ${JSON.stringify(selfReferences, null, 2)};\n`);
+writeFileSync(join(root, "src/lib/backup-catalog.generated.ts"), `// Generated from canonical supabase/schema.sql; no runtime secrets.\nexport const SCHEMA_BACKUP_TABLES = ${JSON.stringify(orderedCatalog, null, 2)};\nexport const SCHEMA_SELF_REFERENCES = ${JSON.stringify(selfReferences, null, 2)};\nexport const SCHEMA_STRUCTURED_COLUMNS = ${JSON.stringify(structuredColumns, null, 2)};\n`);
 console.log(`backup catalog: ${catalog.length} schema tables`);
 
 // Single source of truth for the copyable, secret-free timer installer.

@@ -1,5 +1,12 @@
 import assert from 'node:assert/strict';
 import nodemailer from 'nodemailer';
+import { createRequire } from 'node:module';
+// Nodemailer 10 has separate ESM/CJS exports: mock BOTH so neither can open a socket.
+const cjsMailer = createRequire(import.meta.url)('nodemailer') as typeof nodemailer;
+const originalCjsTransport = cjsMailer.createTransport;
+function setTransport(transport: typeof nodemailer.createTransport) {
+  nodemailer.createTransport = transport; cjsMailer.createTransport = transport;
+}
 
 // Isolated service mocks only: no live database writes, external HTTP calls or real mail.
 process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://smtp-test.invalid';
@@ -92,7 +99,7 @@ try {
     return response(Array.from(db, ([key, value]) => ({ key, value })).filter(row => filter.startsWith('like.') ? row.key.startsWith(filter.slice(5, -1)) : filter.startsWith('eq.') ? row.key === filter.slice(3) : filter.slice(4, -1).split(',').includes(row.key)));
   }) as typeof fetch;
   const installTransport = () => {
-    nodemailer.createTransport = ((options: Record<string, unknown>) => {
+    setTransport(((options: Record<string, unknown>) => {
       assert.equal(options.requireTLS, !options.secure);
       return { close: () => { closed++; }, sendMail: async (payload: { to: string; from: string; cc?: string; bcc?: string }) => {
         const { to } = payload; mailPayloads.push(payload);
@@ -102,7 +109,7 @@ try {
         if (smtpErrors.has(to)) throw new Error('SMTP authentication / recipient failure');
         return { accepted: [to] };
       } };
-    }) as typeof originalTransport;
+    }) as typeof originalTransport);
   };
   installTransport();
 
@@ -217,7 +224,7 @@ try {
   assert.equal(db.get('smtp_user'), validUser);
   pass('Sender/host changes cannot silently reuse another account password');
 
-  nodemailer.createTransport = (() => ({ close() {}, sendMail: async () => { throw Object.assign(new Error('Invalid login: 535-5.7.8 BadCredentials'), { code: 'EAUTH', responseCode: 535 }); } })) as typeof originalTransport;
+  setTransport((() => ({ close() {}, sendMail: async () => { throw Object.assign(new Error('Invalid login: 535-5.7.8 BadCredentials'), { code: 'EAUTH', responseCode: 535 }); } })) as typeof originalTransport);
   const auth535 = await POST(request({ testTo: recipients[0] }));
   assert.equal(auth535.status, 502);
   const auth535Error = (await auth535.json()).failed[0].error;
@@ -237,10 +244,10 @@ try {
   assert.equal(await cleanupRetiredMailSettings(), false);
   cleanupError = false; pass('Cleanup failure warns without losing successful SMTP save');
 
-  nodemailer.createTransport = (() => ({ close() {}, sendMail: async () => ({ accepted: [] }) })) as typeof originalTransport;
+  setTransport((() => ({ close() {}, sendMail: async () => ({ accepted: [] }) })) as typeof originalTransport);
   assert.equal((await sendViaSmtp(config, recipients[0], 'Test', 'Test')).ok, false);
   pass('Empty SMTP accepted list is a failure');
-  nodemailer.createTransport = (() => ({ close() {}, sendMail: async () => { throw new Error(`Auth failed ${config.pass}`); } })) as typeof originalTransport;
+  setTransport((() => ({ close() {}, sendMail: async () => { throw new Error(`Auth failed ${config.pass}`); } })) as typeof originalTransport);
   const redacted = await sendViaSmtp(config, recipients[0], 'Test', 'Test'); assert.equal(redacted.ok, false);
   assert.ok(!redacted.error?.includes(config.pass)); pass('SMTP errors redact credentials');
   installTransport();
@@ -327,4 +334,4 @@ try {
   pass('Expired worker lease recovers after interruption without rebuilding the ZIP');
 
   console.log(`\nRESULT: ${passed} behavioral tests passed`);
-} finally { globalThis.fetch = originalFetch; nodemailer.createTransport = originalTransport; }
+} finally { globalThis.fetch = originalFetch; nodemailer.createTransport = originalTransport; cjsMailer.createTransport = originalCjsTransport; }

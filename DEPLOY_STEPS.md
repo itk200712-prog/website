@@ -237,3 +237,21 @@ See **GAZETTE_SETUP_SI.md**. Run the **single GAZETTE-INSTALL.sql** (the marked 
 
 ### Gazette backup restore — version 2 SQL required
 Re-run the latest one-file `GAZETTE-INSTALL.sql` as database owner even if Gazette version 1 was already installed. Version 2 adds active-superadmin-only metadata/event restore and existing-private-PDF UPDATE permissions. Import preflight rejects missing restore authorization before uploading/deleting. No production SQL is applied by the code deployment. Confirm a fresh PDF upload, encrypted backup and an authorized restore on a disposable project before any production restore; restore is not atomic across Storage/database.
+
+### Signup Area selection — required database migration
+- Public Register now requires one of the 52 supplied Sinhala area names; original serial numbers are not stored or shown. Names/order are in `src/lib/registration-areas.ts`.
+- Existing deployment: run **SIGNUP-AREAS-INSTALL.sql** once as DB owner in Supabase SQL Editor. It is the `MEMBER REGISTRATION AREAS MIGRATION START/END` block in the single canonical `supabase/schema.sql`, not a second repository SQL schema. Re-running is safe. Fresh projects use the full canonical schema.
+- Install alongside deployment: signup intentionally stops before Auth creation until `member_registration_ready()` is available. SQL creates nullable `profiles.area`, exact-name constraint/index, atomic marked-signup profile capture and area self-write validation. It does not modify existing account rows, roles, passwords, members/voters or deletion policies.
+- Admin → Registered Members has all-area/per-area/Not specified filters with complete paginated account loading, exact counts, combined search and area correction in the existing permission-controlled Edit dialog. Older accounts stay NULL/Not specified until explicitly assigned; no address/NIC guessing.
+- Signup metadata contains name/NIC/phone/area and a workflow marker, never the password or its display encoding. New Auth + area-profile capture is transactional. Existing email-confirmation configuration is not changed; pending accounts get an activation message, not an immediate-sign-in claim. The existing password-display/login-recovery field is saved/verified only when an authenticated signup session exists; pending accounts may still need the existing admin password-reset/recovery process.
+- Browser import does not apply schema migrations. Install the area migration on the target before restoring area-bearing profile rows. Legacy login reconstruction/SQL restores without the public-signup marker are not intercepted by signup capture; old NULL areas are valid.
+- Production SQL is not applied by Git deployment. Test a real new signup + area-filtered admin view after the owner runs the migration; isolated SQL/browser tests are not production confirmation.
+
+
+### Dependency security remediation
+- Use Node.js 20 or newer (`package.json` engines). Run `npm ci` with the committed lockfile; do not regenerate or downgrade dependencies on deployment.
+- Next 15.5.29 / Nodemailer 10.6.1 / PostCSS 8.5.34 are pinned. The PostCSS override also replaces Next's vulnerable nested copy; preserve it.
+- `xlsx` is still present and functional. It now uses SheetJS's official `https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz` distribution with lockfile integrity, as documented by SheetJS. Dependency installation needs network access to that HTTPS host as well as the npm registry.
+- Source backup includes package.json and package-lock.json, including exact URL/integrity. No runtime CDN script is added; Excel remains bundled with the application.
+- Run `npm audit`, `npm run test:security`, `npm test`, `npm run build` and TypeScript checks before deploy. Passing audit results do not replace a production security review.
+- Keep archive inventory/path/hash safeguards. Required exported files are declared in manifest.json and are not removed by verification. Do not bypass checks for an unexplained added file; inspect/re-export a trusted backup instead.

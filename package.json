@@ -11,8 +11,11 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "tsx scripts/test.mts && tsx scripts/test-backup-media.mts && tsx scripts/test-backup-diagnostics.mts && tsx scripts/test-mail-delivery.mts && tsx scripts/test-backup-timer-sql.mts && tsx scripts/test-gazettes.mts",
-    "pretest": "node scripts/gen-site-source.mjs"
+    "test": "tsx scripts/test.mts && tsx scripts/test-backup-media.mts && tsx scripts/test-backup-diagnostics.mts && tsx scripts/test-mail-delivery.mts && tsx scripts/test-backup-timer-sql.mts && tsx scripts/test-gazettes.mts && tsx scripts/test-registration-areas.mts && tsx scripts/test-backup-security.mts",
+    "pretest": "node scripts/gen-site-source.mjs",
+    "pretest:security": "node scripts/gen-site-source.mjs",
+    "test:security": "tsx scripts/test-backup-security.mts",
+    "test:security:deps": "npm audit --omit=dev"
   },
   "dependencies": {
     "@supabase/ssr": "^0.6.1",
@@ -23,12 +26,12 @@
     "jszip": "^3.10.2",
     "lucide-react": "^0.469.0",
     "megajs": "^1.3.10",
-    "next": "^15.1.6",
-    "nodemailer": "^7.0.13",
+    "next": "15.5.29",
+    "nodemailer": "10.6.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "ws": "^8.22.0",
-    "xlsx": "^0.18.5"
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.16",
@@ -40,9 +43,15 @@
     "autoprefixer": "^10.4.20",
     "playwright": "^1.64.1",
     "playwright-core": "^1.64.1",
-    "postcss": "^8.5.1",
+    "postcss": "8.5.34",
     "tailwindcss": "^3.4.17",
     "tsx": "^4.23.15",
     "typescript": "^5.7.3"
+  },
+  "overrides": {
+    "postcss": "8.5.34"
+  },
+  "engines": {
+    "node": ">=20.0.0"
   }
 }

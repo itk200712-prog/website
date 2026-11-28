@@ -5,6 +5,7 @@
 
 "use client";
 
+import { isRegistrationArea } from "@/lib/registration-areas";
 import { clearTokens, createClient, isSupabaseConfigured, storeTokens } from "@/lib/supabase/client";
 
 export function nicToEmail(nic: string): string {
@@ -89,26 +90,41 @@ export async function registerMember(input: {
   nic: string;
   phone: string;
   password: string;
-}): Promise<{ error: string | null }> {
-  if (!isSupabaseConfigured()) return { error: "Supabase වින්‍යාස වී නොමැත (.env.local)" };
-  const sb = createClient();
-  const email = nicToEmail(input.nic);
-  const { data, error } = await sb.auth.signUp({ email, password: input.password });
-  if (error) return { error: error.message };
-  const uid = data.user?.id;
-  if (uid) {
-    await sb.from("profiles").upsert({
-      id: uid,
-      full_name: input.full_name,
-      nic: input.nic.trim().toUpperCase(),
-      phone: input.phone,
-      auth_email: email,
-      password_display: encodePw(input.password),
-      role: "member",
-      status: "active",
+  area: string;
+}, client?: ReturnType<typeof createClient>): Promise<{ error: string | null; confirmationRequired?: boolean }> {
+  if (!isRegistrationArea(input.area)) return { error: "ඔබගේ ප්‍රදේශය තෝරන්න / Please select your Area" };
+  const nicError = validateNic(input.nic), phoneError = validatePhone(input.phone), passwordError = validatePassword(input.password);
+  if (nicError || phoneError || passwordError) return { error: nicError || phoneError || passwordError };
+  const fullName = input.full_name.trim();
+  if (!fullName || fullName.length > 180) return { error: "සම්පූර්ණ නම ඇතුළත් කරන්න / Enter your full name (maximum 180 characters)" };
+  if (!client && !isSupabaseConfigured()) return { error: "Supabase වින්‍යාස වී නොමැත (.env.local)" };
+  try {
+    const sb = client ?? createClient();
+    // Never create an auth-only account on an un-migrated deployment.
+    const ready = await sb.rpc("member_registration_ready");
+    if (ready.error || ready.data !== true) return { error: "Area registration setup අවශ්‍යයි — administrator විසින් latest signup-area SQL update එක run කළ යුතුයි. / Area registration setup is not installed. Please contact the administrator." };
+    const nic = normalizeNic(input.nic), phone = normalizePhone(input.phone);
+    const email = nicToEmail(nic);
+    const { data, error } = await sb.auth.signUp({
+      email, password: input.password,
+      options: { data: { registration_source: "public-member-v2", full_name: fullName, nic, phone, area: input.area } },
     });
+    if (error) return { error: error.message };
+    const uid = data.user?.id;
+    // Supabase can return a deliberately obfuscated user for an existing email.
+    if (!uid || data.user?.identities?.length === 0) return { error: "ගිණුම තහවුරු කළ නොහැක — ගිණුමක් තිබේ නම් Sign in භාවිත කරන්න. / Account could not be created; if already registered, please sign in." };
+    // SQL trigger has already saved the member profile + area atomically with
+    // the new auth user. Only authenticated sessions can save the legacy local
+    // password-display/recovery field; never put it in user metadata.
+    if (data.session) {
+      const saved = await sb.from("profiles").update({ password_display: encodePw(input.password) }).eq("id", uid).select("id,area").single();
+      if (saved.error || saved.data?.area !== input.area) return { error: "ගිණුම සෑදී ඇත, නමුත් profile verification අසාර්ථකයි. නැවත signup නොකර administrator අමතන්න. / Account created, but profile verification failed. Please contact the administrator instead of signing up again." };
+      storeTokens(data.session);
+    }
+    return { error: null, confirmationRequired: !data.session };
+  } catch {
+    return { error: "ලියාපදිංචිය තහවුරු කළ නොහැක. නැවත උත්සාහ කිරීමට පෙර Sign in පරීක්ෂා කරන්න. / Registration could not be confirmed. Please check sign-in before retrying." };
   }
-  return { error: null };
 }
 
 type SbClient = ReturnType<typeof createClient>;

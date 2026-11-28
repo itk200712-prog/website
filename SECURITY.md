@@ -89,3 +89,13 @@ npm run build               # tsc + lint + prerender
 ```
 
 යම් test එකක් security එකට සම්බන්ධ නම් (`security:`, `backup:`, `counts:`, `excel import:`) — ඒක fix කරලාම deploy කරන්න.
+
+
+## Repeatable backup security checks
+
+- `npm run test:security`: isolated ZIP inventory/path/hash/size/encryption tests and mocked authorization tests for source/schema/coverage routes. Included in `npm test`. This is not a production penetration test.
+- `npm run test:security:deps`: registry advisory audit for production dependencies; exits nonzero when advisories remain. Run separately from behavioral tests. Do not interpret passing behavior tests as a clean dependency audit.
+- ZIP manifests must declare `database.sql` and every non-directory payload. Original and normalized entry paths must be safe. Modified/missing/undeclared files fail before restore payloads are read. Browser safety limits: 20,000 entries, 256 MiB per file, 1 GiB total declared/known expanded size. Large backups need a separately reviewed recovery path; do not silently bypass checks.
+- SHA-256 manifests detect corruption but are not signed and do not prove origin. Only import backups you trust. Legacy ZIPs without manifests remain unverified. Browser Import never executes uploaded source or schema SQL.
+- Dependency remediation: Next 15.5.29, Nodemailer 10.6.1, PostCSS 8.5.34 (including Next's transitive PostCSS via an explicit override), SheetJS 0.20.3 from its official HTTPS distribution, and postcss-selector-parser 6.1.6. The lockfile pins the SheetJS tarball integrity; do not revert to npm's old xlsx 0.18.5. Official install guidance: https://docs.sheetjs.com/docs/getting-started/installation/nodejs/ . Node.js 20+ is required by the upgraded mailer.
+- After remediation both `npm audit` (including development dependencies) and `npm audit --omit=dev` report zero known findings at verification time. This is an advisory-database result, not proof that no vulnerabilities exist. Rerun before deployment. Real library regression tests cover Excel read/write and SMTP MIME generation without sending real mail.

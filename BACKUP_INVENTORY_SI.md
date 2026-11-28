@@ -145,3 +145,29 @@ A separate **PUBLIC MEDIA ONLY** recovery ZIP was created and read back to verif
 - Existing private PDF upsert අවසර active superadmin ට පමණි. Restored locator කල් ඉකුත් නොවන authenticated URL එකකි; public original එකක් නොවේ.
 - Normal සහ encrypted ZIP import/re-export tests + real embedded PostgreSQL permission tests ඇත. Encrypted backups තුළ plaintext PDF/image copy එකක් නැත.
 - Production SQL application සහ live restore තවමත් owner deployment පසු පරීක්ෂා කළ යුතුය. Restore එක cross-service atomic transaction එකක් නොවේ.
+
+### Signup ප්‍රදේශ (Area)
+- `profiles.area` field එකේ ලියාපදිංචියේදී තෝරාගත් exact Sinhala නම සුරැකේ; මුල් අංක සුරකින්නේ නැහැ. ලැයිස්තුවේ ප්‍රදේශ 52කි.
+- Existing profiles full-row export නිසා සාමාන්‍ය/encrypted backup සහ import තුළ area අගයත් ඇතුළත්ය. NULL පැරණි අගයන් එලෙසම රැකේ; අනුමාන backfill එකක් නැත.
+- Restore target එකට area SQL update එක පළමුව run කරන්න. Admin area counts UI state එකක් නොව restored profile rows වලින් නැවත ගණනය කරයි.
+- Automated fixtures මඟින් area + NULL profile values normal/encrypted SQL payload import තුළ රැකෙන බව පරීක්ෂා කරයි; live production restore කර නැත.
+
+### නවතම update export/import audit
+- Gazette library/reader/glass styles, News language fix, footer WhatsApp SVG, signup Area picker/admin filter සහ අදාල backend code: real generated `site-source/` snapshot එකේ current file content සමඟ byte-for-byte සසඳයි. සාමාන්‍ය/encrypted ZIP දෙකේම source content සහ manifest hashes පරීක්ෂා කරයි.
+- Area 52ටම account fixture එක බැගින් සහ NULL legacy account එකක් export → import කර per-area counts නැවත පරීක්ෂා කරයි. Gazette PDF bytes/metadata/usage round-trips ද පරීක්ෂා කරයි. මෙය isolated fixture proof පමණි; production archive inspection/restore proof නොවේ.
+- අලුත් ආරක්ෂාව: `profiles.area` data restore කරන විට exact allowlist + target `member_registration_ready()` check upload/deletion පෙර සිදුවේ. Area SQL නැති target එකක් හෝ invalid area backup එකක් කිසිම upload/table deletion කිරීමට පෙර ප්‍රතික්ෂේප වේ. Gazette-v2 restore preflight ද පවතී.
+- Source code ZIP තුළ ආරක්ෂා වුවත් **Browser Import එක source/CSS deploy නොකරයි**. අලුත් deployment එකකට `site-source/` contents project root එකට, ZIP root `schema.sql` → `supabase/schema.sql`, `site-assets/public/` → `public/` copy කර env වෙනම දී build/deploy කරන්න. Generated source/catalog/Gazette SQL prebuild මඟින් නැවත සෑදිය හැකි බව isolated recovery test එකෙන් තහවුරු කරයි.
+- සම්පූර්ණ database+Storage restore එක cross-service transaction එකක් නොවේ; preflight පසු network/write error එකකදී partial restore විය හැක. Safety ZIP එක සුරකින්න. Import browser එකට schema apply කිරීම හෝ hosting env/secrets වෙනස් කිරීම කළ නොහැක.
+
+### මුළු-site දෙවැනි audit — structured data / Gallery comments / login සීමා
+- **හමු වූ සැබෑ fix:** `business_services.features_en/features_si` PostgreSQL `text[]` columns JSON text ලෙස SQL එකට ලියවී තිබුණි. දැන් valid PostgreSQL array literals ලියයි; Browser Import එක typed arrays ලෙස ලබාගනී. Sinhala, quotes, backslashes, commas, empty arrays/elements, NULL elements සහ newline අගයන් real embedded PostgreSQL තුළ export SQL run කර සසඳයි. පරණ JSON-array backups ද Browser Import එකෙන් කියවයි. Canonical schema වෙතින් array/JSON column metadata auto-generate වේ; TEXT JSON settings TEXT ලෙසම පවතී.
+- **හමු වූ සැබෑ fix:** duplicate Gallery images merge කරන විට duplicate item ID එකේ comments/replies canonical item ID එකට remap වේ. Export සහ පරණ backup Import දෙකේම comments සහ reply-parent links රැකේ. Dangling Gallery item references upload/deletion පෙර reject වේ; comments-only partial import එක target item IDs වෙනස් නොකරයි. Real embedded PostgreSQL foreign-key checks ද සිදු කරයි.
+- **Hash fix:** Uint8Array subarray එකක් hash කරද්දී එයට අදාළ නොවන backing-buffer bytes ගණන් නොගනී.
+- Database catalog එකේ **31 tables** ම encrypted SQL export/import payload audit එකට යයි. Gazette PDF/metadata/events, Board/bot/templates සහ 52k+ register tests වෙනම පවතී. මෙය production archive හෝ live database restore පරීක්ෂාවක් නොවේ.
+- `LOGIN-RECOVERY.json` සහ manifest එකේ profiles ගණන / credentials මත recover කළ හැකි ගණන / credentials නැති ගණන පෙන්වයි (emails/passwords නොපෙන්වයි). **මෙය full Supabase Auth dump එකක් නොවේ.** Browser Import එක `auth.users` හදන්නේ නැහැ. Fresh database owner SQL restore සඳහා profiles හි email + password තිබිය යුතුයි; නැති අයට වෙනම account recovery/reset අවශ්‍යයි. Provider config, MFA, active sessions, Vercel env/secrets සහ hosting settings මේ app backup එකෙන් restore නොවේ. ඒවා provider-level backup/configuration ලෙස වෙනම රැකිය යුතුයි.
+
+### AGENTS සහ security checks
+- Project `AGENTS.md` සහ runnable `scripts/test-backup-security.mts` දැන් `site-source/` snapshot එකට ඇතුළත් වේ. Workspace-level `AGENTS.md` එක project එකෙන් පිටත `/home/user/AGENTS.md` ලෙස ඇත; ඒ පෞද්ගලික workspace එකම app backup එකට එකතු නොකරයි.
+- `npm run test:security` මඟින් ZIP traversal/original paths, missing/changed/undeclared files, invalid manifest, size limits, encryption tampering සහ mocked source/schema/coverage authorization පරීක්ෂා කළ හැක. Normal `npm test` එකටත් එය ඇතුළත්ය.
+- Import එක manifest සඳහන් නොකළ payloads දැන් ප්‍රතික්ෂේප කරයි. Encrypted archive එකක plaintext `media/` files ප්‍රතික්ෂේප කරයි. Browser limits: entries 20,000; එක් file එකකට 256 MiB; total declared/known expanded size 1 GiB. මෙය signed authenticity proof එකක් හෝ සියලු decompression/DoS අවදානම් නැති බවට සහතිකයක් නොවේ.
+- Dependency findings දැන් remediate කළා: Next 15.5.29, Nodemailer 10.6.1, PostCSS 8.5.34 (transitive override ඇතුළුව), official SheetJS 0.20.3 සහ selector-parser 6.1.6. `npm audit` / production audit දෙකේම known findings 0 බව නැවත පරීක්ෂා කරයි. මෙය vulnerability-free සහතිකයක් නොවේ. Node.js 20+ අවශ්‍යයි. අවශ්‍ය package.json/package-lock.json දෙකම backup source එකේ ඇති අතර SheetJS download URL + SHA-512 integrity lock එකේ ඇත; Excel හෝ අවශ්‍ය files ඉවත් කර නැහැ.

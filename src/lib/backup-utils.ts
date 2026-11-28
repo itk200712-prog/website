@@ -1,3 +1,4 @@
+import { decodeBackupColumnValue } from "@/lib/backup-column-values";
 // ============================================================================
 // Backup utilities — pure helpers (supabase මත රඳා පවතින්නේ නෑ, test කළ හැක)
 //  · SQL parse (restore preview/verify එකට)
@@ -115,7 +116,7 @@ export function parseBackupSql(sql: string): ParsedInsert[] {
       i++;
     }
     const tuple = sql.slice(re.lastIndex, i - 1);
-    out.push({ table, cols, values: parseValueTuple(tuple) });
+    out.push({ table, cols, values: parseValueTuple(tuple).map((value, index) => decodeBackupColumnValue(table, cols[index], value)) });
     re.lastIndex = i;
   }
   return out;
@@ -190,6 +191,18 @@ export function dedupeGalleryRows<T extends Record<string, unknown>>(rows: reado
   return order.map((k) => best.get(k)!);
 }
 
+/** Keep all comments/replies when duplicate Gallery images merge into one canonical item. */
+export function remapGalleryCommentItems(items: readonly Record<string, unknown>[], comments: readonly Record<string, unknown>[]): Record<string, unknown>[] {
+  const canonical = new Map(dedupeGalleryRows(items).map(row => [String(row.image ?? row.src ?? row.url ?? row.id ?? "").trim(), row.id]));
+  const aliases = new Map(items.map(row => [String(row.id), canonical.get(String(row.image ?? row.src ?? row.url ?? row.id ?? "").trim())]));
+  return comments.map(row => {
+    if (row.item_id === null || row.item_id === undefined) return { ...row };
+    const id = aliases.get(String(row.item_id));
+    if (id === undefined || id === null) throw new Error("Backup stopped before upload/deletion: gallery comment references a missing Gallery item");
+    return { ...row, item_id: id };
+  });
+}
+
 /** Backup එකේ table එකකට අදාළ dedupe එක (නැත්නම් එලෙසම) */
 export function dedupeTableRows(table: string, rows: readonly Record<string, unknown>[]): Record<string, unknown>[] {
   if (table === "board_members") return dedupeBoardRows(rows);
@@ -220,7 +233,7 @@ function bytesToHex(buf: ArrayBuffer): string {
 
 export async function sha256Hex(data: string | ArrayBuffer | Uint8Array): Promise<string> {
   const buf = typeof data === "string" ? new TextEncoder().encode(data) : data;
-  const digest = await crypto.subtle.digest("SHA-256", buf instanceof Uint8Array ? (buf.buffer as ArrayBuffer) : buf);
+  const digest = await crypto.subtle.digest("SHA-256", buf instanceof Uint8Array ? new Uint8Array(buf).buffer : buf);
   return bytesToHex(digest);
 }
 
@@ -307,6 +320,14 @@ export async function decryptBackupText(envelope: string, password: string): Pro
 }
 
 /* ------------------------------------------------------------- MANIFEST -- */
+export type LoginRecoveryAudit = {
+  profiles: number;
+  recoverable: number;
+  missingCredentials: number;
+  browserImportCreatesAuthUsers: false;
+  scope: "profile-credentials-only";
+};
+
 export interface BackupManifest {
   app: string;
   formatVersion: number;
@@ -324,6 +345,7 @@ export interface BackupManifest {
   siteSourceFileCount?: number;
   /** Format v3: site design package එකේ version ලකුණ */
   sitePackageVersion?: string;
+  loginRecovery?: LoginRecoveryAudit;
   uninstalledFeatures?: string[];
   files: Record<string, { sha256: string; size: number }>;
 }
@@ -339,6 +361,7 @@ export function buildManifest(input: {
   siteAssetCount?: number;
   siteSourceFileCount?: number;
   sitePackageVersion?: string;
+  loginRecovery?: LoginRecoveryAudit;
   uninstalledFeatures?: string[];
   files: Record<string, { sha256: string; size: number }>;
 }): BackupManifest {
@@ -356,6 +379,7 @@ export function buildManifest(input: {
     siteAssetCount: input.siteAssetCount ?? 0,
     siteSourceFileCount: input.siteSourceFileCount ?? 0,
     sitePackageVersion: input.sitePackageVersion ?? "",
+    loginRecovery: input.loginRecovery,
     uninstalledFeatures: input.uninstalledFeatures ?? [],
     files: input.files,
   };
@@ -376,8 +400,7 @@ export function buildRecoveryChecklist(opts: { generatedAt: string; supabaseUrl:
     "  • Database     : Supabase — " + (opts.supabaseUrl || "(.env එකේ NEXT_PUBLIC_SUPABASE_URL)"),
     "  • Email යවන්නේ: SMTP only — Admin → Emails එකේ sender + recipients",
     "                   Admin → Emails සහ Admin → Settings වල ඇත.",
-    "                   අලුත් inbox එකක් දැම්මොත් මුලින්ම ඒ inbox එකට එන",
-    "                   activation email එක click කළ යුතුමයි.",
+    "                   SMTP sender එක Save + Test කර provider settings තහවුරු කරන්න.",
     "",
     "■ Site එක දුවන්න අවශ්‍ය env keys (Vercel → Settings → Environment):",
     "  • NEXT_PUBLIC_SUPABASE_URL",
@@ -393,12 +416,18 @@ export function buildRecoveryChecklist(opts: { generatedAt: string; supabaseUrl:
     "     මේ ZIP එකේ site-assets/public/ එකේ public icons/images ටිකත්,",
     "     site-source/ එකේ CSS/mouse-cursor ඇතුළු අලුත්ම design source files",
     "     ටිකත් ඇත — code එක නැවත හදන විට එම folders දෙකේ files ටික",
-    "     project එකේ අදාළ තැන්වලට (public/ සහ src/) copy කරන්න.",
+    "     site-source/ එකේ සම්පූර්ණ contents project ROOT එකට copy කරන්න (src/ පමණක් නොවේ).",
+    "     ZIP root එකේ schema.sql → project/supabase/schema.sql ලෙස copy කරන්න.",
+    "     site-assets/public/ contents → project/public/ ලෙස copy කරන්න.",
+    "     env keys වෙනම සකසා npm ci + npm run build කර deploy කරන්න.",
+    "     Generated source/catalog/Gazette SQL files prebuild එකෙන් නැවත සෑදේ.",
+    "     Browser Import එක code/CSS/SQL migration deploy කරන්නේ නැහැ; දැනට deploy වූ design එක පවතී.",
     "  2) අලුත් Supabase project එකක් හදන්න (supabase.com — free පුළුවන්)",
     "  3) Supabase SQL Editor එකේ මේ ZIP එකේ schema.sql එක run කරන්න",
     "  4) ඊට පස්සේ database.sql එක run කරන්න (login accounts password සහිතව)",
-    "     — database.sql එක encrypt වී ඇත්නම් මුලින්ම Admin → Import එකෙන්",
-    "       password එක දී decrypt කරගත යුතුයි (එයින්ම restore ද වේ)",
+    "     — database.sql encrypt වී ඇත්නම් original Encryption password එකෙන් locally decrypt කරන්න.",
+    "       Admin Import Preview එක decrypt/verify පමණක් කරයි; Restore ඔබන තුරු දත්ත නොවෙනස් වේ.",
+    "       Schema සූදානම් නැති database එකකට Restore ඔබා decryption කිරීමට උත්සාහ නොකරන්න.",
     "  5) Vercel env keys (URL + anon + SUPABASE_SERVICE_ROLE_KEY) අලුත් Supabase එකට මාරු කර Redeploy කරන්න",
     "  6) පරණ superadmin password එකෙන් login වී Admin → Backup → Import",
     "     එකෙන් මේ ZIP එක එක් වරක් තෝරන්න (images storage එකට යනවා)",

@@ -9,8 +9,10 @@ import Link from "next/link";
 import { useState } from "react";
 import { AlertTriangle, BadgeCheck, Lock, ShieldCheck, Sparkles, UserPlus, UserRound, UsersRound } from "lucide-react";
 import { PhoneImageIcon as Phone } from "@/components/site-icons";
+import { RegistrationAreaPicker } from "@/components/registration-area-picker";
 import { AuthShell, AuthSuccessMark, PasswordVisibilityButton } from "@/components/auth-shell";
 import { useLang } from "@/lib/i18n";
+import { isRegistrationArea } from "@/lib/registration-areas";
 import { registerMember, validateNic, validatePassword, validatePhone } from "@/lib/auth";
 
 export default function RegisterPage() {
@@ -21,6 +23,7 @@ export default function RegisterPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
+  const [confirmationRequired, setConfirmationRequired] = useState(false);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -29,6 +32,11 @@ export default function RegisterPage() {
     const fd = new FormData(e.currentTarget);
     const password = String(fd.get("password") || "");
     const confirm = String(fd.get("confirm") || "");
+    const area = String(fd.get("area") || "");
+    if (!isRegistrationArea(area)) {
+      setError(si ? "ඔබගේ ප්‍රදේශය තෝරන්න" : "Please select your Area");
+      return;
+    }
     const nicErr = validateNic(String(fd.get("nic") || ""));
     if (nicErr) {
       setError(nicErr);
@@ -49,17 +57,19 @@ export default function RegisterPage() {
       return;
     }
     setBusy(true);
-    const { error: err } = await registerMember({
+    const { error: err, confirmationRequired: pending } = await registerMember({
       full_name: String(fd.get("full_name") || ""),
       nic: String(fd.get("nic") || ""),
       phone: String(fd.get("phone") || ""),
       password,
+      area,
     });
     setBusy(false);
     if (err) {
       setError(err);
       return;
     }
+    setConfirmationRequired(Boolean(pending));
     setDone(true);
   }
 
@@ -99,7 +109,9 @@ export default function RegisterPage() {
             {si ? "ලියාපදිංචිය සාර්ථකයි!" : "Registration successful!"}
           </div>
           <p className="mt-1.5 text-[12.5px] leading-relaxed text-emerald-800/75">
-            {si ? "දැන් ඔබට sign in කර ඔබේ ගිණුමට ප්‍රවේශ විය හැක." : "You can now sign in and access your account."}
+            {confirmationRequired
+              ? (si ? "ඔබගේ ගිණුම සහ ප්‍රදේශය සුරැකුණා. Sign in කිරීමට පෙර ගිණුම සක්‍රිය කිරීමට administrator අමතන්න." : "Your account and area have been saved. Please contact the administrator to activate your account before signing in.")
+              : (si ? "දැන් ඔබට sign in කර ඔබේ ගිණුමට ප්‍රවේශ විය හැක." : "You can now sign in and access your account.")}
           </p>
           <Link href="/signin" className="btn btn-primary auth-submit-btn mt-5 w-full">
             {t.auth.signinBtn}
@@ -122,6 +134,7 @@ export default function RegisterPage() {
                 name="full_name"
                 required
                 autoComplete="name"
+                maxLength={180}
                 className="field auth-input has-leading-icon"
                 placeholder="e.g. Maduranga"
               />
@@ -171,6 +184,18 @@ export default function RegisterPage() {
                 placeholder="07X XXXXXXX"
               />
             </div>
+          </div>
+
+          <div className="auth-field-block">
+            <div className="auth-label-row">
+              <label htmlFor="register-area" className="auth-label">
+                {si ? "ඔබගේ ප්‍රදේශය තෝරන්න" : "Select your Area"} *
+              </label>
+            </div>
+            <RegistrationAreaPicker id="register-area" describedBy="register-area-help" />
+            <p id="register-area-help" className="mt-1.5 text-[11px] leading-relaxed text-slate-400">
+              {si ? "ලියාපදිංචිය සඳහා ඔබගේ ප්‍රදේශය තෝරාගැනීම අවශ්‍යයි." : "Choose your area to complete registration."}
+            </p>
           </div>
 
           <div className="auth-field-block">

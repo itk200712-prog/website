@@ -132,3 +132,9 @@ export const SCHEMA_SELF_REFERENCES = [
     "targetColumn": "id"
   }
 ];
+export const SCHEMA_STRUCTURED_COLUMNS = {
+  "business_services": {
+    "features_en": "text[]",
+    "features_si": "text[]"
+  }
+};
