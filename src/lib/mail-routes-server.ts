@@ -12,7 +12,7 @@ import { MAIL_SLOTS } from "@/lib/mail-config";
 const SUPABASE_URL = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").replace(/\/$/, "");
 const SERVICE_KEY = (process.env.SUPABASE_SERVICE_ROLE_KEY ?? "").trim();
 
-export type ServerMailRoute = "membership" | "inquiry" | "livechat" | "message" | "business" | "backup";
+export type ServerMailRoute = "membership" | "inquiry" | "livechat" | "message" | "business" | "backup" | "gazette";
 
 export const SERVER_MAIL_ROUTES: ServerMailRoute[] = [
   "membership",
@@ -21,6 +21,7 @@ export const SERVER_MAIL_ROUTES: ServerMailRoute[] = [
   "message",
   "business",
   "backup",
+  "gazette",
 ];
 
 const FALLBACKS: Record<ServerMailRoute, string[]> = {
@@ -30,6 +31,7 @@ const FALLBACKS: Record<ServerMailRoute, string[]> = {
   message: ["mail_route_livechat_1", "live_chat_email", "contact_email_1"],
   business: ["contact_email_1", "contact_email_2"],
   backup: [],
+  gazette: ["contact_email_1", "contact_email_2"],
 };
 
 async function rowsFor(keys: string[]): Promise<Map<string, string>> {

@@ -52,8 +52,8 @@ class FakeDB {
   deletes: string[] = [];
   missingTables = new Set<string>();
   failTable = ''; failList = false; failDownload = ''; failUpload = ''; failWrite = ''; truncateTable = '';
-  restoreAllowed = true; areaSchemaReady = true;
-  rpc = async (name:string) => { assert(['can_restore_gazettes','member_registration_ready'].includes(name)); return {data:name==='can_restore_gazettes'?this.restoreAllowed:this.areaSchemaReady,error:null}; };
+  restoreAllowed = true; areaSchemaReady = true; gazetteAccessReady = true;
+  rpc = async (name:string) => { assert(['can_restore_gazettes','member_registration_ready','gazette_access_ready'].includes(name)); return {data:name==='can_restore_gazettes'?this.restoreAllowed:name==='gazette_access_ready'?this.gazetteAccessReady:this.areaSchemaReady,error:null}; };
   auth = { getUser: async () => ({ data: { user: null } }), getSession: async () => ({ data: { session: null } }) };
   constructor(readonly origin: string) {}
   from = (table: string) => {
@@ -150,7 +150,11 @@ const gazetteId='11111111-1111-4111-8111-111111111111';
 const gazettePath=`${gazetteId}/22222222-2222-4222-8222-222222222222.pdf`;
 const gazetteBytes=new TextEncoder().encode('%PDF-1.7\nbackup fixture\n%%EOF');
 source.files.set(`gazettes/${gazettePath}`, { bytes: gazetteBytes, type:'application/pdf' });
-source.tables.set('gazettes',[{id:gazetteId,title:'ගැසට් පත්‍රය',description:'සිංහල Gazette backup fixture',issue_date:'2026-10-18',language:'si',storage_path:gazettePath,file_url:`https://backup-source.invalid/storage/v1/object/authenticated/gazettes/${gazettePath}`,file_name:'Gazette.pdf',file_size:gazetteBytes.length,published:true,views:7,downloads:2}]);
+source.tables.set('gazettes',[{id:gazetteId,title:'ගැසට් පත්‍රය',description:'සිංහල Gazette backup fixture',issue_date:'2026-10-18',language:'si',storage_path:gazettePath,file_url:`https://backup-source.invalid/storage/v1/object/authenticated/gazettes/${gazettePath}`,file_name:'Gazette.pdf',file_size:gazetteBytes.length,published:true,download_enabled:false,views:7,downloads:2}]);
+source.tables.get('profiles')![0].notification_email='member@example.com';
+source.tables.get('system_settings')!.push({key:'gazette_schema_version',value:'3'},{key:'gazette_access_required',value:'1'},{key:'mail_route_gazette_1',value:'admin@example.com'});
+source.tables.set('gazette_access_requests',[{user_id:source.tables.get('profiles')![0].id,request_id:gazetteId,email:'member@example.com',status:'approved',requested_at:'2026-10-18T00:00:00Z',available_at:'2026-10-18T00:01:00Z',approved_at:'2026-10-18T00:01:00Z',revoked_at:null}]);
+source.tables.set('gazette_access_mail',[{id:gazetteId+':approved:admin',user_id:source.tables.get('profiles')![0].id,request_id:gazetteId,event:'approved',audience:'admin',email:'member@example.com',recipients:['admin@example.com','second@example.com'],accepted:['admin@example.com'],sent_at:null,cancelled_at:null,attempts:2,next_attempt_at:'2026-10-18T00:02:00Z',lease_id:null,lease_until:null,last_error:'Retry pending'}]);
 source.tables.set('gazette_events',[{id:'usage-fixture',gazette_id:gazetteId,kind:'view',day:'2026-10-18'}]);
 source.tables.set('site_images_backup', [{ path: encodedKey, data_base64: btoa('STALE-CACHE-IMAGE'), content_type: 'image/png' }]);
 source.tables.set('member_rows', Array.from({ length: 52_013 }, (_, i) => ({ id: i + 1, member_no: String(i + 1), full_name: 'Maduranga', nic: '123456789V', address: 'Negombo', postal_address: 'Negombo', gender: 'M', file_name: 'Register.xlsx' })));
@@ -267,7 +271,7 @@ try {
   assert.deepEqual(target.files.get(`gazettes/${gazettePath}`)?.bytes,gazetteBytes);
   assert.equal(target.tables.get('gazettes')![0].title,'ගැසට් පත්‍රය');
   assert.equal(target.tables.get('gazettes')![0].views,7);
-  for(const field of ['description','issue_date','language','file_name','file_size','storage_path','published','downloads'])assert.equal(target.tables.get('gazettes')![0][field],source.tables.get('gazettes')![0][field]);
+  for(const field of ['description','issue_date','language','file_name','file_size','storage_path','published','download_enabled','downloads'])assert.equal(target.tables.get('gazettes')![0][field],source.tables.get('gazettes')![0][field]);
 
   assert.equal(target.tables.get('gazette_events')!.length,1);
   assert(target.tables.get('gazettes')![0].file_url.includes('/object/authenticated/gazettes/'));
@@ -405,7 +409,7 @@ try {
   for(const table of BACKUP_TABLES){if(['site_images_backup','system_settings','gallery_items'].includes(table.name))continue;assert.deepEqual(allTarget.tables.get(table.name),whole.tables.get(table.name),table.name+' payload changed/missing');}
   assert.equal(allTarget.tables.get('system_settings')!.find(row=>row.key==='fixture-settings')!.value,whole.tables.get('system_settings')![0].value);
   assert.equal(allSnapshot.loginRecovery.recoverable,1);assert(allSnapshot.sql.includes('INSERT INTO auth.users'));
-  pass('Entire 31-table catalog traverses encrypted SQL export/import: accounts/roles/grants, settings, business, news, Excel metadata, F28, fuel, contacts, chat and logs (payload fixtures; not a production DB restore)');
+  pass('Entire generated table catalog traverses encrypted SQL export/import: accounts/roles/grants, settings, business, news, Excel metadata, F28, fuel, contacts, chat and logs (payload fixtures; not a production DB restore)');
   const zip = await JSZip.loadAsync(await (await generateBackupZip(progress, zipOptions)).arrayBuffer());
   assert.deepEqual(await zip.file(`media/${encodedKey}`)!.async('uint8array'), imageBytes);
   const manifest = JSON.parse(await zip.file('manifest.json')!.async('string'));
@@ -421,9 +425,9 @@ try {
   pass('Full ZIP contains visible media/board binary, schema, source, registers, and valid hashes for EVERY file');
   for(const file of SITE_SOURCE_FILES)assert.equal(await zip.file(`site-source/${file.path}`)!.async('string'),file.content);
   const archivedSchema=await zip.file('schema.sql')!.async('string');
-  assert(archivedSchema.includes('MEMBER REGISTRATION AREAS MIGRATION START'));assert(archivedSchema.includes('can_restore_gazettes'));assert(archivedSchema.includes("gazette_schema_version','2"));
+  assert(archivedSchema.includes('MEMBER REGISTRATION AREAS MIGRATION START'));assert(archivedSchema.includes('can_restore_gazettes'));assert(archivedSchema.includes("gazette_schema_version','3"));
   assert(!Object.keys(zip.files).some(path=>/(^|\/)\.env(?:\.|$)/.test(path)));
-  pass('Normal ZIP carries every actual release source byte plus canonical Gazette-v2/signup SQL, with no environment files');
+  pass('Normal ZIP carries every actual release source byte plus canonical Gazette-v3/signup SQL, with no environment files');
   const recoveredSource=mkdtempSync(join(tmpdir(),'release-source-recovery-'));
   try{
     for(const file of SITE_SOURCE_FILES){const dest=join(recoveredSource,file.path);mkdirSync(dirname(dest),{recursive:true});writeFileSync(dest,await zip.file(`site-source/${file.path}`)!.async('uint8array'));}
@@ -443,6 +447,13 @@ try {
   assert.deepEqual(plainZipTarget.files.get(`gazettes/${gazettePath}`)!.bytes,gazetteBytes);
   assert.equal(plainZipTarget.tables.get('gazettes')![0].downloads,2);
   assert((await reexport(plainZipTarget)).mediaAudit.verified);
+  for(const name of ['gazette_access_requests','gazette_access_mail'])assert.deepEqual(plainZipTarget.tables.get(name),source.tables.get(name));
+  assert.equal(plainZipTarget.tables.get('profiles')![0].notification_email,'member@example.com');
+  assert.equal(plainZipTarget.tables.get('system_settings')!.find(row=>row.key==='gazette_access_required')!.value,'1');
+  const accessNotReady=new FakeDB('https://not-ready.invalid');accessNotReady.gazetteAccessReady=false;
+  await assert.rejects(restoreBackup(parseBackupSql(await zip.file('database.sql')!.async('string')),progress,{client:accessNotReady as any}),/Gazette access v3 SQL/);
+  assert.equal(accessNotReady.deletes.length,0);assert.equal(accessNotReady.uploads.length,0);
+  pass('ZIP import preserves real Gazette grants, server timestamps, email routes/addresses, typed SMTP acknowledgements and download toggle; missing v3 SQL fails before side effects');
   pass('Normal ZIP private Gazette PDF is extracted, imported and re-exported with exact bytes and counters');
 
   const encryptedZip = await JSZip.loadAsync(await (await generateBackupZip(progress, { ...zipOptions, encryptPassword: 'fixture-password' })).arrayBuffer());

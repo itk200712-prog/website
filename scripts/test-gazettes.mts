@@ -6,7 +6,7 @@ import { GAZETTE_INSTALL_SQL } from '../src/lib/gazette-sql.generated';
 import { GAZETTE_MAX_BYTES,validGazettePath,validGazetteId,validateGazetteInput,validPdfHeader,filterGazettes,fillGazetteUsage } from '../src/lib/gazettes';
 let passed=0;const pass=(s:string)=>{passed++;console.log('PASS '+s);};
 const id='11111111-1111-4111-8111-111111111111',fileId='22222222-2222-4222-8222-222222222222',adminId='33333333-3333-4333-8333-333333333333',draftId='44444444-4444-4444-8444-444444444444';
-const input={id,title:'මධුරංග — Gazette',description:'Description',issue_date:'2026-10-18',language:'si',storage_path:`${id}/${fileId}.pdf`,file_name:'Gazette.pdf',published:true};
+const input={id,title:'මධුරංග — Gazette',description:'Description',issue_date:'2026-10-18',language:'si',storage_path:`${id}/${fileId}.pdf`,file_name:'Gazette.pdf',published:true,download_enabled:true};
 assert(validGazetteId(id));assert(!validGazetteId('../anything'));assert(validGazettePath(input.storage_path,id));
 for(const path of ['../secret.pdf',`x/${fileId}.pdf`,`${id}/../../a.pdf`,`${id}/${fileId}.html`])assert(!validGazettePath(path,id));
 assert.deepEqual(validateGazetteInput(input),input);
@@ -32,6 +32,7 @@ try{
  grant usage on schema storage,auth to anon,authenticated,service_role;grant select,insert,update,delete on storage.objects to anon,authenticated;
  insert into public.profiles(id,role,sections) values('${adminId}','admin','gazettes'),('${fileId}','admin','news'),('${draftId}','superadmin','');`);
  await db.exec(GAZETTE_INSTALL_SQL);await db.exec(GAZETTE_INSTALL_SQL);
+ await db.exec("update public.system_settings set value='0' where key='gazette_access_required';");
  pass('Gazette SQL executes twice idempotently in real embedded PostgreSQL with storage/auth fixtures');
  await db.query(`insert into public.gazettes(id,title,issue_date,storage_path,file_url,file_name,file_size,published) values ($1,'Gazette','2026-10-18',$2,'https://fixture.invalid/pdf','Gazette.pdf',50,true),($3,'Draft','2026-10-18','draft.pdf','https://fixture.invalid/draft','Draft.pdf',50,false)`,[id,input.storage_path,draftId]);
  await db.exec(`insert into storage.objects(bucket_id,name,owner_id) values('gazettes','${input.storage_path}','${adminId}');set role anon;`);
@@ -86,6 +87,7 @@ const req=(path:string,method='GET',body?:unknown,auth=true,cookie?:string)=>new
 try{
  globalThis.fetch=(async(url:any,init?:RequestInit)=>{
   const u=new URL(String(url));assert.equal(u.hostname,'gazette-fixture.invalid');const method=init?.method??'GET';
+  if(u.pathname==='/rest/v1/rpc/gazette_access_state')return Response.json({required:false,allowed:true});
   if(u.pathname==='/auth/v1/user')return Response.json({id:adminId});
   if(u.pathname==='/rest/v1/profiles')return Response.json([{role,sections,status:accountStatus}]);
   if(u.pathname==='/rest/v1/gazettes'){

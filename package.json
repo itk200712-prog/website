@@ -11,7 +11,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "tsx scripts/test.mts && tsx scripts/test-backup-media.mts && tsx scripts/test-backup-diagnostics.mts && tsx scripts/test-mail-delivery.mts && tsx scripts/test-backup-timer-sql.mts && tsx scripts/test-gazettes.mts && tsx scripts/test-registration-areas.mts && tsx scripts/test-backup-security.mts",
+    "test": "tsx scripts/test.mts && tsx scripts/test-backup-media.mts && tsx scripts/test-backup-diagnostics.mts && tsx scripts/test-mail-delivery.mts && tsx scripts/test-backup-timer-sql.mts && tsx scripts/test-gazettes.mts && tsx scripts/test-gazette-access.mts && tsx scripts/test-registration-areas.mts && tsx scripts/test-backup-security.mts",
     "pretest": "node scripts/gen-site-source.mjs",
     "pretest:security": "node scripts/gen-site-source.mjs",
     "test:security": "tsx scripts/test-backup-security.mts",

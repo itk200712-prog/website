@@ -1675,12 +1675,206 @@ revoke all on function public.gazette_usage_summary() from public,anon;
 grant execute on function public.gazette_usage_summary() to authenticated,service_role;
 insert into public.system_settings(key,value) values ('gazette_schema_version','2')
 on conflict(key) do update set value=excluded.value;
+-- Gazette access v3: owner-run; preserves existing publications/accounts.
+alter table public.gazettes add column if not exists download_enabled boolean not null default true;
+alter table public.profiles add column if not exists notification_email text;
+create table if not exists public.gazette_access_requests (
+  user_id uuid primary key references public.profiles(id) on delete cascade,
+  request_id uuid not null unique default gen_random_uuid(),
+  email text not null check (char_length(email) <= 254 and email ~ '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+$'),
+  status text not null default 'pending' check (status in ('pending','approved','revoked')),
+  requested_at timestamptz not null default now(),
+  available_at timestamptz not null default (now()+interval '60 seconds'),
+  approved_at timestamptz,
+  revoked_at timestamptz,
+  check (available_at >= requested_at + interval '60 seconds')
+);
+create table if not exists public.gazette_access_mail (
+  id text primary key,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  request_id uuid not null,
+  event text not null check (event in ('requested','approved')),
+  audience text not null check (audience in ('user','admin')),
+  email text not null,
+  recipients text[] not null default '{}',
+  accepted text[] not null default '{}',
+  created_at timestamptz not null default now(),
+  sent_at timestamptz,
+  cancelled_at timestamptz,
+  attempts integer not null default 0,
+  next_attempt_at timestamptz not null default now(),
+  lease_id uuid,
+  lease_until timestamptz,
+  last_error text not null default ''
+);
+create index if not exists gazette_access_due_idx on public.gazette_access_requests(status,available_at);
+create index if not exists gazette_mail_due_idx on public.gazette_access_mail(next_attempt_at) where sent_at is null;
+alter table public.gazette_access_requests enable row level security;
+alter table public.gazette_access_mail enable row level security;
+revoke all on public.gazette_access_requests,public.gazette_access_mail from anon,authenticated;
+grant select,insert,update,delete on public.gazette_access_requests,public.gazette_access_mail to authenticated;
+grant all on public.gazette_access_requests,public.gazette_access_mail to service_role;
+drop policy if exists gazette_requests_self on public.gazette_access_requests;
+create policy gazette_requests_self on public.gazette_access_requests for select to authenticated using (user_id=auth.uid() or public.can_manage_gazettes());
+drop policy if exists gazette_requests_restore on public.gazette_access_requests;
+create policy gazette_requests_restore on public.gazette_access_requests for all to authenticated using (public.can_restore_gazettes()) with check(public.can_restore_gazettes());
+drop policy if exists gazette_mail_restore on public.gazette_access_mail;
+create policy gazette_mail_restore on public.gazette_access_mail for all to authenticated using(public.can_restore_gazettes()) with check(public.can_restore_gazettes());
+insert into public.system_settings(key,value) values('gazette_access_required','1') on conflict(key) do nothing;
+
+create or replace function public.gazette_gate_enabled() returns boolean language sql stable security definer set search_path='' as $$
+ select coalesce((select value<>'0' from public.system_settings where key='gazette_access_required'),true);
+$$;
+create or replace function public.has_gazette_access() returns boolean language sql stable security definer set search_path='' as $$
+ select not public.gazette_gate_enabled() or public.can_manage_gazettes() or exists(
+ select 1 from public.gazette_access_requests r join public.profiles p on p.id=r.user_id
+ where r.user_id=auth.uid() and p.status='active' and (r.status='approved' or (r.status='pending' and r.available_at<=now())));
+$$;
+revoke all on function public.gazette_gate_enabled(),public.has_gazette_access() from public;
+grant execute on function public.gazette_gate_enabled(),public.has_gazette_access() to anon,authenticated,service_role;
+drop policy if exists gazettes_read on public.gazettes;
+create policy gazettes_read on public.gazettes for select using ((published and public.has_gazette_access()) or public.can_manage_gazettes());
+
+-- Only RPC flows enqueue mail. Importing request/outbox rows NEVER enqueues mail.
+create or replace function public.enqueue_gazette_mail(r public.gazette_access_requests,e text) returns void language sql security definer set search_path='' as $$
+ insert into public.gazette_access_mail(id,user_id,request_id,event,audience,email)
+ select r.request_id::text||':'||e||':'||audience,r.user_id,r.request_id,e,audience,r.email
+ from (values('user'),('admin')) a(audience) on conflict(id) do nothing;
+$$;
+revoke all on function public.enqueue_gazette_mail(public.gazette_access_requests,text) from public,anon,authenticated;
+create or replace function public.approve_due_gazette_requests(p_user uuid default null) returns integer language plpgsql security definer set search_path='' as $$
+declare r public.gazette_access_requests; n integer:=0;
+begin
+ for r in update public.gazette_access_requests set status='approved',approved_at=now()
+ where status='pending' and available_at<=now() and (p_user is null or user_id=p_user) and exists(select 1 from public.profiles p where p.id=user_id and p.status='active') returning * loop
+  perform public.enqueue_gazette_mail(r,'approved');n:=n+1;
+ end loop;return n;
+end;
+$$;
+revoke all on function public.approve_due_gazette_requests(uuid) from public,anon,authenticated;
+grant execute on function public.approve_due_gazette_requests(uuid) to service_role;
+create or replace function public.gazette_access_state() returns jsonb language plpgsql security definer set search_path='' as $$
+declare u uuid:=auth.uid();r public.gazette_access_requests;active boolean:=false;mail text;n integer:=0;
+begin
+ if u is not null then
+  select status='active',notification_email into active,mail from public.profiles where id=u;
+  if coalesce(active,false) then n:=public.approve_due_gazette_requests(u);if n>0 then begin perform public.dispatch_gazette_access_worker();exception when others then null;end;end if;end if;
+  select * into r from public.gazette_access_requests where user_id=u;
+ end if;
+ return jsonb_build_object('required',public.gazette_gate_enabled(),'authenticated',u is not null,'active',coalesce(active,false),
+ 'allowed',public.has_gazette_access(),'status',coalesce(r.status,'none'),'available_at',r.available_at,'approved_at',r.approved_at,
+ 'email',coalesce(r.email,mail,''),'server_now',clock_timestamp());
+end;
+$$;
+revoke all on function public.gazette_access_state() from public;
+grant execute on function public.gazette_access_state() to anon,authenticated,service_role;
+create or replace function public.request_gazette_access(p_email text) returns jsonb language plpgsql security definer set search_path='' as $$
+declare u uuid:=auth.uid();r public.gazette_access_requests;addr text:=lower(btrim(p_email));n integer;
+begin
+ if u is null or not exists(select 1 from public.profiles where id=u and status='active') then raise exception 'Active sign-in required' using errcode='42501';end if;
+ if not public.gazette_gate_enabled() then return public.gazette_access_state();end if;
+ if addr is null or char_length(addr)>254 or addr !~ '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+$' or addr ~ '@members[.]mpcs[.]lk$' then raise exception 'Enter a real notification email';end if;
+ insert into public.gazette_access_requests(user_id,email) values(u,addr) on conflict(user_id) do nothing;get diagnostics n=row_count;
+ select * into r from public.gazette_access_requests where user_id=u for update;
+ if r.status='revoked' then raise exception 'Access revoked. Contact the administrator.' using errcode='42501';end if;
+ -- First/duplicate requests use the same immutable request ID and deadline.
+ perform public.enqueue_gazette_mail(r,'requested');
+ if n=1 then begin perform public.dispatch_gazette_access_worker();exception when others then null;end;end if;
+ return public.gazette_access_state();
+end;
+$$;
+revoke all on function public.request_gazette_access(text) from public,anon;
+grant execute on function public.request_gazette_access(text) to authenticated;
+
+-- Atomic administrator revoke/restore; restores always start a new 60-second request.
+create or replace function public.manage_gazette_access(p_user uuid,p_restore boolean) returns boolean language plpgsql security definer set search_path='' as $$
+declare r public.gazette_access_requests;
+begin
+ if auth.role() is distinct from 'service_role' then raise exception 'server_required' using errcode='42501';end if;
+ select * into r from public.gazette_access_requests where user_id=p_user for update;
+ if not found then return false;end if;
+ update public.gazette_access_mail set cancelled_at=now(),lease_id=null,lease_until=null where user_id=p_user and sent_at is null;
+ if p_restore then
+  update public.gazette_access_requests set status='pending',request_id=gen_random_uuid(),requested_at=now(),available_at=now()+interval '60 seconds',approved_at=null,revoked_at=null where user_id=p_user returning * into r;
+  perform public.enqueue_gazette_mail(r,'requested');
+  begin perform public.dispatch_gazette_access_worker();exception when others then null;end;
+ else
+  update public.gazette_access_requests set status='revoked',revoked_at=now() where user_id=p_user;
+ end if;return true;
+end;
+$$;
+revoke all on function public.manage_gazette_access(uuid,boolean) from public,anon,authenticated;
+grant execute on function public.manage_gazette_access(uuid,boolean) to service_role;
+
+create or replace function public.claim_gazette_access_mail(p_limit integer default 8,p_user uuid default null) returns setof public.gazette_access_mail language plpgsql security definer set search_path='' as $$
+begin
+ perform public.approve_due_gazette_requests(p_user);
+ return query with candidates as (
+ select id from public.gazette_access_mail where sent_at is null and cancelled_at is null and next_attempt_at<=now() and (lease_until is null or lease_until<now())
+ and (p_user is null or user_id=p_user) and exists(select 1 from public.gazette_access_requests r where r.user_id=gazette_access_mail.user_id and r.request_id=gazette_access_mail.request_id and r.status<>'revoked') order by created_at,id for update skip locked limit least(greatest(p_limit,1),20)
+ ) update public.gazette_access_mail m set lease_id=gen_random_uuid(),lease_until=now()+interval '6 minutes',attempts=attempts+1
+ from candidates c where m.id=c.id returning m.*;
+end;
+$$;
+create or replace function public.finish_gazette_access_mail(p_id text,p_lease uuid,p_sent boolean,p_error text default '') returns boolean language plpgsql security definer set search_path='' as $$
+declare n integer;
+begin
+ update public.gazette_access_mail set sent_at=case when p_sent then now() else null end,
+ last_error=case when p_sent then '' else left(p_error,300) end,next_attempt_at=now()+interval '1 minute',lease_id=null,lease_until=null
+ where id=p_id and lease_id=p_lease and sent_at is null;get diagnostics n=row_count;return n=1;
+end;
+$$;
+revoke all on function public.claim_gazette_access_mail(integer,uuid),public.finish_gazette_access_mail(text,uuid,boolean,text) from public,anon,authenticated;
+grant execute on function public.claim_gazette_access_mail(integer,uuid),public.finish_gazette_access_mail(text,uuid,boolean,text) to service_role;
+create or replace function public.gazette_access_ready() returns boolean language sql stable security definer set search_path='' as $$
+ select exists(select 1 from information_schema.columns where table_schema='public' and table_name='gazettes' and column_name='download_enabled')
+ and to_regclass('public.gazette_access_requests') is not null and to_regclass('public.gazette_access_mail') is not null;
+$$;
+revoke all on function public.gazette_access_ready() from public;
+grant execute on function public.gazette_access_ready() to anon,authenticated,service_role;
+-- Durable worker: own minute timer, independent of browser/backup intervals.
+create or replace function public.dispatch_gazette_access_worker() returns bigint language plpgsql security definer set search_path='' as $$
+declare secret text; request_id bigint;
+begin
+ perform public.approve_due_gazette_requests(null);
+ if not exists(select 1 from public.gazette_access_mail where sent_at is null and cancelled_at is null and next_attempt_at<=now() and (lease_until is null or lease_until<now())) then return null;end if;
+ select btrim(value) into secret from public.backup_secrets where key='backup_cron_secret';
+ if coalesce(secret,'')='' then return null;end if;
+ select net.http_post(url:='https://website-blond-eta-94.vercel.app/api/gazettes/access/worker',
+ headers:=jsonb_build_object('Content-Type','application/json','x-backup-secret',secret),body:='{}'::jsonb,timeout_milliseconds:=55000) into request_id;
+ return request_id;
+end;
+$$;
+revoke all on function public.dispatch_gazette_access_worker() from public,anon,authenticated,service_role;
+do $schedule$
+begin
+ if exists(select 1 from pg_available_extensions where name='pg_cron') then execute 'create extension if not exists pg_cron';end if;
+ if exists(select 1 from pg_available_extensions where name='pg_net') then execute 'create extension if not exists pg_net';end if;
+ if exists(select 1 from pg_extension where extname='pg_cron') then
+  perform cron.schedule('mpcs-gazette-access-worker','* * * * *','select public.dispatch_gazette_access_worker();');
+ end if;
+end;
+$schedule$;
+create or replace function public.gazette_access_worker_status() returns jsonb language plpgsql security definer set search_path='' as $$
+declare active boolean:=false;
+begin
+ if to_regclass('cron.job') is not null then execute 'select exists(select 1 from cron.job where jobname=''mpcs-gazette-access-worker'' and active and schedule=''* * * * *'')' into active;end if;
+ return jsonb_build_object('installed',active,'httpInstalled',exists(select 1 from pg_extension where extname='pg_net'),
+ 'secretConfigured',exists(select 1 from public.backup_secrets where key='backup_cron_secret' and length(btrim(value))>=32),
+ 'pendingMail',(select count(*) from public.gazette_access_mail where sent_at is null and cancelled_at is null));
+end;
+$$;
+revoke all on function public.gazette_access_worker_status() from public,anon,authenticated;
+grant execute on function public.gazette_access_worker_status() to service_role;
+insert into public.system_settings(key,value) values('gazette_schema_version','3') on conflict(key) do update set value=excluded.value;
+
 notify pgrst,'reload schema';
 commit;
 
 -- GAZETTE LIBRARY MIGRATION END
 
 -- MEMBER REGISTRATION AREAS MIGRATION START
+alter table public.profiles add column if not exists notification_email text;
 -- Owner-run, idempotent update. Existing accounts remain unchanged (area NULL).
 begin;
 alter table public.profiles add column if not exists area text;
@@ -1765,8 +1959,9 @@ begin
  if lower(coalesce(new.email,'')) <> lower(n)||'@members.mpcs.lk' then raise exception 'Registration NIC/email mismatch'; end if;
  if char_length(btrim(coalesce(meta->>'full_name',''))) not between 1 and 180 then raise exception 'Invalid registration name'; end if;
  if coalesce(meta->>'phone','') !~ '^(0[0-9]{9}|[+]94[0-9]{9}|94[0-9]{9})$' then raise exception 'Invalid registration phone'; end if;
- insert into public.profiles(id,full_name,nic,phone,auth_email,role,status,area)
- values(new.id,btrim(meta->>'full_name'),n,meta->>'phone',new.email,'member','active',meta->>'area');
+ if coalesce(meta->>'notification_email','')<>'' and (char_length(meta->>'notification_email')>254 or meta->>'notification_email' !~ '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+$' or lower(meta->>'notification_email') ~ '@members[.]mpcs[.]lk$') then raise exception 'Invalid notification email';end if;
+ insert into public.profiles(id,full_name,nic,phone,auth_email,role,status,area,notification_email)
+ values(new.id,btrim(meta->>'full_name'),n,meta->>'phone',new.email,'member','active',meta->>'area',nullif(lower(btrim(meta->>'notification_email')),''));
  return new;
 end;
 $capture$;
@@ -1802,6 +1997,9 @@ create or replace function public.member_registration_ready()
 returns boolean language sql stable set search_path='' as $ready$ select true; $ready$;
 revoke all on function public.member_registration_ready() from public;
 grant execute on function public.member_registration_ready() to anon,authenticated,service_role;
+create or replace function public.member_notification_email_ready() returns boolean language sql stable set search_path='' as $$ select true; $$;
+revoke all on function public.member_notification_email_ready() from public;
+grant execute on function public.member_notification_email_ready() to anon,authenticated,service_role;
 notify pgrst,'reload schema';
 commit;
 -- MEMBER REGISTRATION AREAS MIGRATION END

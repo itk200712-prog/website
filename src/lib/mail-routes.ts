@@ -11,7 +11,7 @@
 
 import { createAnonClient } from "@/lib/supabase/anon";
 
-export type MailRouteKey = "membership" | "inquiry" | "livechat" | "message" | "business" | "backup";
+export type MailRouteKey = "membership" | "inquiry" | "livechat" | "message" | "business" | "backup" | "gazette";
 
 export type MailRouteDef = {
   key: MailRouteKey;
@@ -30,6 +30,7 @@ import { MAIL_SLOTS } from "@/lib/mail-config";
 export const DEFAULT_SLOTS = 2;
 
 export const MAIL_ROUTES: MailRouteDef[] = [
+  { key: "gazette", title_en: "Gazette Access", title_si: "ගැසට් ප්‍රවේශය", desc_en: "Request and approval notifications to administrators. The requester also receives a separate email.", desc_si: "ඉල්ලීම් සහ අනුමැති දැනුම්දීම් admin වෙත. ඉල්ලුම්කරුටත් වෙනම email එකක් යවයි.", fallbackKeys: ["contact_email_1", "contact_email_2"] },
   {
     key: "membership",
     title_en: "Membership Applications",

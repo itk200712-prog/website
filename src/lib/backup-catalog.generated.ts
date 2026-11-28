@@ -123,6 +123,14 @@ export const SCHEMA_BACKUP_TABLES = [
   {
     "name": "gazette_events",
     "pk": "id"
+  },
+  {
+    "name": "gazette_access_requests",
+    "pk": "user_id"
+  },
+  {
+    "name": "gazette_access_mail",
+    "pk": "id"
   }
 ];
 export const SCHEMA_SELF_REFERENCES = [
@@ -136,5 +144,9 @@ export const SCHEMA_STRUCTURED_COLUMNS = {
   "business_services": {
     "features_en": "text[]",
     "features_si": "text[]"
+  },
+  "gazette_access_mail": {
+    "recipients": "text[]",
+    "accepted": "text[]"
   }
 };

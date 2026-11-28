@@ -91,10 +91,13 @@ export async function registerMember(input: {
   phone: string;
   password: string;
   area: string;
+  notification_email?: string;
 }, client?: ReturnType<typeof createClient>): Promise<{ error: string | null; confirmationRequired?: boolean }> {
   if (!isRegistrationArea(input.area)) return { error: "ඔබගේ ප්‍රදේශය තෝරන්න / Please select your Area" };
   const nicError = validateNic(input.nic), phoneError = validatePhone(input.phone), passwordError = validatePassword(input.password);
   if (nicError || phoneError || passwordError) return { error: nicError || phoneError || passwordError };
+  const notificationEmail = (input.notification_email ?? '').trim().toLowerCase();
+  if (notificationEmail && (notificationEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(notificationEmail) || notificationEmail.endsWith('@members.mpcs.lk'))) return { error: "වලංගු email ලිපිනයක් දෙන්න / Enter a real email address" };
   const fullName = input.full_name.trim();
   if (!fullName || fullName.length > 180) return { error: "සම්පූර්ණ නම ඇතුළත් කරන්න / Enter your full name (maximum 180 characters)" };
   if (!client && !isSupabaseConfigured()) return { error: "Supabase වින්‍යාස වී නොමැත (.env.local)" };
@@ -103,11 +106,15 @@ export async function registerMember(input: {
     // Never create an auth-only account on an un-migrated deployment.
     const ready = await sb.rpc("member_registration_ready");
     if (ready.error || ready.data !== true) return { error: "Area registration setup අවශ්‍යයි — administrator විසින් latest signup-area SQL update එක run කළ යුතුයි. / Area registration setup is not installed. Please contact the administrator." };
+    if (notificationEmail) {
+      const emailReady = await sb.rpc("member_notification_email_ready");
+      if (emailReady.error || emailReady.data !== true) return { error: "Email registration SQL update අවශ්‍යයි / Please ask the administrator to install the latest canonical SQL before registering with an email." };
+    }
     const nic = normalizeNic(input.nic), phone = normalizePhone(input.phone);
     const email = nicToEmail(nic);
     const { data, error } = await sb.auth.signUp({
       email, password: input.password,
-      options: { data: { registration_source: "public-member-v2", full_name: fullName, nic, phone, area: input.area } },
+      options: { data: { registration_source: "public-member-v2", full_name: fullName, nic, phone, area: input.area, notification_email: notificationEmail } },
     });
     if (error) return { error: error.message };
     const uid = data.user?.id;
@@ -198,6 +205,10 @@ export async function loginWithNic(
  * හැම තැනකින්ම මේකම භාවිතා කරන්න.
  */
 export async function logout(redirectTo?: string): Promise<void> {
+  // Expire the HttpOnly Gazette bridge on every site/admin logout, not only on the Gazette page.
+  if (typeof window !== "undefined") {
+    await fetch('/api/gazettes/access', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'logout' }), signal: AbortSignal.timeout(5000) }).catch(() => undefined);
+  }
   try {
     if (isSupabaseConfigured()) await createClient().auth.signOut();
   } catch {

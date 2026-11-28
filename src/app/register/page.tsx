@@ -63,6 +63,7 @@ export default function RegisterPage() {
       phone: String(fd.get("phone") || ""),
       password,
       area,
+      notification_email: String(fd.get("notification_email") || ""),
     });
     setBusy(false);
     if (err) {
@@ -186,6 +187,11 @@ export default function RegisterPage() {
             </div>
           </div>
 
+          <div className="auth-field-block">
+            <label htmlFor="register-email" className="auth-label">{si ? "Email ලිපිනය (විකල්ප)" : "Email address (optional)"}</label>
+            <input id="register-email" name="notification_email" type="email" maxLength={254} autoComplete="email" className="field auth-input mt-2" placeholder="you@example.com" />
+            <p className="mt-2 text-xs text-slate-400">{si ? "Gazette ඉල්ලීම් සහ අනුමැතිය පිළිබඳ දැනුම්දීම් සඳහා පමණි. NIC මගින් පිවිසීම වෙනස් නොවේ." : "For Gazette request and approval notifications. Your NIC sign-in stays the same."}</p>
+          </div>
           <div className="auth-field-block">
             <div className="auth-label-row">
               <label htmlFor="register-area" className="auth-label">

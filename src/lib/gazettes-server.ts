@@ -2,6 +2,7 @@
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { GAZETTE_BUCKET, GAZETTE_MAX_BYTES, GAZETTE_PUBLIC_COLUMNS, validGazetteId, validGazettePath, validPdfHeader, type Gazette, type AdminGazette } from "@/lib/gazettes";
+import { requireGazetteAccess } from '@/lib/gazette-access-server';
 const BASE=(process.env.NEXT_PUBLIC_SUPABASE_URL??"").replace(/\/$/,"");
 const ANON=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY??"";
 const SERVICE=process.env.SUPABASE_SERVICE_ROLE_KEY??"";
@@ -29,11 +30,11 @@ export async function requireGazetteAdmin(req:NextRequest) {
   if(role==='admin' && typeof profile.sections==='string' && profile.sections.trim() && !profile.sections.split(',').map((s:string)=>s.trim()).includes('gazettes'))throw new GazetteHttpError("Gazette section permission required",403);
   return {id:String(user.id),role:role as 'admin'|'superadmin'};
 }
-export async function getPublishedGazettes():Promise<{items:Gazette[];available:boolean}> {
+export async function getPublishedGazettes(token?:string):Promise<{items:Gazette[];available:boolean}> {
   try {
     const items:Gazette[]=[];
     for(let offset=0;offset<20000;offset+=500){
-      const res=await gazetteRest(`gazettes?select=${GAZETTE_PUBLIC_COLUMNS}&published=eq.true&order=issue_date.desc,created_at.desc,id.desc&limit=500&offset=${offset}`,{},true);
+      const res=await gazetteRest(`gazettes?select=${GAZETTE_PUBLIC_COLUMNS}&published=eq.true&order=issue_date.desc,created_at.desc,id.desc&limit=500&offset=${offset}`,{headers:token?{Authorization:`Bearer ${token}`}:{ }},true);
       if(!res.ok)throw new Error('Gazettes unavailable');
       const rows=await res.json();items.push(...rows);if(rows.length<500)return {items,available:true};
     }
@@ -46,9 +47,9 @@ export async function getGazette(id:string,publishedOnly=true):Promise<AdminGaze
   if(!res.ok)throw new GazetteHttpError('Gazette data unavailable',503);
   return (await res.json())[0]??null;
 }
-export async function getPublicGazette(id:string):Promise<Gazette|null> {
+export async function getPublicGazette(id:string,token?:string):Promise<Gazette|null> {
   if(!validGazetteId(id))return null;
-  const res=await gazetteRest(`gazettes?select=${GAZETTE_PUBLIC_COLUMNS}&id=eq.${id}&published=eq.true&limit=1`,{},true);
+  const res=await gazetteRest(`gazettes?select=${GAZETTE_PUBLIC_COLUMNS}&id=eq.${id}&published=eq.true&limit=1`,{headers:token?{Authorization:`Bearer ${token}`}:{ }},true);
   if(!res.ok)throw new GazetteHttpError('Gazette library unavailable',503);
   return (await res.json())[0]??null;
 }
@@ -78,7 +79,10 @@ export function gazetteVisitor(req:NextRequest) {
   return {hash:mac('visitor:'+visitor),cookie:valid?null:`${visitor}.${mac(visitor)}`};
 }
 export async function serveGazettePdf(req:NextRequest,id:string,headOnly=false) {
-  const g=await getGazette(id,true);if(!g)throw new GazetteHttpError('Gazette not found',404);
+  await requireGazetteAccess(req);
+  const g=await getGazette(id,true);
+  if(!g)throw new GazetteHttpError('Gazette not found',404);
+  if(req.nextUrl.searchParams.get('download')==='1' && g?.download_enabled===false)throw new GazetteHttpError('Downloads disabled for this Gazette',403);
   if(!validGazettePath(g.storage_path,g.id))throw new GazetteHttpError('Invalid stored PDF path',503);
   const range=req.headers.get('range');
   if(range&&!/^bytes=(?:\d+-\d*|-\d+)$/.test(range))throw new GazetteHttpError('Single byte range required',416);

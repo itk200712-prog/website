@@ -2694,3 +2694,8 @@ body.cursor-fx-on .cursor-fx { opacity: 1; }
   header[data-language="si"] .site-desktop-nav > a,
   header[data-language="si"] .site-desktop-nav > div > button { padding-inline: 0.5rem; gap: 0.25rem; }
 }
+
+/* Gazette access: restrained motion; never override desktop/header layout. */
+.gazette-access-card { animation: gazette-access-arrive .65s cubic-bezier(.16,1,.3,1) both; }
+@keyframes gazette-access-arrive { from { opacity:0; transform:translateY(18px) scale(.985); } to { opacity:1; transform:none; } }
+@media (prefers-reduced-motion:reduce) { .gazette-access-card { animation:none; } }

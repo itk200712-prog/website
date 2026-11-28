@@ -1,8 +1,8 @@
 export const GAZETTE_MAX_BYTES = 25 * 1024 * 1024;
 export const GAZETTE_BUCKET = "gazettes";
-export const GAZETTE_PUBLIC_COLUMNS = "id,title,description,issue_date,language,file_name,file_size,published,views,downloads,created_at,updated_at";
+export const GAZETTE_PUBLIC_COLUMNS = "id,title,description,issue_date,language,file_name,file_size,published,download_enabled,views,downloads,created_at,updated_at";
 export type GazetteLanguage = "si" | "ta" | "en" | "multi";
-export type Gazette = { id: string; title: string; description: string; issue_date: string; language: GazetteLanguage; file_name: string; file_size: number; published: boolean; views: number; downloads: number; created_at: string; updated_at: string };
+export type Gazette = { id: string; title: string; description: string; issue_date: string; language: GazetteLanguage; file_name: string; file_size: number; published: boolean; download_enabled: boolean; views: number; downloads: number; created_at: string; updated_at: string };
 export type AdminGazette = Gazette & { storage_path: string; file_url: string };
 export type GazetteDailyUsage = { day: string; views: number; downloads: number };
 export const gazetteLanguages: Record<GazetteLanguage,string> = { si: "සිංහල", ta: "தமிழ்", en: "English", multi: "Multilingual" };
@@ -10,7 +10,7 @@ export function validGazetteId(value: unknown): value is string { return typeof 
 export function validGazettePath(path: unknown, id: string): path is string { return typeof path === "string" && validGazetteId(id) && new RegExp(`^${id}/[0-9a-f-]{36}\\.pdf$`,"i").test(path) && validGazetteId(path.split('/')[1].slice(0,-4)); }
 export function gazetteSize(bytes: number) { return bytes >= 1_000_000 ? `${(bytes / 1_000_000).toFixed(1)} MB` : `${Math.max(1,Math.round(bytes/1000))} KB`; }
 export function validPdfHeader(bytes: Uint8Array): boolean { return new TextDecoder("latin1").decode(bytes.subarray(0,1024)).includes("%PDF-"); }
-export function validateGazetteInput(value: unknown): { id: string; title: string; description: string; issue_date: string; language: GazetteLanguage; storage_path: string; file_name: string; published: boolean } {
+export function validateGazetteInput(value: unknown): { id: string; title: string; description: string; issue_date: string; language: GazetteLanguage; storage_path: string; file_name: string; published: boolean; download_enabled: boolean } {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid gazette details");
   const v = value as Record<string,unknown>;
   const title = typeof v.title === "string" ? v.title.trim() : "";
@@ -21,7 +21,8 @@ export function validateGazetteInput(value: unknown): { id: string; title: strin
   if (!(typeof v.language === "string" && Object.hasOwn(gazetteLanguages,v.language))) throw new Error("Invalid language");
   if (typeof v.file_name !== "string" || !v.file_name.toLowerCase().endsWith('.pdf') || v.file_name.length > 200 || /[\r\n\x00/\\]/.test(v.file_name)) throw new Error("Invalid PDF file name");
   if (typeof v.published !== "boolean") throw new Error("Invalid publish status");
-  return { id: v.id, title, description, issue_date:v.issue_date, language:v.language as GazetteLanguage, storage_path:v.storage_path, file_name:v.file_name, published:v.published };
+  if (v.download_enabled !== undefined && typeof v.download_enabled !== 'boolean') throw new Error("Invalid download status");
+  return { download_enabled: v.download_enabled !== false, id: v.id, title, description, issue_date:v.issue_date, language:v.language as GazetteLanguage, storage_path:v.storage_path, file_name:v.file_name, published:v.published };
 }
 export function filterGazettes(items: Gazette[], query: string, language: string, year: string): Gazette[] {
   const q=query.trim().toLocaleLowerCase();

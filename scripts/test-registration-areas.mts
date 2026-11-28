@@ -28,6 +28,11 @@ const input={full_name:'Maduranga',nic:'123456789V',phone:'0771234567',password:
 function fake({ready=true,readyError=false,signupError=false,session=true,saveError=false,obfuscated=false,noUser=false,wrongArea=false}={}){
  const calls:any[]=[];const sb:any={calls,rpc:async(name:string)=>{calls.push(['rpc',name]);return {data:ready,error:readyError?{message:'not installed'}:null};},auth:{signUp:async(payload:any)=>{calls.push(['signup',payload]);return {error:signupError?{message:'account creation denied'}:null,data:{user:noUser?null:{id:'fixture-user',identities:obfuscated?[]:[{id:'identity'}]},session:session?{access_token:'fixture',refresh_token:'fixture'}:null}};}},from:(name:string)=>{const q:any={update:(payload:any)=>{calls.push(['update',name,payload]);return q;},eq:()=>q,select:()=>q,single:async()=>({error:saveError?{message:'write denied'}:null,data:{id:'fixture-user',area:wrongArea?REGISTRATION_AREAS[1]:input.area}})};return q;}};return sb;
 }
+let emailClient=fake();assert.equal((await registerMember({...input,notification_email:' Real.Member@Example.com '},emailClient)).error,null);
+assert.equal(emailClient.calls.find((c:any)=>c[0]==='signup')[1].options.data.notification_email,'real.member@example.com');
+assert.equal(emailClient.calls.find((c:any)=>c[0]==='signup')[1].email,'123456789v@members.mpcs.lk');
+for(const notification_email of ['invalid','user@members.mpcs.lk','a\r\nb@example.com']){emailClient=fake();assert((await registerMember({...input,notification_email},emailClient)).error);assert.equal(emailClient.calls.length,0);}
+pass('Optional registration email is normalized/validated separately; synthetic NIC login remains unchanged');
 let sb=fake();assert((await registerMember({...input,area:''},sb)).error);assert.equal(sb.calls.length,0);pass('Invalid/missing area is rejected before readiness, auth or profile writes');
 for(const options of [{ready:false},{readyError:true}]){sb=fake(options);assert((await registerMember(input,sb)).error);assert(!sb.calls.some((c:any)=>c[0]==='signup'));}
 pass('Missing SQL setup blocks signup before an orphan auth account can be created');
@@ -59,9 +64,9 @@ try{
  pass('Migration executes twice in real PostgreSQL and preserves existing accounts with NULL area');
  await db.exec('set role anon');assert.equal((await db.query('select public.member_registration_ready() as ready')).rows[0].ready,true);assert.equal((await db.query('select * from public.profiles')).rows.length,0);await db.exec('reset role');
  pass('Public setup preflight reveals no account rows or area-registration counts');
- const metadata={...input,password:undefined,role:'superadmin',is_root_admin:true,registration_source:'public-member-v2'};
+ const metadata={...input,notification_email:'real.member@example.com',password:undefined,role:'superadmin',is_root_admin:true,registration_source:'public-member-v2'};
  await db.query(`insert into auth.users(id,email,raw_user_meta_data) values($1,$2,$3::jsonb)`,[member,'123456789v@members.mpcs.lk',JSON.stringify(metadata)]);
- const row=(await db.query(`select * from public.profiles where id='${member}'`)).rows[0];assert.equal(row.area,input.area);assert.equal(row.role,'member');assert.equal(row.password_display,'');
+ const row=(await db.query(`select * from public.profiles where id='${member}'`)).rows[0];assert.equal(row.notification_email,'real.member@example.com');assert.equal(row.auth_email,'123456789v@members.mpcs.lk');assert.equal(row.area,input.area);assert.equal(row.role,'member');assert.equal(row.password_display,'');
  pass('Auth INSERT atomically captures member profile/area, ignores forged admin metadata and stores no password metadata');
  for(const area of ['',null,'unknown','1 පඬුවස්නුවර']){const bad='20000000-0000-4000-8000-000000000001';await assert.rejects(db.query(`insert into auth.users(id,email,raw_user_meta_data) values($1,$2,$3::jsonb)`,[bad,'123456789v@members.mpcs.lk',JSON.stringify({...metadata,area})]),/valid registration area/);assert.equal((await db.query(`select * from auth.users where id='${bad}'`)).rows.length,0);}
  pass('Missing/invalid/numbered area aborts entire marked signup transaction, leaving no orphan auth user');

@@ -30,6 +30,7 @@ const ICONS: Record<MailRouteKey, ComponentType<{ size?: number | string; classN
   message: Inbox,
   business: Briefcase,
   backup: HardDriveDownload,
+  gazette: Mail,
 };
 
 const TONES: Record<MailRouteKey, string> = {
@@ -39,6 +40,7 @@ const TONES: Record<MailRouteKey, string> = {
   message: "from-emerald-500 to-teal-600 shadow-emerald-200",
   business: "from-amber-500 to-orange-600 shadow-amber-200",
   backup: "from-slate-600 to-slate-900 shadow-slate-200",
+  gazette: "from-indigo-600 to-violet-900 shadow-indigo-200",
 };
 
 function emptyDraft(): Draft {
@@ -79,6 +81,7 @@ export default function AdminEmailsPage() {
       fb.inquiry = pick(["contact_email_1", "contact_email_2"]);
       fb.livechat = pick(["live_chat_email", "contact_email_1"]);
       fb.message = Array.from(new Set(pick(["mail_route_livechat_1", "live_chat_email", "contact_email_1"])));
+      fb.gazette = pick(["contact_email_1", "contact_email_2"]);
       fb.business = pick(["contact_email_1", "contact_email_2"]);
       setFallback(fb);
     } catch {

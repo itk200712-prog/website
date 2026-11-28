@@ -502,10 +502,15 @@ export async function generateBackupSql(
   const gazetteInstalled = gathered.find(t => t.name === "system_settings")?.rows.some(r => r.key === "gazette_schema_version");
   const uninstalledFeatures = !gazetteInstalled && ["gazettes","gazette_events"].every(name => missingTableCodes.has(name)) ? ["gazettes"] : [];
   const uninstalledTables = new Set(uninstalledFeatures.length ? ["gazettes","gazette_events"] : []);
+  const gazetteVersion = Number(gathered.find(t => t.name === "system_settings")?.rows.find(r => r.key === "gazette_schema_version")?.value ?? 0);
+  if (gazetteVersion < 3 && ["gazette_access_requests", "gazette_access_mail"].every(name => missingTableCodes.has(name))) {
+    uninstalledTables.add("gazette_access_requests"); uninstalledTables.add("gazette_access_mail");
+    lines.push("-- Gazette access v3: NOT INSTALLED; access/outbox tables explicitly absent. No grants/emails are claimed.");
+  }
   const tableFailures = gatherWarnings.filter((warning,i) => warning && !uninstalledTables.has(BACKUP_TABLES[i].name));
-  if (uninstalledFeatures.length) {
+  if (uninstalledTables.size) {
     for (let i=gathered.length-1;i>=0;i--) if(uninstalledTables.has(gathered[i].name)) gathered.splice(i,1);
-    lines.push("-- Feature gazettes: NOT INSTALLED (both tables absent; no migration marker). No gazette records are claimed in this snapshot.");
+    if (uninstalledFeatures.length) lines.push("-- Feature gazettes: NOT INSTALLED (both tables absent; no migration marker). No gazette records are claimed in this snapshot.");
   }
   if (tableFailures.length) throw new Error(`Full backup stopped — unreadable/incomplete tables: ${tableFailures.join("; ")}`);
 
@@ -721,13 +726,20 @@ export async function restoreBackup(
     }
   }
 
-  const restoringGazettes = ["gazettes", "gazette_events"].some(name =>
+  const restoringGazettes = ["gazettes", "gazette_events", "gazette_access_requests", "gazette_access_mail"].some(name =>
     byTable.has(name) && (!opts?.onlyTables || opts.onlyTables.includes(name)));
   if (restoringGazettes) {
     const permission = await sb.rpc("can_restore_gazettes");
     if (permission.error || permission.data !== true) {
       throw new Error("Restore stopped before any upload/deletion — Gazette restore requires active superadmin and the latest Gazette SQL update (version 2). " + (permission.error?.message ?? "Permission denied"));
     }
+  }
+
+  const needsGazetteAccess = ["gazette_access_requests", "gazette_access_mail"].some(name => byTable.has(name) && (!opts?.onlyTables || opts.onlyTables.includes(name))) ||
+    (byTable.get("gazettes") ?? []).some(row => "download_enabled" in row) || (byTable.get("profiles") ?? []).some(row => row.notification_email);
+  if (needsGazetteAccess) {
+    const ready = await sb.rpc("gazette_access_ready");
+    if (ready.error || ready.data !== true) throw new Error("Restore stopped before any upload/deletion — Gazette access v3 SQL update is required. Run the canonical schema from this backup first.");
   }
 
   // 1) storage images first (URL rewrite එකට)

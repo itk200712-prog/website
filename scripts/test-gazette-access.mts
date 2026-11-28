@@ -1,0 +1,163 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { PGlite } from '@electric-sql/pglite';
+import { GAZETTE_INSTALL_SQL } from '../src/lib/gazette-sql.generated';
+let passed=0;const pass=(name:string)=>{passed++;console.log('PASS '+name);};
+const member='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222',admin='33333333-3333-4333-8333-333333333333',gazette='44444444-4444-4444-8444-444444444444';
+const db=new PGlite();
+const state=async()=>((await db.query('select public.gazette_access_state() as value')).rows[0] as any).value;
+const request=async(email='member@example.com')=>((await db.query('select public.request_gazette_access($1) as value',[email])).rows[0] as any).value;
+const login=async(id:string)=>db.exec(`reset role;set role authenticated;select set_config('request.jwt.claims','{"role":"authenticated","sub":"${id}"}',false);`);
+const owner=async()=>db.exec("reset role;select set_config('request.jwt.claims','{}',false);");
+try{
+ await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create schema storage;
+ create table public.system_settings(key text primary key,value text);create table public.backup_secrets(key text primary key,value text);
+ create table public.profiles(id uuid primary key,full_name text,role text,sections text,status text default 'active');
+ create function auth.uid() returns uuid language sql as $$select (nullif(current_setting('request.jwt.claims',true),'')::jsonb->>'sub')::uuid$$;
+ create function auth.role() returns text language sql as $$select nullif(current_setting('request.jwt.claims',true),'')::jsonb->>'role'$$;
+ create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+ create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text,owner_id text);alter table storage.objects enable row level security;
+ grant usage on schema auth,storage to anon,authenticated,service_role;grant select on storage.objects to anon,authenticated;
+ insert into public.profiles(id,full_name,role,sections) values('${member}','Member','member',''),('${other}','Other','member',''),('${admin}','Admin','superadmin','');`);
+ await db.exec(GAZETTE_INSTALL_SQL);await db.exec(GAZETTE_INSTALL_SQL);
+ await db.exec(`insert into public.gazettes(id,title,storage_path,file_url,file_name,file_size,published) values('${gazette}','Fixture','fixture.pdf','https://fixture.invalid/pdf','Fixture.pdf',100,true);set role anon;`);
+ assert.equal((await state()).required,true);assert.equal((await state()).allowed,false);assert.equal((await db.query('select * from public.gazettes')).rows.length,0);
+ await assert.rejects(request(),/permission denied/);await assert.rejects(db.query('select * from public.gazette_access_requests'),/permission denied/);
+ await assert.rejects(db.query('select * from public.gazette_access_mail'),/permission denied/);
+ pass('Gate defaults ON: anonymous SQL metadata/private grants/mail are inaccessible and anonymous requests fail');
+ await login(member);
+ for(const email of ['bad','user@members.mpcs.lk','x\r\nBcc:bad@example.com','a'.repeat(255)+'@example.com'])await assert.rejects(request(email));
+ assert.equal((await request()).status,'pending');const initial=(await db.query('select * from public.gazette_access_requests')).rows[0] as any;
+ assert.equal(Date.parse(initial.available_at)-Date.parse(initial.requested_at),60000);assert.equal((await state()).allowed,false);
+ await request('different@example.com');const duplicate=(await db.query('select * from public.gazette_access_requests')).rows[0] as any;
+ assert.equal(initial.request_id,duplicate.request_id);assert.equal(String(initial.available_at),String(duplicate.available_at));assert.equal(duplicate.email,'member@example.com');
+ pass('Real email validation and one atomic request enforce immutable 60-second deadline; duplicates neither reset timer nor change recipient');
+ await assert.rejects(db.query(`update public.gazette_access_requests set status='approved' where user_id='${member}'`),/row-level security/).catch(async()=>{assert.equal((await db.query(`update public.gazette_access_requests set status='approved' returning *`)).rows.length,0);});
+ await assert.rejects(db.exec('select public.approve_due_gazette_requests(null)'),/permission denied/);await assert.rejects(db.exec('select public.claim_gazette_access_mail()'),/permission denied/);
+ await owner();assert.equal((await db.query('select * from public.gazette_access_mail')).rows.length,2);
+ await db.exec(`update public.gazette_access_requests set requested_at=now()-interval '59 seconds',available_at=now()+interval '1 second';`);
+ await login(member);assert.equal((await state()).allowed,false);assert.equal((await db.query('select * from public.gazettes')).rows.length,0);
+ pass('At second 59 the member still cannot read; client writes/approval/worker RPCs cannot skip the wait');
+ await owner();await db.exec(`update public.gazette_access_requests set requested_at=now()-interval '61 seconds',available_at=now()-interval '1 second';`);
+ await login(member);assert.equal((await state()).allowed,true);assert.equal((await state()).status,'approved');assert.equal((await db.query('select * from public.gazettes')).rows.length,1);
+ await state();await request();await owner();const mails=(await db.query('select * from public.gazette_access_mail')).rows as any[];assert.equal(mails.length,4);assert.deepEqual(mails.map(m=>m.event+':'+m.audience).sort(),['approved:admin','approved:user','requested:admin','requested:user']);
+ pass('After server deadline access persists across repeated requests; exactly four durable jobs cover both events and both audiences');
+ await login(other);assert.equal((await state()).allowed,false);assert.equal((await db.query('select * from public.gazette_access_requests')).rows.length,0);
+ assert.equal((await db.query('select * from public.gazette_access_mail')).rows.length,0);await owner();
+ pass('One member cannot read another member’s grants, notification address or outbox');
+ await db.exec(`set role service_role;select set_config('request.jwt.claims','{"role":"service_role"}',false);`);
+ const claimed=(await db.query('select * from public.claim_gazette_access_mail(2,null)')).rows as any[];assert.equal(claimed.length,2);
+ const next=(await db.query('select * from public.claim_gazette_access_mail(20,null)')).rows as any[];assert.equal(next.length,2);assert(!next.some(a=>claimed.some(b=>a.id===b.id)));
+ assert.equal(((await db.query("select public.finish_gazette_access_mail($1,$2,true,'') as done",[claimed[0].id,other])).rows[0] as any).done,false);
+ assert.equal(((await db.query("select public.finish_gazette_access_mail($1,$2,true,'') as done",[claimed[0].id,claimed[0].lease_id])).rows[0] as any).done,true);
+ await db.query("select public.finish_gazette_access_mail($1,$2,false,'SMTP unavailable')",[claimed[1].id,claimed[1].lease_id]);
+ assert.equal((await db.query('select * from public.claim_gazette_access_mail(20,null)')).rows.length,0);
+ pass('Atomic leased queue skips in-flight jobs, acknowledges only matching lease, preserves accepted mail and schedules failed retries');
+ await db.query('select public.manage_gazette_access($1,false)',[member]);await login(member);assert.equal((await state()).allowed,false);assert.equal((await state()).status,'revoked');await assert.rejects(request(),/revoked/);
+ await owner();assert((await db.query('select * from public.gazette_access_mail where sent_at is null')).rows.every((m:any)=>m.cancelled_at));
+ await db.exec("update public.system_settings set value='0' where key='gazette_access_required';set role anon;");assert.equal((await state()).allowed,true);assert.equal((await db.query('select * from public.gazettes')).rows.length,1);
+ await owner();await db.exec("update public.system_settings set value='1' where key='gazette_access_required';");await login(member);assert.equal((await state()).allowed,false);
+ pass('Admin revocation immediately blocks SQL/direct authorization and cancels unsent jobs; OFF allows public reading, ON preserves revocation');
+ await owner();await db.exec(`set role service_role;select set_config('request.jwt.claims','{"role":"service_role"}',false);`);await db.query('select public.manage_gazette_access($1,true)',[member]);await login(member);const restored=(await db.query('select * from public.gazette_access_requests')).rows[0] as any;
+ assert.notEqual(restored.request_id,initial.request_id);assert.equal((await state()).allowed,false);assert.equal(Date.parse(restored.available_at)-Date.parse(restored.requested_at),60000);
+ await owner();assert.equal((await db.query('select * from public.gazette_access_mail where cancelled_at is null and sent_at is null')).rows.length,2);
+ pass('Admin restore starts a fresh full 60 seconds and queues new request mail, never resurrecting old cancelled approvals');
+ await db.exec(`update public.gazette_access_requests set requested_at=now()-interval '61 seconds',available_at=now()-interval '1 second';update public.profiles set status='blocked' where id='${member}';`);await login(member);assert.equal((await state()).allowed,false);
+ await owner();await db.exec(`update public.profiles set status='active' where id='${member}';`);await login(admin);assert.equal((await state()).allowed,true);
+ pass('Blocked accounts fail closed even with an eligible request; active Gazette administrators keep their management access');
+ await owner();const snapshot=(await db.query('select * from public.gazette_access_mail')).rows;await db.exec('delete from public.gazette_access_mail');
+ for(const row of snapshot as any[])await db.query(`insert into public.gazette_access_mail select * from jsonb_populate_record(null::public.gazette_access_mail,$1::jsonb)`,[JSON.stringify(row)]);
+ assert.equal((await db.query('select * from public.gazette_access_mail')).rows.length,snapshot.length);
+ const status=(await db.query('select public.gazette_access_worker_status() as value')).rows[0] as any;assert.equal(status.value.installed,false);assert.equal(status.value.secretConfigured,false);
+ pass('Outbox import preserves rows/acknowledgements without trigger mail duplication; diagnostics honestly report missing scheduler/secret');
+ await db.exec(`create schema cron;create schema net;
+ create table cron.job(jobid bigint generated always as identity,jobname text unique,schedule text,command text,active boolean default true);
+ create function cron.schedule(text,text,text) returns bigint language sql as $$insert into cron.job(jobname,schedule,command) values($1,$2,$3) on conflict(jobname) do update set schedule=excluded.schedule,command=excluded.command,active=true returning jobid$$;
+ create table net.calls(url text,headers jsonb,body jsonb,timeout_milliseconds int);
+ create function net.http_post(url text,headers jsonb,body jsonb,timeout_milliseconds int) returns bigint language sql as $$insert into net.calls values($1,$2,$3,$4) returning 1::bigint$$;`);
+ const schedule=GAZETTE_INSTALL_SQL.slice(GAZETTE_INSTALL_SQL.indexOf('do $schedule$'),GAZETTE_INSTALL_SQL.indexOf('$schedule$;')+11).replace("exists(select 1 from pg_extension where extname='pg_cron')", "to_regclass('cron.job') is not null");
+ await db.exec(schedule);await db.exec(schedule);assert.equal((await db.query('select * from cron.job')).rows.length,1);
+ assert.equal(((await db.query('select * from cron.job')).rows[0] as any).schedule,'* * * * *');
+ await db.exec("insert into public.backup_secrets values('backup_cron_secret','"+'a'.repeat(40)+"');select public.dispatch_gazette_access_worker();");
+ assert.equal((await db.query(`select status from public.gazette_access_requests where user_id='${member}'`)).rows[0].status,'approved');
+ const dispatch=(await db.query('select * from net.calls')).rows[0] as any;assert.equal(dispatch.url,'https://website-blond-eta-94.vercel.app/api/gazettes/access/worker');assert.equal(dispatch.headers['x-backup-secret'],'a'.repeat(40));
+ await db.exec("update public.backup_secrets set value='"+'b'.repeat(40)+"' where key='backup_cron_secret';select public.dispatch_gazette_access_worker();");
+ assert.equal(((await db.query('select * from net.calls')).rows[1] as any).headers['x-backup-secret'],'b'.repeat(40));
+ assert(!(await db.query('select command from cron.job')).rows.some((r:any)=>r.command.includes('b'.repeat(40))));
+ pass('Autonomous minute worker approves eligible requests and dispatches SMTP without a browser; cron install is idempotent and secret rotation is dynamic (extension discovery/HTTP mocked)');
+}finally{await db.close();}
+
+// HTTP/cookie/storage checks below use only synthetic fixtures, never live endpoints.
+process.env.NEXT_PUBLIC_SUPABASE_URL='https://access-fixture.invalid';process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY='fixture-anon';process.env.SUPABASE_SERVICE_ROLE_KEY='fixture-service-not-real';
+const {NextRequest}=await import('next/server');
+const auth=await import('../src/lib/gazette-access-server');
+const files=await import('../src/app/api/gazettes/[id]/file/route');const access=await import('../src/app/api/gazettes/access/route');const adminApi=await import('../src/app/api/admin/gazettes/access/route');const workerApi=await import('../src/app/api/gazettes/access/worker/route');
+const originalFetch=globalThis.fetch;let allowed=false,authenticated=false,downloads=false,pdfReads=0,role='member',blocked=false;
+const bytes=new TextEncoder().encode('%PDF-1.7 fixture only');const ctx={params:Promise.resolve({id:gazette})};
+const req=(path:string,method='GET',body?:unknown,token?:string,cookie?:string,origin?:string)=>new NextRequest('https://app.invalid'+path,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(cookie?{Cookie:cookie}:{}),...(origin?{Origin:origin}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})});
+try{
+ globalThis.fetch=(async(url:any,init?:RequestInit)=>{const u=new URL(String(url));assert.equal(u.hostname,'access-fixture.invalid','Unexpected outbound network');const headers=new Headers(init?.headers);
+  if(u.pathname==='/auth/v1/user')return headers.get('authorization')==='Bearer valid-session'?Response.json({id:member}):Response.json({error:'invalid JWT'},{status:401});
+  if(u.pathname==='/rest/v1/rpc/gazette_access_state'){authenticated=headers.get('authorization')==='Bearer valid-session';return Response.json({required:true,authenticated,active:!blocked,allowed:allowed&&!blocked,status:allowed?'approved':'pending',available_at:new Date(Date.now()+60000).toISOString(),server_now:new Date().toISOString(),email:'member@example.com'});}
+  if(u.pathname==='/rest/v1/profiles')return Response.json([{role,status:blocked?'blocked':'active',sections:''}]);
+  if(u.pathname==='/rest/v1/rpc/request_gazette_access')return Response.json({required:true,authenticated:true,active:true,allowed:false,status:'pending',email:'member@example.com'});
+  if(u.pathname==='/rest/v1/rpc/claim_gazette_access_mail')return Response.json([]);
+  if(u.pathname==='/rest/v1/backup_secrets')return Response.json([{value:'x'.repeat(40)}]);
+  if(u.pathname==='/rest/v1/gazettes')return Response.json([{id:gazette,title:'Fixture',file_name:'Fixture.pdf',storage_path:`${gazette}/${member}.pdf`,download_enabled:downloads}]);
+  if(u.pathname==='/rest/v1/rpc/record_gazette_usage')return Response.json(true);
+  if(u.pathname.startsWith('/storage/v1/object/authenticated/')){pdfReads++;return new Response(init?.method==='HEAD'?null:bytes,{headers:{'Content-Length':String(bytes.length)}});}
+  throw new Error('Unexpected fixture request '+u.pathname);
+ }) as typeof fetch;
+ const cookie=auth.sealGazetteSession('valid-session');assert(!cookie.includes('valid-session'));assert.equal(auth.openGazetteSession(cookie),'valid-session');assert.equal(auth.openGazetteSession(cookie.slice(0,-3)+'bad'),undefined);assert.equal(auth.openGazetteSession('valid-session'),undefined);
+ pass('HttpOnly bridge encrypts/authenticates the session; plaintext and tampered cookies are not access credentials');
+ assert.equal((await files.GET(req(`/api/gazettes/${gazette}/file`),ctx)).status,401);assert.equal((await files.HEAD(req(`/api/gazettes/${gazette}/file`,'HEAD',undefined,'valid-session'),ctx)).status,403);assert.equal(pdfReads,0);
+ allowed=true;const sessionCookie=auth.GAZETTE_AUTH_COOKIE+'='+cookie;
+ const read=await files.GET(req(`/api/gazettes/${gazette}/file`,'GET',undefined,undefined,sessionCookie),ctx);assert.equal(read.status,200);await read.arrayBuffer();
+ assert.equal((await files.GET(req(`/api/gazettes/${gazette}/file?download=1`,'GET',undefined,undefined,sessionCookie),ctx)).status,403);
+ downloads=true;const attachment=await files.GET(req(`/api/gazettes/${gazette}/file?download=1`,'GET',undefined,undefined,sessionCookie),ctx);assert.equal(attachment.status,200);assert(attachment.headers.get('content-disposition')?.startsWith('attachment'));await attachment.arrayBuffer();
+ pass('Direct GET/HEAD and iframe cookie paths enforce live access; disabled download attachment is blocked before storage, enabled download works');
+ allowed=false;const before=pdfReads;assert.equal((await files.GET(req(`/api/gazettes/${gazette}/file`,'GET',undefined,undefined,sessionCookie),ctx)).status,403);assert.equal(pdfReads,before);
+ assert.equal((await files.GET(req(`/api/gazettes/${gazette}/file`,'GET',undefined,'forged-token'),ctx)).status,401);
+ pass('A previously valid encrypted cookie cannot bypass current revocation, and forged bearer tokens fail Auth validation');
+ assert.equal((await access.POST(req('/api/gazettes/access','POST',{action:'request',email:'member@example.com'},'valid-session',undefined,'https://evil.invalid'))).status,403);
+ const bridge=await access.POST(req('/api/gazettes/access','POST',{action:'session'},'valid-session'));assert.equal(bridge.status,200);assert(bridge.headers.get('set-cookie')?.includes('HttpOnly'));assert(bridge.headers.get('set-cookie')?.includes('SameSite=strict'));
+ const logout=await access.POST(req('/api/gazettes/access','POST',{action:'logout'}));assert(logout.headers.get('set-cookie')?.includes('Max-Age=0'));
+ pass('Session exchange is same-origin, HttpOnly/SameSite strict and explicit logout clears the bridge');
+ assert.equal((await adminApi.POST(req('/api/admin/gazettes/access','POST',{action:'gate',required:false},'valid-session'))).status,403);
+ assert.equal((await workerApi.POST(req('/api/gazettes/access/worker','POST',{}))).status,401);
+ assert.equal((await workerApi.POST(new NextRequest('https://app.invalid/api/gazettes/access/worker',{method:'POST',headers:{'x-backup-secret':'x'.repeat(40)}}))).status,200);
+ pass('Members cannot change gate/access; autonomous mail worker accepts only the current private cron secret');
+}finally{globalThis.fetch=originalFetch;}
+// The real SMTP sender is exercised through a fully mocked Nodemailer transport (ESM + CJS).
+const {default:mailer}=await import('nodemailer');const {createRequire}=await import('node:module');const cjsMailer=createRequire(import.meta.url)('nodemailer');const oldEsm=mailer.createTransport,oldCjs=cjsMailer.createTransport;
+const jobs:any[]=['requested','approved'].flatMap(event=>['user','admin'].map(audience=>({id:`fixture:${event}:${audience}`,user_id:member,request_id:'fixture',event,audience,email:'member@example.com',recipients:[],accepted:[],lease_id:null,sent_at:null,attempts:0})));
+let round=0;const delivered:{to:string;messageId:string;subject:string}[]=[];
+const transport=(()=>({sendMail:async(payload:any)=>{if(payload.to==='second@example.com'&&round===0)throw new Error('Synthetic SMTP refusal');delivered.push({to:payload.to,messageId:payload.messageId,subject:payload.subject});return {accepted:[payload.to]};},close:()=>{}})) as any;
+mailer.createTransport=transport;cjsMailer.createTransport=transport;
+try{
+ const settings=new Map([['mail_route_gazette_1','admin@example.com'],['mail_route_gazette_2','second@example.com']]);
+ const smtp=new Map([['smtp_host','smtp.example.invalid'],['smtp_port','465'],['smtp_user','sender@example.com'],['smtp_pass','synthetic-password'],['smtp_from_email','sender@example.com'],['smtp_from_name','MPCS']]);
+ globalThis.fetch=(async(url:any,init?:RequestInit)=>{const u=new URL(String(url));assert.equal(u.hostname,'access-fixture.invalid');const body=init?.body?JSON.parse(String(init.body)):null;
+  if(u.pathname==='/rest/v1/rpc/claim_gazette_access_mail'){const list=jobs.filter(j=>!j.sent_at&&!j.lease_id);list.forEach(j=>{j.lease_id=crypto.randomUUID();j.attempts++;});return Response.json(list);}
+  if(u.pathname==='/rest/v1/rpc/finish_gazette_access_mail'){const job=jobs.find(j=>j.id===body.p_id&&j.lease_id===body.p_lease);assert(job);job.sent_at=body.p_sent?'fixture-sent':null;job.lease_id=null;job.last_error=body.p_error;return Response.json(true);}
+  if(u.pathname==='/rest/v1/gazette_access_mail'){const job=jobs.find(j=>'eq.'+j.id===u.searchParams.get('id'));assert(job);Object.assign(job,body);return new Response(null,{status:204});}
+  if(u.pathname==='/rest/v1/backup_secrets')return Response.json([...smtp].map(([key,value])=>({key,value})));
+  if(u.pathname==='/rest/v1/system_settings')return Response.json([...settings].map(([key,value])=>({key,value})));
+  throw new Error('Unexpected SMTP test HTTP '+u.pathname);
+ }) as typeof fetch;
+ const {flushGazetteAccessMail}=await import('../src/lib/gazette-access-mail');
+ const first=await flushGazetteAccessMail();assert.equal(first.sent,2);assert.equal(first.pending,2);
+ assert.equal(delivered.filter(d=>d.to==='member@example.com').length,2);assert.equal(delivered.filter(d=>d.to==='admin@example.com').length,2);
+ assert(jobs.filter(j=>j.audience==='admin').every(j=>j.accepted.includes('admin@example.com')&&!j.sent_at));
+ pass('Real SMTP workflow separately notifies user and admin for request AND approval; partial failures persist accepted-recipient acknowledgements');
+ round=1;const retry=await flushGazetteAccessMail();assert.equal(retry.sent,2);assert.equal(retry.pending,0);assert.equal(delivered.filter(d=>d.to==='admin@example.com').length,2);assert.equal(delivered.filter(d=>d.to==='second@example.com').length,2);
+ assert.equal(new Set(delivered.map(d=>d.messageId)).size,6);assert(jobs.every(j=>j.sent_at));assert.equal((await flushGazetteAccessMail()).processed,0);
+ pass('Retry sends only failed recipients, uses stable per-job/per-recipient message IDs and never re-sends acknowledged user/admin mail');
+}finally{globalThis.fetch=originalFetch;mailer.createTransport=oldEsm;cjsMailer.createTransport=oldCjs;}
+
+const catalog=(await import('../src/lib/backup-catalog.generated')).SCHEMA_BACKUP_TABLES;
+assert(catalog.some(t=>t.name==='gazette_access_requests'&&t.pk==='user_id'));assert(catalog.some(t=>t.name==='gazette_access_mail'));
+const schema=readFileSync('supabase/schema.sql','utf8');assert(schema.includes("cron.schedule('mpcs-gazette-access-worker','* * * * *'"));assert(schema.includes("public.approve_due_gazette_requests(null)"));
+assert(readFileSync('src/components/gazette-library.tsx','utf8').includes('g.download_enabled!==false&&'));assert(readFileSync('src/components/gazette-reader.tsx','utf8').includes('g.download_enabled!==false&&'));
+pass('Canonical schema/source catalog includes requests, typed outbox arrays, minute scheduler and both download-button visibility guards');
+console.log(`\n${passed} Gazette access tests passed (isolated PostgreSQL/API fixtures; no production writes or real SMTP).`);
