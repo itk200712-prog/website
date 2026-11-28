@@ -12,12 +12,11 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { ChevronDown, Menu, X, UserRound, Building2, UsersRound, Newspaper, Images, Home, ShieldCheck, Lock, LogOut, ChevronDown as ChevDown } from "lucide-react";
 import { PhoneImageIcon as Phone } from "@/components/site-icons";
 import { useLang } from "@/lib/i18n";
-import { LangSwitcher } from "@/components/lang-switcher";
 import { BUSINESSES } from "@/lib/seed";
 import { authedClient } from "@/lib/supabase/client";
 
 export function SiteHeader() {
-  const { t, lang, setLang } = useLang();
+  const { t, lang } = useLang();
   const pathname = usePathname() ?? "/";
   const L = (p: string) => `/${lang}${p === "/" ? "" : p}`;
   const [open, setOpen] = useState<string | null>(null);
@@ -82,16 +81,33 @@ export function SiteHeader() {
     return () => window.removeEventListener("storage", onStorage);
   }, [pathname]);
 
+  // A mobile panel must not reopen when a desktop window is narrowed again.
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const closeMobileOnDesktop = () => {
+      if (desktop.matches) { setMobile(false); setBizOpen(false); }
+    };
+    closeMobileOnDesktop();
+    desktop.addEventListener("change", closeMobileOnDesktop);
+    return () => desktop.removeEventListener("change", closeMobileOnDesktop);
+  }, []);
+
+  useEffect(() => {
+    setMobile(false); setOpen(null); setMeOpen(false); setBizOpen(false);
+  }, [pathname]);
+
   const publicBusinesses = BUSINESSES.filter((b) => b.active);
 
   return (
-    <header className="sticky top-0 z-50 bg-slate-900 border-b border-slate-800">
+    <header data-language={lang} data-member-extra={f28 || undefined} className="sticky top-0 z-50 bg-slate-900 border-b border-slate-800" onKeyDown={(event) => {
+      if (event.key === "Escape") { setMobile(false); setOpen(null); setMeOpen(false); }
+    }}>
       <div className="max-w-[1920px] mx-auto px-3 sm:px-6">
-        <div className="flex items-center justify-between h-[72px] gap-2 sm:gap-4 lg:gap-6">
+        <div className="site-header-row">
           {/* logo + full society name (never truncated) */}
           <Link
             href={L("/")}
-            className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3 lg:flex-none"
+            className="site-header-brand flex min-w-0 items-center gap-2 sm:gap-3"
             aria-label={`${t.brandFull} — ${t.nav.home}`}
           >
             <SiteLogoBadge size={42} className="ring-1 ring-white/20" />
@@ -105,12 +121,12 @@ export function SiteHeader() {
                       MPCS LTD
                     </span>
                   </span>
-                  <span className="hidden whitespace-nowrap text-[12px] leading-tight sm:block lg:text-[11.5px] xl:text-[13px]">
+                  <span className="hidden whitespace-nowrap text-[12px] leading-tight sm:block lg:text-[11.5px] 2xl:text-[13px]">
                     Panduwasnuwara New MPCS LTD
                   </span>
                 </div>
               ) : (
-                <div className="max-w-[185px] whitespace-normal break-words text-[10px] font-extrabold leading-[1.22] text-white min-[390px]:max-w-[205px] sm:max-w-[290px] sm:text-[11.5px] lg:max-w-[250px] xl:max-w-[320px]">
+                <div className="max-w-[185px] whitespace-normal break-words text-[10px] font-extrabold leading-[1.22] text-white min-[390px]:max-w-[205px] sm:max-w-[290px] sm:text-[11.5px] lg:max-w-[250px]">
                   {t.brand}
                 </div>
               )}
@@ -120,7 +136,8 @@ export function SiteHeader() {
           {/* desktop nav */}
           <nav
             ref={navRef}
-            className="hidden min-[1800px]:flex items-center gap-0.5 text-[13px] font-semibold text-slate-200 whitespace-nowrap relative ml-1 xl:ml-4"
+            aria-label="Main navigation"
+            className="site-desktop-nav items-center gap-0.5 text-[13px] font-semibold text-slate-200 whitespace-nowrap relative"
             onMouseLeave={() => setGlide((g) => ({ ...g, on: false }))}
           >
             {/* sliding hover glider */}
@@ -134,12 +151,12 @@ export function SiteHeader() {
             </Link>
 
             {/* Businesses dropdown */}
-            <div className="relative" onMouseEnter={() => openMenu("biz")} onMouseLeave={closeMenuSoon}>
-              <button onMouseEnter={(e) => glideTo(e.currentTarget)} className="px-3 py-2 rounded-lg hover:bg-white/10 transition-colors flex items-center gap-1">
+            <div className="site-business-dropdown" onMouseEnter={() => openMenu("biz")} onMouseLeave={closeMenuSoon}>
+              <button type="button" aria-expanded={open === "biz"} aria-controls="desktop-business-menu" onClick={() => openMenu("biz")} onMouseEnter={(e) => glideTo(e.currentTarget)} className="px-3 py-2 rounded-lg hover:bg-white/10 transition-colors flex items-center gap-1">
                 <Building2 size={15} /> {t.nav.businesses} <ChevronDown size={14} className={`transition-transform duration-300 ${open === "biz" ? "rotate-180" : ""}`} />
               </button>
               {open === "biz" && (
-                <div className="mega">
+                <div id="desktop-business-menu" className="mega">
                   <div className="flex items-center justify-between mb-2 px-1">
                     <div className="section-badge">Our Business Divisions</div>
                     <span className="text-xs text-slate-400">{publicBusinesses.length} Divisions</span>
@@ -187,11 +204,11 @@ export function SiteHeader() {
 
             {/* Membership dropdown */}
             <div className="relative" onMouseEnter={() => openMenu("mem")} onMouseLeave={closeMenuSoon}>
-              <button onMouseEnter={(e) => glideTo(e.currentTarget)} className="px-3 py-2 rounded-lg hover:bg-white/10 transition-colors flex items-center gap-1">
+              <button type="button" aria-expanded={open === "mem"} aria-controls="desktop-membership-menu" onClick={() => openMenu("mem")} onMouseEnter={(e) => glideTo(e.currentTarget)} className="px-3 py-2 rounded-lg hover:bg-white/10 transition-colors flex items-center gap-1">
                 <UsersRound size={15} /> {t.nav.membership} <ChevronDown size={14} className={`transition-transform duration-300 ${open === "mem" ? "rotate-180" : ""}`} />
               </button>
               {open === "mem" && (
-                <div className="mega" style={{ width: "min(92vw, 420px)" }}>
+                <div id="desktop-membership-menu" className="mega" style={{ width: "min(92vw, 420px)" }}>
                   <div className="section-badge mb-2">Membership Portal — MPCS</div>
                   <div className="flex flex-col gap-1">
                     <Link href={L("/membership/members")} className="mega-item flex items-center gap-3 p-2.5 rounded-xl border border-transparent hover:border-indigo-300 hover:bg-gradient-to-r hover:from-indigo-50 hover:to-fuchsia-50/70 hover:shadow-md transition-all duration-200">
@@ -269,7 +286,7 @@ export function SiteHeader() {
             </Link>
           </nav>
 
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <div className="site-header-actions flex shrink-0 items-center gap-1.5 sm:gap-2">
             {/* language switcher (professional) */}
             {me ? (
               <div className="relative">
@@ -318,9 +335,12 @@ export function SiteHeader() {
               </>
             )}
             <button
-              className="min-[1800px]:hidden p-2.5 rounded-xl border border-white/25 bg-white/10 hover:bg-white/20 text-white transition-colors"
+              type="button"
+              className="site-mobile-toggle p-2.5 rounded-xl border border-white/25 bg-white/10 hover:bg-white/20 text-white transition-colors"
               onClick={() => setMobile(!mobile)}
               aria-label="Menu"
+              aria-expanded={mobile}
+              aria-controls="site-mobile-navigation"
             >
               {mobile ? <X size={20} /> : <Menu size={20} />}
             </button>
@@ -331,7 +351,8 @@ export function SiteHeader() {
       {/* mobile nav — image background + සියලු මෙනු options */}
       {mobile && (
         <div
-          className="min-[1800px]:hidden relative border-t border-white/10"
+          id="site-mobile-navigation"
+          className="site-mobile-nav relative border-t border-white/10"
           style={{
             backgroundImage: `linear-gradient(rgba(11,16,41,0.93), rgba(11,16,41,0.96)), url(/images/hero/hero-1.jpg)`,
             backgroundSize: "cover",

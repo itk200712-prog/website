@@ -149,6 +149,16 @@ const adminBusinessesSrc = readFileSync(join(root, "src/app/admin/businesses/pag
 const siteSectionsSrc = readFileSync(join(root, "src/components/site-sections.tsx"), "utf8");
 const contactInfoSrc = readFileSync(join(root, "src/components/contact-info.tsx"), "utf8");
 const globalsCssSrc = readFileSync(join(root, "src/app/globals.css"), "utf8");
+ok("Header desktop navigation starts at laptop widths instead of 1800px, with a complete horizontal compact layout",
+  headerSrc.includes('className="site-desktop-nav') && !headerSrc.includes('min-[1800px]') &&
+  globalsCssSrc.includes('@media (min-width: 1024px)') && globalsCssSrc.includes('.site-desktop-nav {') &&
+  globalsCssSrc.includes('grid-column: 1 / -1;') && globalsCssSrc.includes('@media (min-width: 1280px)'));
+ok("Header mobile menu has accessible state and clears on desktop resize/route change",
+  headerSrc.includes('window.matchMedia("(min-width: 1024px)")') &&
+  headerSrc.includes('desktop.removeEventListener("change", closeMobileOnDesktop)') &&
+  headerSrc.includes('aria-expanded={mobile}') && headerSrc.includes('aria-controls="site-mobile-navigation"') &&
+  headerSrc.includes('aria-label="Main navigation"'));
+
 const supabaseClientSrc = readFileSync(join(root, "src/lib/supabase/client.ts"), "utf8");
 ok("Coop City branches: five Admin-managed cards above Department Contact & Inquiries",
   businessDetailSrc.includes("export function CoopCityBranches") &&
