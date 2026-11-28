@@ -128,6 +128,7 @@ async function reexport(db: FakeDB) {
 const source = new FakeDB('https://backup-source.invalid');
 const seedFile = (key: string, bytes = imageBytes, bucket = 'site-images') => source.files.set(`${bucket}/${key}`, { bytes, type: 'image/png' });
 seedFile(encodedKey); source.files.get(`site-images/${encodedKey}`)!.type = 'application/octet-stream'; seedFile('empty.bin', new Uint8Array()); seedFile('board/signed.png'); seedFile('a/b/c/d/e/f/g/h/deep.png'); seedFile('private.pdf', new Uint8Array([37, 80, 68, 70, 45]), 'private-docs');
+source.tables.set('profiles',[{id:'77777777-7777-4777-8777-777777777777',full_name:'Area backup fixture',nic:'123456789V',phone:'0771234567',role:'member',area:'පඬුවස්නුවර'},{id:'88888888-8888-4888-8888-888888888888',full_name:'Legacy fixture',nic:'123456789012',phone:'0771234567',role:'member',area:null}]);
 source.tables.set('board_members', [
   { id: 'board-1', name_si: 'මධුරංග', name_en: 'Maduranga', email: 'director@example.com', photo: encodedUrl },
   { id: 'board-2', name_si: 'අධ්‍යක්ෂ', name_en: 'Director Two', email: 'second@example.com', photo: externalUrl },
@@ -227,6 +228,9 @@ try {
   assert.equal(target.tables.get('gazette_events')!.length,1);
   assert(target.tables.get('gazettes')![0].file_url.includes('/object/authenticated/gazettes/'));
   pass('Gazette title, private PDF bytes, counters and usage history survive full export/import without publishing private originals');
+  assert.equal(target.tables.get('profiles')!.find(r=>r.id==='77777777-7777-4777-8777-777777777777')!.area,'පඬුවස්නුවර');
+  assert.equal(target.tables.get('profiles')!.find(r=>r.id==='88888888-8888-4888-8888-888888888888')!.area,null);
+  pass('Registered account area and legacy unspecified value survive full backup/import unchanged');
   assert.equal(generated.mediaAudit.groups.find((g:any)=>g.category==='gazettes')!.captured,1);
   const exportedAgain=await reexport(target);
   assert.deepEqual(Buffer.from(exportedAgain.mediaRows.find((f:any)=>f.path===`site-buckets/gazettes/${gazettePath}`)!.b64,'base64'),Buffer.from(gazetteBytes));
@@ -350,6 +354,7 @@ try {
   await restoreBackup(parseBackupSql(plain),progress,{client:encryptedTarget as any});
   assert.deepEqual(encryptedTarget.files.get(`gazettes/${gazettePath}`)!.bytes,gazetteBytes);
   assert.equal(encryptedTarget.tables.get('gazettes')![0].views,7);
+  assert.equal(encryptedTarget.tables.get('profiles')!.find(r=>r.id==='77777777-7777-4777-8777-777777777777')!.area,'පඬුවස්නුවර');
   assert.equal(encryptedTarget.tables.get('gazette_events')!.length,1);
   const encryptedAgain=await reexport(encryptedTarget);
   assert(encryptedAgain.mediaAudit.verified);

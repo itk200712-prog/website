@@ -145,3 +145,9 @@ A separate **PUBLIC MEDIA ONLY** recovery ZIP was created and read back to verif
 - Existing private PDF upsert අවසර active superadmin ට පමණි. Restored locator කල් ඉකුත් නොවන authenticated URL එකකි; public original එකක් නොවේ.
 - Normal සහ encrypted ZIP import/re-export tests + real embedded PostgreSQL permission tests ඇත. Encrypted backups තුළ plaintext PDF/image copy එකක් නැත.
 - Production SQL application සහ live restore තවමත් owner deployment පසු පරීක්ෂා කළ යුතුය. Restore එක cross-service atomic transaction එකක් නොවේ.
+
+### Signup ප්‍රදේශ (Area)
+- `profiles.area` field එකේ ලියාපදිංචියේදී තෝරාගත් exact Sinhala නම සුරැකේ; මුල් අංක සුරකින්නේ නැහැ. ලැයිස්තුවේ ප්‍රදේශ 52කි.
+- Existing profiles full-row export නිසා සාමාන්‍ය/encrypted backup සහ import තුළ area අගයත් ඇතුළත්ය. NULL පැරණි අගයන් එලෙසම රැකේ; අනුමාන backfill එකක් නැත.
+- Restore target එකට area SQL update එක පළමුව run කරන්න. Admin area counts UI state එකක් නොව restored profile rows වලින් නැවත ගණනය කරයි.
+- Automated fixtures මඟින් area + NULL profile values normal/encrypted SQL payload import තුළ රැකෙන බව පරීක්ෂා කරයි; live production restore කර නැත.

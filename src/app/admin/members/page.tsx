@@ -5,7 +5,7 @@
 // ============================================================================
 
 import { useEffect, useMemo, useState } from "react";
-import { Eye, EyeOff, Lock, Pencil, Search, Trash2, UsersRound } from "lucide-react";
+import { Eye, EyeOff, Lock, Pencil, Search, Trash2, UsersRound, MapPin, RefreshCw, ChevronLeft, ChevronRight } from "lucide-react";
 import { AdminModal, AdminTopbar, dbDelete, dbUpdate, useNotice } from "@/components/admin";
 import { authedClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { decodePw } from "@/lib/auth";
@@ -13,7 +13,8 @@ import { logActivity } from "@/lib/activity";
 import {
   canChangeRole, canDeleteAccount, canEditAccount, canResetPassword, canViewPassword, pickRootAdminId,
 } from "@/lib/root-admin";
-import { REGISTERED_USERS } from "@/lib/seed";
+import { REGISTRATION_AREAS, UNSPECIFIED_AREA, filterRegisteredAccounts, isRegistrationArea, registrationAreaCounts } from "@/lib/registration-areas";
+import { loadRegisteredAccounts } from "@/lib/registered-accounts";
 import { isProtectedDeleteRefusal } from "@/lib/admin-account";
 import type { RegisteredUser } from "@/lib/types";
 
@@ -22,7 +23,10 @@ type UserRow = RegisteredUser;
 export default function AdminMembersPage() {
   const { show, node } = useNotice();
   const [q, setQ] = useState("");
-  const [rows, setRows] = useState<UserRow[]>([...REGISTERED_USERS]);
+  const [area, setArea] = useState("");
+  const [page, setPage] = useState(1);
+  const [loadError, setLoadError] = useState("");
+  const [rows, setRows] = useState<UserRow[]>([]);
   const [editFor, setEditFor] = useState<UserRow | null>(null);
   const [loaded, setLoaded] = useState(false);
   // 🔐 දැනට login වී ඇති admin + original (root) superadmin ගේ id එක
@@ -32,12 +36,11 @@ export default function AdminMembersPage() {
   // DB (profiles) එකෙන් load — sample data නෙමෙයි, ඇත්ත accounts ම.
   // ආරක්‍ෂිත admin passwords browser එකට ගේන්නෙත් root ට සහ තමන්ට විතරයි.
   async function load() {
+    setLoaded(false);
+    setLoadError("");
     if (!isSupabaseConfigured()) {
-      const demo = REGISTERED_USERS as UserRow[];
-      const rid = pickRootAdminId(demo);
-      setRootId(rid);
-      setActor(rid ? { id: rid, role: "superadmin" } : null);
-      setRows(demo);
+      setLoadError("Database configuration is unavailable. Real account/area counts cannot be loaded.");
+      setRows([]);
       setLoaded(true);
       return;
     }
@@ -45,13 +48,14 @@ export default function AdminMembersPage() {
       const sb = await authedClient();
       const { data: u } = await sb.auth.getUser();
       const actorId = u?.user?.id ?? "";
-      const { data } = await sb.from("profiles").select("id,full_name,nic,phone,role,auth_email,joined_date");
-      if (data && data.length > 0) {
+      const data = await loadRegisteredAccounts(sb);
+      if (data.length > 0) {
         let baseRows = (data as unknown as Record<string, string>[]).map((r) => ({
           id: r.id,
           full_name: r.full_name ?? "",
           nic: r.nic ?? "",
           phone: r.phone ?? "",
+          area: r.area || null,
           role: (r.role ?? "member") as UserRow["role"],
           joined_date: r.joined_date ? new Date(r.joined_date).toLocaleDateString() : "—",
           password_display: "",
@@ -87,20 +91,25 @@ export default function AdminMembersPage() {
         } catch { /* passwords නැතිව ලැයිස්තුව පෙන්වයි */ }
 
         setRows(baseRows.map((r) => ({ ...r, password_display: pwMap.get(String(r.id)) ?? "" })));
+      } else {
+        setRows([]); setActor(null); setRootId("");
       }
-    } catch { /* ignore */ }
+    } catch (error) {
+      setRows([]); setActor(null); setRootId("");
+      setLoadError(`${(error as Error).message} — If the area column is missing, run the latest SIGNUP-AREAS-INSTALL.sql as database owner.`);
+    }
     setLoaded(true);
   }
   useEffect(() => { load(); }, []);
   const [visible, setVisible] = useState<Record<string, boolean>>({});
 
-  const filtered = useMemo(() => {
-    const s = q.trim().toLowerCase();
-    if (!s) return rows;
-    return rows.filter(
-      (r) => r.full_name.toLowerCase().includes(s) || r.nic.toLowerCase().includes(s) || r.phone.includes(s)
-    );
-  }, [q, rows]);
+  const filtered = useMemo(() => filterRegisteredAccounts(rows, q, area), [q, rows, area]);
+  const areaCounts = useMemo(() => registrationAreaCounts(rows), [rows]);
+  const unspecified = areaCounts.get(UNSPECIFIED_AREA) ?? 0;
+  const pageSize = 50;
+  const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const currentPage = Math.min(page, pages);
+  const pageRows = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   const editingCanChangeRole = editFor ? canChangeRole(actor, editFor, rootId) : false;
   const editingCanReset = editFor ? canResetPassword(actor, editFor, rootId) : false;
@@ -109,13 +118,14 @@ export default function AdminMembersPage() {
     <div>
       <AdminTopbar title="Registered Members" sub="Review and manage member records, moderate gallery discussions, and configure communication preferences." />
       {node}
+      {loadError && <div role="alert" className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-7 text-amber-900">{loadError}<button type="button" onClick={() => void load()} className="btn btn-outline ml-3 !py-1.5">Retry</button></div>}
 
-      <div className="card p-6">
+      <div className="card p-4 sm:p-6" aria-busy={!loaded}>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 className="text-xl font-extrabold text-slate-900 flex items-center gap-2.5">
               <UsersRound size={20} className="text-indigo-700" /> All User &amp; Admin Accounts
-              <span className="badge-blue rounded-full px-2.5 py-0.5 text-[11px] font-bold">{rows.length}</span>
+              <span className="badge-blue rounded-full px-2.5 py-0.5 text-[11px] font-bold">{loaded && !loadError ? rows.length : "—"}</span>
             </h2>
             <p className="text-slate-500 text-[12px] mt-1">
               Member ගිණුම් ඕනෑම admin කෙනෙක්ට කළමනාකරණය කරන්න පුළුවන්. Admin ගිණුම් edit/reset/delete කරන්න පුළුවන් මුල සිටම සිටි Original Super Admin ට විතරයි.
@@ -123,10 +133,27 @@ export default function AdminMembersPage() {
           </div>
           <div className="relative w-full sm:w-80">
             <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} className="field !pl-10" placeholder="Search members by name, NIC, or phone..." />
+            <input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} aria-label="Search registered accounts" className="field !pl-10" placeholder="Search name, NIC, phone or area..." />
           </div>
         </div>
 
+        <div className="mt-6 grid gap-3 sm:grid-cols-3">
+          {[ ["All accounts / සියලු ගිණුම්", rows.length], ["Area selected / ප්‍රදේශය තෝරා ඇත", rows.length - unspecified], ["Not specified / තෝරා නැත", unspecified] ].map(([label, count]) => <div key={label} className="rounded-xl border border-indigo-100 bg-indigo-50/40 px-4 py-3"><p className="text-[11px] font-semibold text-slate-500">{label}</p><p className="mt-1 text-xl font-extrabold text-indigo-900">{loaded && !loadError ? count : "—"}</p></div>)}
+        </div>
+        <div className="mt-5 flex flex-wrap items-end justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+          <div className="w-full min-w-0 sm:w-auto sm:min-w-64"><label htmlFor="registered-area-filter" className="mb-2 flex items-center gap-2 text-xs font-bold text-slate-700"><MapPin size={14} />Filter by Area / ප්‍රදේශය අනුව බලන්න</label>
+            <select id="registered-area-filter" value={area} disabled={!loaded || Boolean(loadError)} onChange={e => {setArea(e.target.value);setPage(1);}} className="field w-full">
+              <option value="">All areas / සියලු ප්‍රදේශ ({rows.length})</option>
+              {REGISTRATION_AREAS.map(name => <option key={name} value={name}>{name} ({areaCounts.get(name) ?? 0})</option>)}
+              <option value={UNSPECIFIED_AREA}>Not specified / තෝරා නැත ({unspecified})</option>
+            </select>
+          </div>
+          <div className="flex flex-wrap items-center gap-3"><span role="status" aria-live="polite" className="text-xs font-semibold text-slate-600">{!loaded ? "Loading accounts…" : loadError ? "Counts unavailable" : `Showing ${filtered.length} of ${rows.length} accounts`}</span>
+            {(area || q) && <button type="button" onClick={() => {setArea("");setQ("");setPage(1);}} className="btn btn-outline !px-3 !py-2 !text-xs">Clear filters</button>}
+            <button type="button" onClick={() => void load()} disabled={!loaded} className="btn btn-outline !px-3 !py-2 !text-xs"><RefreshCw size={13} />Refresh</button>
+          </div>
+        </div>
+        <p className="mt-2 text-[11px] leading-6 text-slate-400">පරණ ගිණුම්වල ප්‍රදේශය අනුමාන කර පුරවා නැත. Those accounts appear under “Not specified”. Counts include all account roles; select an area to view its accounts.</p>
         <div className="scroll-x mt-5">
           <table className="table-x">
             <thead>
@@ -134,6 +161,7 @@ export default function AdminMembersPage() {
                 <th>FULL NAME</th>
                 <th>NIC NUMBER</th>
                 <th>PHONE</th>
+                <th>AREA / ප්‍රදේශය</th>
                 <th>PASSWORD</th>
                 <th>ROLE</th>
                 <th>JOINED DATE</th>
@@ -141,7 +169,7 @@ export default function AdminMembersPage() {
               </tr>
             </thead>
             <tbody>
-              {filtered.map((r) => {
+              {pageRows.map((r) => {
                 const canViewPw = canViewPassword(actor, r, rootId);
                 const canEdit = canEditAccount(actor, r, rootId);
                 const canDelete = canDeleteAccount(actor, r, rootId);
@@ -151,6 +179,7 @@ export default function AdminMembersPage() {
                   <td className="font-semibold text-slate-800">{r.full_name}</td>
                   <td className="tabular-nums text-slate-600">{r.nic}</td>
                   <td className="tabular-nums text-slate-600">{r.phone}</td>
+                  <td><span className={`whitespace-nowrap rounded-lg px-2.5 py-1 text-xs ${r.area ? "bg-indigo-50 font-semibold text-indigo-800" : "text-slate-400"}`}>{r.area || "Not specified / තෝරා නැත"}</span></td>
                   {/* 🔐 Password: member ලාගේ ඕන admin කෙනෙක්ට; admin ලාගේ root ට/තමන්ට විතරයි */}
                   <td>
                     {canViewPw ? (
@@ -263,9 +292,11 @@ export default function AdminMembersPage() {
                 </tr>
                 );
               })}
+              {loaded && !loadError && pageRows.length === 0 && <tr><td colSpan={8} className="py-10 text-center text-sm text-slate-500">No accounts match this area/search. / ගැළපෙන ගිණුම් නැත.</td></tr>}
             </tbody>
           </table>
         </div>
+        {pages > 1 && <nav aria-label="Registered accounts pagination" className="mt-5 flex items-center justify-center gap-4"><button type="button" aria-label="Previous accounts page" disabled={currentPage === 1} className="btn btn-outline !p-2 disabled:opacity-40" onClick={() => setPage(currentPage - 1)}><ChevronLeft size={16} /></button><span className="text-xs font-semibold text-slate-500">{currentPage} / {pages}</span><button type="button" aria-label="Next accounts page" disabled={currentPage === pages} className="btn btn-outline !p-2 disabled:opacity-40" onClick={() => setPage(currentPage + 1)}><ChevronRight size={16} /></button></nav>}
       </div>
 
       {editFor && (
@@ -287,7 +318,10 @@ export default function AdminMembersPage() {
                 show("⚠ අලුත් password එක අකුරු 8කටවත් වැඩි වෙන්න ඕනේ");
                 return;
               }
+              const selectedArea = String(fd.get("area") ?? "");
+              if (selectedArea && !isRegistrationArea(selectedArea)) { show("⚠ Select a valid area"); return; }
               const patch: Record<string, unknown> = {
+                area: selectedArea || null,
                 full_name: String(fd.get("full_name")),
                 phone: String(fd.get("phone")),
                 nic: String(fd.get("nic")),
@@ -364,6 +398,13 @@ export default function AdminMembersPage() {
                 <label className="field-label">Email</label>
                 <input name="auth_email" className="field" defaultValue={editFor.auth_email} />
               </div>
+            </div>
+            <div>
+              <label htmlFor="edit-member-area" className="field-label">Area / ප්‍රදේශය</label>
+              <select id="edit-member-area" name="area" defaultValue={editFor.area || ""} className="field">
+                <option value="">Not specified / තෝරා නැත</option>
+                {REGISTRATION_AREAS.map(name => <option key={name} value={name}>{name}</option>)}
+              </select>
             </div>
             <div>
               <label className="field-label">Role</label>
