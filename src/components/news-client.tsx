@@ -16,6 +16,23 @@ const TABS = [
   { key: "general", en: "News & Updates", si: "පුවත් හා යාවත්කාලීන" },
 ];
 
+export function NewsHero() {
+  const { lang, t } = useLang();
+  return (
+    <section className="hero-dark text-white">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-14">
+        <div className="section-badge !text-amber-300">{t.nav.news}</div>
+        <h1 className="mt-3 text-3xl sm:text-5xl font-black">{t.nav.news}</h1>
+        <p className="mt-3 text-slate-300 max-w-2xl">
+          {lang === "si"
+            ? "සමිතියේ නිල නිවේදන, රැකියා අවස්ථා සහ පුවත්."
+            : "Official notices, job opportunities and news from the society."}
+        </p>
+      </div>
+    </section>
+  );
+}
+
 export function NewsList({ news }: { news: NewsItem[] }) {
   const { lang } = useLang();
   const si = lang === "si";
@@ -138,7 +155,7 @@ export function NewsList({ news }: { news: NewsItem[] }) {
                 >
                   {n.image ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={n.image} alt={n.title_en} className="absolute inset-0 w-full h-full object-cover" />
+                    <img src={n.image} alt={titleOf(n)} className="absolute inset-0 w-full h-full object-cover" />
                   ) : (
                     <span className="absolute inset-0 flex items-center justify-center">
                       <Newspaper size={44} className="text-white/25" />
@@ -148,11 +165,11 @@ export function NewsList({ news }: { news: NewsItem[] }) {
                   <span className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-slate-950/70 to-transparent" aria-hidden="true" />
                   <span className="absolute top-3 left-3 z-10 flex gap-2">
                     <span className="badge-blue rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase">
-                      {n.badge_text ?? n.category}
+                      {categoryOf(n)}
                     </span>
                     {n.pinned && (
                       <span className="badge-pinned rounded-full px-2.5 py-0.5 text-[10px] font-bold flex items-center gap-1">
-                        <Pin size={10} /> PINNED
+                        <Pin size={10} /> {si ? "ප්‍රමුඛ පුවත" : "PINNED"}
                       </span>
                     )}
                   </span>
@@ -164,7 +181,7 @@ export function NewsList({ news }: { news: NewsItem[] }) {
                 <div className="p-6 sm:p-7">
                   <div className="flex items-center gap-3 text-[11.5px] text-slate-400">
                     <CalendarDays size={13} /> {n.date}
-                    <span className="badge-green rounded-full px-2.5 py-0.5 text-[10px] font-bold">Published</span>
+                    <span className="badge-green rounded-full px-2.5 py-0.5 text-[10px] font-bold">{si ? "පළ කරන ලදී" : "Published"}</span>
                   </div>
                   <h2 className="mt-2.5 text-xl font-extrabold text-slate-900 leading-snug">
                     <button type="button" onClick={() => openNews(n)} className="text-left transition-colors hover:text-indigo-700">
@@ -223,7 +240,7 @@ export function NewsList({ news }: { news: NewsItem[] }) {
                 </span>
                 {selected.pinned && (
                   <span className="badge-pinned flex items-center gap-1 rounded-full px-3 py-1 text-[10px] font-extrabold">
-                    <Pin size={10} /> PINNED
+                    <Pin size={10} /> {si ? "ප්‍රමුඛ පුවත" : "PINNED"}
                   </span>
                 )}
               </span>
@@ -246,7 +263,7 @@ export function NewsList({ news }: { news: NewsItem[] }) {
                 <span className="inline-flex items-center gap-1.5">
                   <CalendarDays size={13} /> {selected.date}
                 </span>
-                <span className="badge-green rounded-full px-2.5 py-0.5 text-[10px] font-bold">Published</span>
+                <span className="badge-green rounded-full px-2.5 py-0.5 text-[10px] font-bold">{si ? "පළ කරන ලදී" : "Published"}</span>
               </div>
               <h2 className="mt-3 text-2xl font-black leading-snug text-slate-900 sm:text-3xl">
                 {titleOf(selected)}
