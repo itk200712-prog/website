@@ -1,3 +1,4 @@
+import { validateGazetteSnapshot } from "@/lib/gazette-backup";
 import { ENCRYPTED_MEDIA_PATH, encryptMediaPackage } from "@/lib/backup-encrypted-media";
 // ============================================================================
 // Backup & Restore engine — full-site SQL dump / restore (superadmin only UI)
@@ -297,6 +298,7 @@ export async function fetchPublicAssets(assetBaseUrl?: string): Promise<SiteAsse
 
 function contentTypeForPath(path: string): string {
   const ext = path.toLowerCase().split(".").pop() ?? "";
+  if (ext === "pdf") return "application/pdf";
   if (ext === "png") return "image/png";
   if (ext === "jpg" || ext === "jpeg") return "image/jpeg";
   if (ext === "webp") return "image/webp";
@@ -579,6 +581,7 @@ export async function generateBackupSql(
   for (const a of siteAssets) byPath.set(a.archivePath, { path: a.archivePath, b64: a.b64, type: a.type });
   for (const [path, file] of byPath) byPath.set(path, { ...file, type: capturedMediaType(file) });
   const mediaRows = [...byPath.values()];
+  validateGazetteSnapshot(liveTables.find(t=>t.name==="gazettes")?.rows??[],mediaRows);
   const mediaAudit = await auditCapturedMedia(liveTables, mediaRows, aliases, PUBLIC_ASSET_PATHS);
   if (!mediaAudit.verified) throw new Error("Full backup stopped: referenced images/files are missing from captured media");
   if (aliases.size) byPath.set(MEDIA_INDEX_PATH, { path: MEDIA_INDEX_PATH, type: "application/json", b64: bytesToB64(new TextEncoder().encode(JSON.stringify(Object.fromEntries(aliases)))) });
@@ -689,6 +692,15 @@ export async function restoreBackup(
     byTable.set(name, clean);
   }
 
+  const restoringGazettes = ["gazettes", "gazette_events"].some(name =>
+    byTable.has(name) && (!opts?.onlyTables || opts.onlyTables.includes(name)));
+  if (restoringGazettes) {
+    const permission = await sb.rpc("can_restore_gazettes");
+    if (permission.error || permission.data !== true) {
+      throw new Error("Restore stopped before any upload/deletion — Gazette restore requires active superadmin and the latest Gazette SQL update (version 2). " + (permission.error?.message ?? "Permission denied"));
+    }
+  }
+
   // 1) storage images first (URL rewrite එකට)
   onProgress("Restoring images to storage…", 5);
   const selectedData = [...byTable].filter(([name]) => name !== "site_images_backup" && (!opts?.onlyTables || opts.onlyTables.includes(name))).map(([, rows]) => rows);
@@ -743,6 +755,9 @@ export async function restoreBackup(
     // Zero-byte files are valid; missing/corrupt data is not. Validate ALL base64.
     b64ToBytes(row.data_base64);
   }
+  if (!opts?.onlyTables || opts.onlyTables.includes("gazettes")) {
+    validateGazetteSnapshot(byTable.get("gazettes")??[],imgRows.map(r=>({path:String(r.path),b64:String(r.data_base64),type:String(r.content_type??"")})));
+  }
   for (let i = 0; i < imgRows.length; i++) {
     const r = imgRows[i];
     onProgress(`Image ${i + 1}/${imgRows.length} — ${String(r.path).slice(0, 40)}…`, 5 + Math.round((i / Math.max(imgRows.length, 1)) * 25));
@@ -751,10 +766,10 @@ export async function restoreBackup(
       const bin = atob(b64);
       const buf = new Uint8Array(bin.length);
       for (let j = 0; j < bin.length; j++) buf[j] = bin.charCodeAt(j);
-      const blob = new Blob([buf], { type: String(r.content_type || "image/jpeg") });
       const archived = String(r.path).match(/^site-buckets\/([^/]+)\/(.+)$/);
       const bucket = archived?.[1] ?? "site-images";
       const key = archived?.[2] ?? String(r.path);
+      const blob = new Blob([buf], { type: bucket === "gazettes" ? "application/pdf" : String(r.content_type || contentTypeForPath(key)) });
       // Other buckets must already exist with appropriate access policies. Never
       // copy a private referenced document into the public site-images bucket.
       const storage = sb.storage.from(bucket);
@@ -766,6 +781,14 @@ export async function restoreBackup(
         const signed = await storage.createSignedUrl(key, 3600);
         if (signed.error) throw new Error(signed.error.message);
         newUrl = signed.data.signedUrl;
+        if (bucket === "gazettes") {
+          // Durable metadata locator, NOT a public URL. Gazette readers authorize
+          // and stream storage_path; future backups use authenticated SDK reads.
+          const locator = new URL(newUrl);
+          locator.pathname = `/storage/v1/object/authenticated/gazettes/${key.split("/").map(encodeURIComponent).join("/")}`;
+          locator.search = ""; locator.hash = "";
+          newUrl = locator.href;
+        }
       }
       // පරණ URL (backup rows වල තිබ්බ ඕන එකක්) path එකෙන් හඳුනාගමු — පස්සේ rewrite එකට
       if (!newUrl) throw new Error("No restored public URL returned");

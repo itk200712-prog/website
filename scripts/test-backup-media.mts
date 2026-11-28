@@ -49,6 +49,8 @@ class FakeDB {
   deletes: string[] = [];
   missingTables = new Set<string>();
   failTable = ''; failList = false; failDownload = ''; failUpload = ''; failWrite = ''; truncateTable = '';
+  restoreAllowed = true;
+  rpc = async (name:string) => { assert.equal(name,'can_restore_gazettes'); return {data:this.restoreAllowed,error:null}; };
   auth = { getUser: async () => ({ data: { user: null } }), getSession: async () => ({ data: { session: null } }) };
   constructor(readonly origin: string) {}
   from = (table: string) => {
@@ -116,6 +118,13 @@ class FakeDB {
   }) };
 }
 const progress = () => {};
+async function reexport(db: FakeDB) {
+ const previous=process.env.NEXT_PUBLIC_SUPABASE_URL;
+ process.env.NEXT_PUBLIC_SUPABASE_URL=db.origin;
+ try{return await generateBackupSql(progress,db as any,'https://fixture-site.invalid');}
+ finally{process.env.NEXT_PUBLIC_SUPABASE_URL=previous;}
+}
+
 const source = new FakeDB('https://backup-source.invalid');
 const seedFile = (key: string, bytes = imageBytes, bucket = 'site-images') => source.files.set(`${bucket}/${key}`, { bytes, type: 'image/png' });
 seedFile(encodedKey); source.files.get(`site-images/${encodedKey}`)!.type = 'application/octet-stream'; seedFile('empty.bin', new Uint8Array()); seedFile('board/signed.png'); seedFile('a/b/c/d/e/f/g/h/deep.png'); seedFile('private.pdf', new Uint8Array([37, 80, 68, 70, 45]), 'private-docs');
@@ -137,7 +146,7 @@ const gazetteId='11111111-1111-4111-8111-111111111111';
 const gazettePath=`${gazetteId}/22222222-2222-4222-8222-222222222222.pdf`;
 const gazetteBytes=new TextEncoder().encode('%PDF-1.7\nbackup fixture\n%%EOF');
 source.files.set(`gazettes/${gazettePath}`, { bytes: gazetteBytes, type:'application/pdf' });
-source.tables.set('gazettes',[{id:gazetteId,title:'ගැසට් පත්‍රය',storage_path:gazettePath,file_url:`https://backup-source.invalid/storage/v1/object/authenticated/gazettes/${gazettePath}`,file_name:'Gazette.pdf',file_size:gazetteBytes.length,published:true,views:7,downloads:2}]);
+source.tables.set('gazettes',[{id:gazetteId,title:'ගැසට් පත්‍රය',description:'සිංහල Gazette backup fixture',issue_date:'2026-10-18',language:'si',storage_path:gazettePath,file_url:`https://backup-source.invalid/storage/v1/object/authenticated/gazettes/${gazettePath}`,file_name:'Gazette.pdf',file_size:gazetteBytes.length,published:true,views:7,downloads:2}]);
 source.tables.set('gazette_events',[{id:'usage-fixture',gazette_id:gazetteId,kind:'view',day:'2026-10-18'}]);
 source.tables.set('site_images_backup', [{ path: encodedKey, data_base64: btoa('STALE-CACHE-IMAGE'), content_type: 'image/png' }]);
 source.tables.set('member_rows', Array.from({ length: 52_013 }, (_, i) => ({ id: i + 1, member_no: String(i + 1), full_name: 'Maduranga', nic: '123456789V', address: 'Negombo', postal_address: 'Negombo', gender: 'M', file_name: 'Register.xlsx' })));
@@ -213,9 +222,36 @@ try {
   assert.deepEqual(target.files.get(`gazettes/${gazettePath}`)?.bytes,gazetteBytes);
   assert.equal(target.tables.get('gazettes')![0].title,'ගැසට් පත්‍රය');
   assert.equal(target.tables.get('gazettes')![0].views,7);
+  for(const field of ['description','issue_date','language','file_name','file_size','storage_path','published','downloads'])assert.equal(target.tables.get('gazettes')![0][field],source.tables.get('gazettes')![0][field]);
+
   assert.equal(target.tables.get('gazette_events')!.length,1);
-  assert(target.tables.get('gazettes')![0].file_url.includes('/object/sign/gazettes/'));
+  assert(target.tables.get('gazettes')![0].file_url.includes('/object/authenticated/gazettes/'));
   pass('Gazette title, private PDF bytes, counters and usage history survive full export/import without publishing private originals');
+  assert.equal(generated.mediaAudit.groups.find((g:any)=>g.category==='gazettes')!.captured,1);
+  const exportedAgain=await reexport(target);
+  assert.deepEqual(Buffer.from(exportedAgain.mediaRows.find((f:any)=>f.path===`site-buckets/gazettes/${gazettePath}`)!.b64,'base64'),Buffer.from(gazetteBytes));
+  await restoreBackup(parseBackupSql(exportedAgain.sql),progress,{client:target as any});
+  assert.deepEqual(target.files.get(`gazettes/${gazettePath}`)!.bytes,gazetteBytes);
+  pass('Gazette restore can be re-exported and restored again over an existing private PDF');
+  for(const variant of ['missing','corrupt','size','path']){
+    const broken=structuredClone(inserts);
+    const pdf=broken.find((r:any)=>r.table==='site_images_backup'&&r.values[r.cols.indexOf('path')]===`site-buckets/gazettes/${gazettePath}`)!;
+    const meta=broken.find((r:any)=>r.table==='gazettes')!;
+    if(variant==='missing')broken.splice(broken.indexOf(pdf),1);
+    if(variant==='corrupt')pdf.values[pdf.cols.indexOf('data_base64')]=btoa('x'.repeat(gazetteBytes.length));
+    if(variant==='size')meta.values[meta.cols.indexOf('file_size')]=12345;
+    if(variant==='path')meta.values[meta.cols.indexOf('storage_path')]=`${gazetteId}/33333333-3333-4333-8333-333333333333.pdf`;
+    const safe=new FakeDB('https://backup-target.invalid');
+    await assert.rejects(restoreBackup(broken,progress,{client:safe as any}),/Gazette snapshot verification failed/);
+    assert.equal(safe.deletes.length,0);assert.equal(safe.uploads.length,0);
+  }
+  pass('Missing/corrupt Gazette PDF, wrong size and mismatched storage path fail before any upload or table deletion');
+  const deniedRestore=new FakeDB('https://backup-target.invalid');deniedRestore.restoreAllowed=false;
+  await assert.rejects(restoreBackup(inserts,progress,{client:deniedRestore as any}),/requires active superadmin/);
+  assert.equal(deniedRestore.deletes.length,0);assert.equal(deniedRestore.uploads.length,0);
+  pass('Gazette restore permission/migration preflight fails before any uploads or destructive table changes');
+
+
   assert(target.tables.get('membership_applications')![0].document.includes('/object/sign/private-docs/')); pass('Referenced private documents stay in their original bucket; restore does not make them public');
   const verified = await verifyRestore({ member_rows: 52_013, gallery_items: 0 }, target as any);
   assert(verified.every((r: any) => r.ok));
@@ -277,6 +313,14 @@ try {
   assert.equal(verifiedInventory.groups.find((g: any) => g.category === 'templates').captured, 70);
   assert(!JSON.stringify(verifiedInventory).includes('not-a-real-token')); assert(!JSON.stringify(verifiedInventory).includes(encodedKey));
   pass('Full ZIP contains visible media/board binary, schema, source, registers, and valid hashes for EVERY file');
+  assert.deepEqual(await zip.file(`media/site-buckets/gazettes/${gazettePath}`)!.async('uint8array'),gazetteBytes);
+  const plainZipTarget=new FakeDB('https://plain-zip-target.invalid');
+  await restoreBackup(parseBackupSql(await zip.file('database.sql')!.async('string')),progress,{client:plainZipTarget as any});
+  assert.deepEqual(plainZipTarget.files.get(`gazettes/${gazettePath}`)!.bytes,gazetteBytes);
+  assert.equal(plainZipTarget.tables.get('gazettes')![0].downloads,2);
+  assert((await reexport(plainZipTarget)).mediaAudit.verified);
+  pass('Normal ZIP private Gazette PDF is extracted, imported and re-exported with exact bytes and counters');
+
   const encryptedZip = await JSZip.loadAsync(await (await generateBackupZip(progress, { ...zipOptions, encryptPassword: 'fixture-password' })).arrayBuffer());
   assert.equal(Object.keys(encryptedZip.files).filter((p) => p.startsWith('media/')).length, 0);
   const plain = await decryptBackupText(await encryptedZip.file('database.sql')!.async('string'), 'fixture-password');
@@ -300,6 +344,18 @@ try {
   await assert.rejects(decryptMediaPackage(corruptEnvelope, 'fixture-password'), /bytes\/hash mismatch/);
   pass('Decrypted image package with a missing/changed original binary is rejected by its per-file SHA-256');
   pass('Encrypted ZIP still verifies/extracts bot and 70 template images locally with NO plaintext media leak');
+  assert(!Object.keys(encryptedZip.files).some(path=>path.includes(gazettePath)));
+  assert.deepEqual(Buffer.from(mediaPack.media.find(f=>f.path===`site-buckets/gazettes/${gazettePath}`)!.b64,'base64'),Buffer.from(gazetteBytes));
+  const encryptedTarget=new FakeDB('https://encrypted-target.invalid');
+  await restoreBackup(parseBackupSql(plain),progress,{client:encryptedTarget as any});
+  assert.deepEqual(encryptedTarget.files.get(`gazettes/${gazettePath}`)!.bytes,gazetteBytes);
+  assert.equal(encryptedTarget.tables.get('gazettes')![0].views,7);
+  assert.equal(encryptedTarget.tables.get('gazette_events')!.length,1);
+  const encryptedAgain=await reexport(encryptedTarget);
+  assert(encryptedAgain.mediaAudit.verified);
+  assert.deepEqual(Buffer.from(encryptedAgain.mediaRows.find((f:any)=>f.path===`site-buckets/gazettes/${gazettePath}`)!.b64,'base64'),Buffer.from(gazetteBytes));
+  pass('Encrypted ZIP Gazette PDF stays encrypted and survives decrypt/import/re-export with exact bytes and usage');
+
   assert(plain.includes(Buffer.from(imageBytes).toString('base64'))); assert(plain.includes(btoa('EXTERNAL-BOARD-PHOTO'))); pass('Encrypted SQL retains media bytes, with NO unencrypted uploaded-media copies in ZIP');
   httpFailure = '/' + PUBLIC_ASSET_FILES[0]; await assert.rejects(generateBackupZip(progress, zipOptions), /Public asset download failed/); httpFailure = ''; pass('Missing public assets fail full ZIP export visibly');
   schemaFailure = true; await assert.rejects(generateBackupZip(progress, zipOptions), /schema.sql/); schemaFailure = false; pass('Missing canonical schema fails full ZIP export visibly');

@@ -14,6 +14,8 @@ Existing production site එකට **GAZETTE-INSTALL.sql** පමණක් Supab
 
 මෙම update එක canonical **`supabase/schema.sql`** හි `GAZETTE LIBRARY MIGRATION START/END` කොටසමයි. අලුත් project එකකට full `schema.sql` run කළා නම් නැවත වෙනම gazette migration අවශ්‍ය නැහැ. Repository එකට අමතර SQL fragments/README.md එකතු කර නැහැ. SQL re-run කිරීම idempotent වන අතර existing member/voter/news/gallery data මකන්නේ නැහැ.
 
+**පරණ Gazette SQL එක දැනටමත් run කර තිබුණත් මෙම අලුත් version 2 update එක නැවත run කරන්න.** Backup restore සඳහා අවශ්‍ය superadmin-only table DML සහ existing private PDF overwrite policy මෙයට ඇතුළත්ය.
+
 Migration එකෙන් `gazettes`, `gazette_events`, private `gazettes` bucket, role/section-based RLS, deduplicated usage functions සහ `gazette_schema_version` marker එක සකස් කරයි. PDF limit එක **25 MiB (26,214,400 bytes)**. Upload එක browser එකෙන් authenticated Storage SDK එකට සෘජුව යන නිසා Next/Vercel request-body upload limit එකට යටත් නොවේ. Save කරන server එක actual storage size සහ PDF header එක නැවත පරීක්ෂා කරයි.
 
 Server එකට existing **SUPABASE_SERVICE_ROLE_KEY**, NEXT_PUBLIC_SUPABASE_URL සහ NEXT_PUBLIC_SUPABASE_ANON_KEY අවශ්‍යයි. Service key එක client/browser එකට නොයයි. Optional `GAZETTE_ANALYTICS_SECRET` දාන්නේ නම් දිග random secret එකක් server env එකේ පමණක් තබන්න; නැති නම් existing service key එකෙන් domain-separated HMAC භාවිත වේ.
@@ -40,6 +42,10 @@ Server එකට existing **SUPABASE_SERVICE_ROLE_KEY**, NEXT_PUBLIC_SUPABASE_UR
 - Referenced private PDFs `file_url` මගින් existing full-media capture එකට ඇතුළත් වේ. Restore එකේ `gazettes` bucket එකේ original paths වෙත bytes යයි; public bucket එකක් බවට පත් කරන්නේ නැහැ.
 - Encrypted full backups තුළ PDFs SQL payload සහ encrypted-media package එකේ encrypted ලෙස පවතී. Images-only preview එක PDF thumbnails ලෙස නොපෙන්වන නිසා PDF නැති බව එයින් නිගමනය කරන්න එපා; manifest/media file hashes සහ restored Gazette reader භාවිත කර පරීක්ෂා කරන්න.
 - SQL update apply කිරීමට පෙර existing hourly backups නොනවතින ලෙස: feature marker නැති අතර අලුත් tables දෙකම explicitly absent නම් පමණක් `uninstalledFeatures: ["gazettes"]` ලෙස manifest එකේ සටහන් කර core backup දිගටම සාදයි. Gazette records export කළ බව කියන්නේ නැහැ. Partial migration, permission failure හෝ marker තිබියදී unreadable tables නම් තවමත් full backup fail වේ.
+- Export/import දෙකේම Gazette `storage_path`, private PDF bytes, actual byte size සහ PDF header ගැළපීම පරීක්ෂා කරයි. Missing/corrupt PDF හෝ වැරදි size/path එකක් තිබේ නම් upload/deletion කිරීමට පෙර import නවතී. සාමාන්‍ය සහ encrypted ZIP → import → re-export round-trip tests ඇත.
+- Restore permission preflight එක active superadmin සහ version 2 SQL function එක තහවුරු කරන්නේ files upload/table deletion කිරීමට පෙරයි. Section admins/public/blocked superadmins ට direct restore/usage forgery/PDF overwrite අවසර නැත.
+- Restore කළ Gazette metadata එකේ short-lived signed URL වෙනුවට target project එකේ durable authenticated locator එක තබයි. එය public link එකක් නොවේ; reader තවමත් server authorization යටතේ `storage_path` stream කරයි. Media verification/report එකේ **Gazette PDFs** වෙනම ගණනක් ඇත.
+- Full restore එක database + Storage අතර atomic transaction එකක් නොවේ. Preflight පසු network/database failure එකක් වුවහොත් partial changes සිදුවිය හැක; failure report බලන්න සහ ආරක්ෂිත backup copy එකක් තබන්න. Version 2 target SQL ස්වයංක්‍රීයව apply නොවේ.
 - Private bucket එක restore කිරීමට පෙර canonical SQL/migration එක run කර තිබිය යුතුය. Browser Import එක extensions/policies/schema ස්වයංක්‍රීයව apply නොකරයි.
 
 ## Validation සීමා

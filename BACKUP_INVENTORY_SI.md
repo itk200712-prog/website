@@ -138,3 +138,10 @@ A separate **PUBLIC MEDIA ONLY** recovery ZIP was created and read back to verif
 - Referenced PDFs in the private `gazettes` bucket are captured/restored by the same authenticated media pipeline, including encrypted full backups. A private-PDF byte-for-byte round-trip fixture verifies metadata, counts and usage records too. Images-only thumbnails do not list PDF documents.
 - Migration compatibility is explicit: before Gazette SQL is installed, only when BOTH new tables return a known missing-table error AND the `gazette_schema_version` marker is absent may the core snapshot continue without those tables. `uninstalledFeatures` and README identify the absent feature. Partial migration, permission errors, or unreadable tables after installation still abort the backup.
 - Existing core tables, full backups and SMTP behavior remain covered by regression tests. The one-file Gazette migration and setup instructions are in GAZETTE_SETUP_SI.md / the admin setup download.
+
+### Gazette restore correction (schema version 2)
+- Current referenced private Gazette PDFs + title/description/date/language/publish state/file metadata + counters/events export/import ඇතුළත්ය.
+- Gazette PDF bytes/size/header/path validation සහ active-superadmin/version-2 permission preflight upload/deletion පෙර සිදුවේ.
+- Existing private PDF upsert අවසර active superadmin ට පමණි. Restored locator කල් ඉකුත් නොවන authenticated URL එකකි; public original එකක් නොවේ.
+- Normal සහ encrypted ZIP import/re-export tests + real embedded PostgreSQL permission tests ඇත. Encrypted backups තුළ plaintext PDF/image copy එකක් නැත.
+- Production SQL application සහ live restore තවමත් owner deployment පසු පරීක්ෂා කළ යුතුය. Restore එක cross-service atomic transaction එකක් නොවේ.

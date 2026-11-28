@@ -38,6 +38,7 @@ export async function inlineMediaPath(source: string): Promise<string> {
   return `inline-media/${await sha256Hex(source)}.${ext}`;
 }
 function category(table: string, row: Record<string, unknown>): string {
+  if (table === "gazettes") return "gazettes";
   if (table === "board_members") return "board";
   if (table === "system_settings" && row.key === "chat_bot_avatar") return "bot";
   if (table === "system_settings" && /animation|template/i.test(String(row.key ?? ""))) return "templates";
@@ -46,7 +47,7 @@ function category(table: string, row: Record<string, unknown>): string {
 export async function auditCapturedMedia(tables: { name: string; rows: Record<string, unknown>[] }[], media: CapturedMedia[], aliases: ReadonlyMap<string, string>, publicPaths: readonly string[]): Promise<MediaAudit> {
   const byPath = new Map(media.map((m) => [m.path, m]));
   const groups = new Map<string, { category: string; references: number; captured: number; missing: number }>();
-  for (const name of ["board", "bot", "templates", "other"]) groups.set(name, { category: name, references: 0, captured: 0, missing: 0 });
+  for (const name of ["board", "bot", "templates", "gazettes", "other"]) groups.set(name, { category: name, references: 0, captured: 0, missing: 0 });
   for (const table of tables.filter((t) => t.name !== "site_images_backup")) for (const row of table.rows) {
     const group = groups.get(category(table.name, row))!;
     for (const ref of scanMediaReferences(row, publicPaths)) {

@@ -177,7 +177,7 @@ async function buildFullBackupZip(
   });
   const zip = Buffer.from(await blob.arrayBuffer());
   const totalRows = Object.values(meta.tableCounts).reduce((a, b) => a + b, 0);
-  return { zip, totalRows, tables: Object.keys(meta.tableCounts).length, images: meta.imageCount, mediaCoverage: { files: meta.mediaAudit?.totalFiles ?? 0, board: meta.mediaAudit?.groups.find((g) => g.category === "board")?.captured ?? 0, bot: meta.mediaAudit?.groups.find((g) => g.category === "bot")?.captured ?? 0, templates: meta.mediaAudit?.groups.find((g) => g.category === "templates")?.captured ?? 0, missing: meta.mediaAudit?.groups.reduce((n, g) => n + g.missing, 0) ?? 0 } };
+  return { zip, totalRows, tables: Object.keys(meta.tableCounts).length, images: meta.imageCount, mediaCoverage: { files: meta.mediaAudit?.totalFiles ?? 0, board: meta.mediaAudit?.groups.find((g) => g.category === "board")?.captured ?? 0, bot: meta.mediaAudit?.groups.find((g) => g.category === "bot")?.captured ?? 0, templates: meta.mediaAudit?.groups.find((g) => g.category === "templates")?.captured ?? 0, gazettes: meta.mediaAudit?.groups.find((g) => g.category === "gazettes")?.captured ?? 0, missing: meta.mediaAudit?.groups.reduce((n, g) => n + g.missing, 0) ?? 0 } };
 }
 
 // ── Supabase Storage destination ──
@@ -567,7 +567,7 @@ export async function POST(req: NextRequest) {
     force
       ? "Manual test run"
       : `Every ${settings.intervalHours}h from save time (${nextRunLabel(settings)})`,
-    `Media verified: Board ${built.mediaCoverage.board}, Bot ${built.mediaCoverage.bot}, Templates ${built.mediaCoverage.templates}, missing ${built.mediaCoverage.missing}`,
+    `Media verified: Board ${built.mediaCoverage.board}, Bot ${built.mediaCoverage.bot}, Templates ${built.mediaCoverage.templates}, Gazette PDFs ${built.mediaCoverage.gazettes ?? 0}, missing ${built.mediaCoverage.missing}`,
     `FULL ZIP = manual backup (schema + logins + ${built.images} images + registers)`,
     encrypted ? "🔒 Encrypted (Encryption Password)" : "Not encrypted",
     encryptWarning,

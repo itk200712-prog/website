@@ -234,3 +234,6 @@ Browser smoke test additionally passed AES-GCM+gzip image-package encrypt/decryp
 ## Gazette Library
 
 See **GAZETTE_SETUP_SI.md**. Run the **single GAZETTE-INSTALL.sql** (the marked gazette section of canonical schema.sql) once, then use Admin → Gazettes & Usage. A setup SQL download is available to authorized admins on the Gazette error/setup card. No secrets are pasted into SQL. The private PDFs, metadata, counters and usage history participate in full backup/restore. Until this optional feature is installed, existing core backups keep running and explicitly mark gazettes as not installed; unreadable installed data still causes a strict failure.
+
+### Gazette backup restore — version 2 SQL required
+Re-run the latest one-file `GAZETTE-INSTALL.sql` as database owner even if Gazette version 1 was already installed. Version 2 adds active-superadmin-only metadata/event restore and existing-private-PDF UPDATE permissions. Import preflight rejects missing restore authorization before uploading/deleting. No production SQL is applied by the code deployment. Confirm a fresh PDF upload, encrypted backup and an authorized restore on a disposable project before any production restore; restore is not atomic across Storage/database.

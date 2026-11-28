@@ -47,8 +47,25 @@ try{
  await db.exec(`set role authenticated;select set_config('request.jwt.claims','{"role":"authenticated","sub":"${adminId}"}',false);`);
  assert.equal((await db.query('select * from public.gazettes')).rows.length,2);assert.equal((await db.query('select * from storage.objects')).rows.length,1);
  await assert.rejects(db.exec(`insert into storage.objects(bucket_id,name,owner_id) values('gazettes','../bad.pdf','${adminId}')`),/row-level security/);
- await assert.rejects(db.exec('update public.gazettes set views=9999'),/permission denied/);await db.exec('reset role');
+ await db.exec('update public.gazettes set views=9999');assert.equal(Number((await db.query(`select views from public.gazettes where id='${id}'`)).rows[0].views),0);await db.exec('reset role');
  pass('Granted admins can preview drafts and upload only UUID PDF paths; direct counter writes stay forbidden');
+ await db.exec(`set role authenticated;select set_config('request.jwt.claims','{"role":"authenticated","sub":"${adminId}"}',false);`);
+ await assert.rejects(db.exec(`insert into public.gazette_events(id,gazette_id,kind,day) values('forged','${id}','view',current_date)`),/row-level security/);
+ assert.equal((await db.query(`update storage.objects set owner_id='forged' where bucket_id='gazettes' returning id`)).rows.length,0);
+ await db.exec('reset role');
+ pass('Section admin cannot forge restored analytics or overwrite an existing private PDF');
+ await db.exec(`set role authenticated;select set_config('request.jwt.claims','{"role":"authenticated","sub":"${draftId}"}',false);`);
+ await db.exec(`update public.gazettes set views=7,downloads=2 where id='${id}';insert into public.gazette_events(id,gazette_id,kind,day) values('restore-test','${id}','view',current_date);`);
+ assert.equal((await db.query(`update storage.objects set owner_id='restored' where bucket_id='gazettes' returning id`)).rows.length,1);
+ assert.equal(Number((await db.query(`select views from public.gazettes where id='${id}'`)).rows[0].views),7);
+ await db.exec(`delete from public.gazette_events where id='restore-test';delete from public.gazettes where id='${draftId}';insert into public.gazettes(id,title,storage_path,file_url,file_name,file_size) values('${draftId}','Restored draft','draft.pdf','https://fixture.invalid/draft','Draft.pdf',50);update public.gazettes set views=0,downloads=0 where id='${id}';reset role;`);
+ pass('Real PostgreSQL permits active superadmin metadata/events delete-insert-update and existing PDF overwrite');
+ await db.exec(`update public.profiles set status='blocked' where id='${draftId}';set role authenticated;select set_config('request.jwt.claims','{"role":"authenticated","sub":"${draftId}"}',false);`);
+ assert.equal((await db.query(`update public.gazettes set views=9999 returning id`)).rows.length,0);
+ assert.equal((await db.query(`update storage.objects set owner_id='blocked' returning id`)).rows.length,0);
+ await db.exec(`reset role;update public.profiles set status='active' where id='${draftId}';`);
+ pass('Blocked superadmin cannot restore document metadata or overwrite private PDFs');
+
  await db.exec(`set role service_role;select set_config('request.jwt.claims','{"role":"service_role"}',false);`);
  assert.equal((await db.query(`select public.record_gazette_usage('${id}','view','${'a'.repeat(64)}') as counted`)).rows[0].counted,true);
  assert.equal((await db.query(`select public.record_gazette_usage('${id}','view','${'a'.repeat(64)}') as counted`)).rows[0].counted,false);

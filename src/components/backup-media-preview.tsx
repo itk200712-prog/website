@@ -42,7 +42,7 @@ export function BackupMediaPreview({ media, audit }: { media: CapturedMedia[]; a
     <p className="mt-1 text-xs text-slate-600">මෙම previews backup bytes වලින් පමණයි; live image URLs වලින් නොවේ. Restore කිරීමට අවශ්‍ය නැහැ. Encrypted SQL එකත් password එකෙන් විවෘත කර මෙතැන බැලිය හැක.</p>
     <div className="mt-3 flex flex-wrap gap-2 text-xs">
       {audit.groups.map((g) => <span key={g.category} className={`rounded-lg border px-2 py-1 ${g.missing ? "border-rose-300 bg-rose-50 text-rose-800" : "border-emerald-200 bg-emerald-50 text-emerald-900"}`}>
-        {g.category === "board" ? "Board" : g.category === "bot" ? "Live Chat bot" : g.category === "templates" ? "Templates / Animation" : "Other"}: {g.captured}/{g.references} references {g.missing ? `· missing ${g.missing}` : "✓"}
+        {g.category === "board" ? "Board" : g.category === "bot" ? "Live Chat bot" : g.category === "templates" ? "Templates / Animation" : g.category === "gazettes" ? "Gazette PDFs" : "Other"}: {g.captured}/{g.references} references {g.missing ? `· missing ${g.missing}` : "✓"}
       </span>)}
     </div>
     {!audit.verified && <p className="mt-2 text-xs font-bold text-rose-700">⚠ මෙම backup එකේ referenced media අඩුයි. සම්පූර්ණ restore එකක් ලෙස තහවුරු කළ නොහැක; අලුත් backup එකක් ගන්න.</p>}

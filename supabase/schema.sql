@@ -1565,6 +1565,13 @@ returns boolean language sql stable security definer set search_path='' as $perm
 $permission$;
 revoke all on function public.can_manage_gazettes() from public;
 grant execute on function public.can_manage_gazettes() to anon,authenticated,service_role;
+-- Browser backup import is superadmin-only; ordinary management still uses the validated server API.
+create or replace function public.can_restore_gazettes()
+returns boolean language sql stable security definer set search_path='' as $restore_permission$
+ select exists(select 1 from public.profiles p where p.id=auth.uid() and p.status='active' and p.role='superadmin');
+$restore_permission$;
+revoke all on function public.can_restore_gazettes() from public;
+grant execute on function public.can_restore_gazettes() to authenticated,service_role;
 create table if not exists public.gazettes (
   id uuid primary key default gen_random_uuid(),
   title text not null check (char_length(title) between 1 and 180),
@@ -1595,11 +1602,19 @@ alter table public.gazette_events enable row level security;
 revoke all on public.gazettes, public.gazette_events from anon, authenticated;
 grant select on public.gazettes to anon, authenticated;
 grant select on public.gazette_events to authenticated;
+grant insert,update,delete on public.gazettes,public.gazette_events to authenticated;
 grant all on public.gazettes, public.gazette_events to service_role;
 drop policy if exists gazettes_read on public.gazettes;
 create policy gazettes_read on public.gazettes for select using (published or public.can_manage_gazettes());
 drop policy if exists gazette_events_admin_read on public.gazette_events;
 create policy gazette_events_admin_read on public.gazette_events for select to authenticated using (public.can_manage_gazettes());
+
+drop policy if exists gazettes_super_restore on public.gazettes;
+create policy gazettes_super_restore on public.gazettes for all to authenticated
+using (public.can_restore_gazettes()) with check (public.can_restore_gazettes());
+drop policy if exists gazette_events_super_restore on public.gazette_events;
+create policy gazette_events_super_restore on public.gazette_events for all to authenticated
+using (public.can_restore_gazettes()) with check (public.can_restore_gazettes());
 
 -- Private originals: anonymous users must use the published-only, same-origin PDF route.
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
@@ -1611,6 +1626,12 @@ using (bucket_id='gazettes' and public.can_manage_gazettes());
 drop policy if exists gazettes_storage_insert on storage.objects;
 create policy gazettes_storage_insert on storage.objects for insert to authenticated
 with check (bucket_id='gazettes' and public.can_manage_gazettes() and name ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}\.pdf$');
+-- SDK upsert during restore needs UPDATE as well as INSERT/SELECT for an existing PDF.
+-- Ordinary admins still cannot overwrite an existing stored original directly.
+drop policy if exists gazettes_storage_super_restore_update on storage.objects;
+create policy gazettes_storage_super_restore_update on storage.objects for update to authenticated
+using (bucket_id='gazettes' and public.can_restore_gazettes())
+with check (bucket_id='gazettes' and public.can_restore_gazettes() and name ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}\.pdf$');
 -- Admins may clean up their own failed/unreferenced uploads, not active PDFs.
 drop policy if exists gazettes_storage_orphan_delete on storage.objects;
 create policy gazettes_storage_orphan_delete on storage.objects for delete to authenticated
@@ -1652,7 +1673,7 @@ end;
 $summary$;
 revoke all on function public.gazette_usage_summary() from public,anon;
 grant execute on function public.gazette_usage_summary() to authenticated,service_role;
-insert into public.system_settings(key,value) values ('gazette_schema_version','1')
+insert into public.system_settings(key,value) values ('gazette_schema_version','2')
 on conflict(key) do update set value=excluded.value;
 notify pgrst,'reload schema';
 commit;
