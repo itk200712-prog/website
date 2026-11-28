@@ -7,11 +7,12 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { AlertTriangle, BadgeCheck, Lock, MapPin, ShieldCheck, Sparkles, UserPlus, UserRound, UsersRound } from "lucide-react";
+import { AlertTriangle, BadgeCheck, Lock, ShieldCheck, Sparkles, UserPlus, UserRound, UsersRound } from "lucide-react";
 import { PhoneImageIcon as Phone } from "@/components/site-icons";
+import { RegistrationAreaPicker } from "@/components/registration-area-picker";
 import { AuthShell, AuthSuccessMark, PasswordVisibilityButton } from "@/components/auth-shell";
 import { useLang } from "@/lib/i18n";
-import { REGISTRATION_AREAS, isRegistrationArea } from "@/lib/registration-areas";
+import { isRegistrationArea } from "@/lib/registration-areas";
 import { registerMember, validateNic, validatePassword, validatePhone } from "@/lib/auth";
 
 export default function RegisterPage() {
@@ -191,13 +192,7 @@ export default function RegisterPage() {
                 {si ? "ඔබගේ ප්‍රදේශය තෝරන්න" : "Select your Area"} *
               </label>
             </div>
-            <div className="auth-control">
-              <span className="auth-control-icon" aria-hidden="true"><MapPin size={18} /></span>
-              <select id="register-area" name="area" required defaultValue="" autoComplete="address-level2" className="field auth-input has-leading-icon" aria-describedby="register-area-help">
-                <option value="" disabled>{si ? "ප්‍රදේශය තෝරන්න…" : "Select your Area…"}</option>
-                {REGISTRATION_AREAS.map(area => <option key={area} value={area}>{area}</option>)}
-              </select>
-            </div>
+            <RegistrationAreaPicker id="register-area" describedBy="register-area-help" />
             <p id="register-area-help" className="mt-1.5 text-[11px] leading-relaxed text-slate-400">
               {si ? "ලියාපදිංචිය සඳහා ඔබගේ ප්‍රදේශය තෝරාගැනීම අවශ්‍යයි." : "Choose your area to complete registration."}
             </p>
