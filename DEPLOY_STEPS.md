@@ -229,3 +229,8 @@ git push
 Validation: 409 regression + 56 media + 17 diagnostics + 33 SMTP + 9 embedded-PostgreSQL SQL integration tests. SQL extension networking/cron are mocked in the embedded test: this is NOT evidence of a running production job. A separate read-only check downloaded current production Board 5 + bot 1 + template 70 images and passed actual encrypted-package byte/hash round trip; this is NOT a full production backup or inbox check.
 
 Browser smoke test additionally passed AES-GCM+gzip image-package encrypt/decrypt, generic-MIME image detection, backup-byte thumbnails, pagination, decrypted image ZIP download, selection reset and no page errors. It was a local component fixture, not an authenticated production-admin session.
+
+
+## Gazette Library
+
+See **GAZETTE_SETUP_SI.md**. Run the **single GAZETTE-INSTALL.sql** (the marked gazette section of canonical schema.sql) once, then use Admin → Gazettes & Usage. A setup SQL download is available to authorized admins on the Gazette error/setup card. No secrets are pasted into SQL. The private PDFs, metadata, counters and usage history participate in full backup/restore. Until this optional feature is installed, existing core backups keep running and explicitly mark gazettes as not installed; unreadable installed data still causes a strict failure.

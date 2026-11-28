@@ -324,6 +324,7 @@ export interface BackupManifest {
   siteSourceFileCount?: number;
   /** Format v3: site design package එකේ version ලකුණ */
   sitePackageVersion?: string;
+  uninstalledFeatures?: string[];
   files: Record<string, { sha256: string; size: number }>;
 }
 
@@ -338,6 +339,7 @@ export function buildManifest(input: {
   siteAssetCount?: number;
   siteSourceFileCount?: number;
   sitePackageVersion?: string;
+  uninstalledFeatures?: string[];
   files: Record<string, { sha256: string; size: number }>;
 }): BackupManifest {
   return {
@@ -354,6 +356,7 @@ export function buildManifest(input: {
     siteAssetCount: input.siteAssetCount ?? 0,
     siteSourceFileCount: input.siteSourceFileCount ?? 0,
     sitePackageVersion: input.sitePackageVersion ?? "",
+    uninstalledFeatures: input.uninstalledFeatures ?? [],
     files: input.files,
   };
 }

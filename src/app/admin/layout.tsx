@@ -5,13 +5,17 @@
 //    (මේක නිසා "new row violates row-level security policy" වගේ දෝෂ නැති වේ)
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
+import { Menu, X } from "lucide-react";
 import { AdminSidebar } from "@/components/admin";
 import { AdminChatFab } from "@/components/admin-chat-fab";
 import { authedClient } from "@/lib/supabase/client";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const r = useRouter();
+  const path = usePathname();
+  const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => { setMenuOpen(false); }, [path]);
   const [state, setState] = useState<"checking" | "ok" | "denied">("checking");
 
   useEffect(() => {
@@ -66,8 +70,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }
   return (
     <div className="flex min-h-screen bg-slate-50">
-      <AdminSidebar />
-      <main className="flex-1 min-w-0 px-6 lg:px-9 py-6">{children}</main>
+      {menuOpen && <button aria-label="Close admin navigation" className="fixed inset-0 z-[70] bg-slate-950/50 md:hidden" onClick={() => setMenuOpen(false)} />}
+      <div className={menuOpen ? "fixed inset-y-0 left-0 z-[71] overflow-y-auto md:relative md:inset-auto md:z-auto md:block md:overflow-visible" : "hidden md:block"}>
+        <AdminSidebar />
+        {menuOpen && <button aria-label="Close menu" onClick={() => setMenuOpen(false)} className="fixed left-[180px] top-2 z-[72] rounded-lg bg-slate-800 p-2 text-white md:hidden"><X size={16} /></button>}
+      </div>
+      <main className="flex-1 min-w-0 px-4 sm:px-6 lg:px-9 py-6"><button type="button" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)} className="mb-5 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 md:hidden"><Menu size={17} /> Admin menu</button>{children}</main>
       <AdminChatFab />
     </div>
   );

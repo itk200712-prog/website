@@ -1,4 +1,6 @@
 "use client";
+import { GazetteHomeSection } from "@/components/gazette-home-section";
+import type { Gazette } from "@/lib/gazettes";
 
 // ============================================================================
 //  Home sections — reference site (alpha) එකේ පිළිවෙලට:
@@ -141,12 +143,14 @@ export function HomeSections({
   board,
   settings,
   gallery,
+  gazettes = [],
 }: {
   businesses: BusinessUnit[];
   news: NewsItem[];
   board: BoardMember[];
   settings: SiteSettings;
   gallery: GalleryItem[];
+  gazettes?: Gazette[];
 }) {
   const { lang, t } = useLang();
   const c = HOME_COPY[lang];
@@ -614,6 +618,7 @@ export function HomeSections({
         </div>
       </section>
 
+      <GazetteHomeSection items={gazettes} />
       {/* ================= NEWS ================= */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
         <SectionHead

@@ -115,6 +115,14 @@ export const SCHEMA_BACKUP_TABLES = [
   {
     "name": "notify_emails",
     "pk": "id"
+  },
+  {
+    "name": "gazettes",
+    "pk": "id"
+  },
+  {
+    "name": "gazette_events",
+    "pk": "id"
   }
 ];
 export const SCHEMA_SELF_REFERENCES = [

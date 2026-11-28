@@ -37,6 +37,7 @@ const NAV = [
   { href: "/admin/data", label: "Data & Live Metrics", icon: Database, badge: "", key: "data" },
   { href: "/admin/member-update", label: "Member Update", icon: PencilLine, badge: "", key: "memberupdate" },
   { href: "/admin/board", label: "Board of Directors", icon: UsersRound, badge: "", key: "board" },
+  { href: "/admin/gazettes", label: "Gazettes & Usage", icon: Newspaper, badge: "NEW", key: "gazettes" },
   { href: "/admin/news", label: "News & Notices", icon: Newspaper, badge: "", key: "news" },
   { href: "/admin/gallery", label: "Gallery Moderation", icon: Images, badge: "", key: "gallery" },
   { href: "/admin/messages", label: "Messages & Inquiries", icon: Mail, badge: "", key: "messages" },
@@ -204,7 +205,7 @@ export function AdminTopbar({ title, sub }: { title: string; sub: string }) {
         <h1 className="text-2xl font-extrabold text-slate-900">{title}</h1>
         <p className="text-slate-500 text-[12.5px] mt-0.5">{sub}</p>
       </div>
-      <div className="flex items-center gap-2.5">
+      <div className="flex flex-wrap items-center gap-2.5">
         <a href="/" target="_blank" rel="noreferrer" className="btn btn-outline !py-2 !px-3.5 !text-[12px]">
           <ExternalLink size={14} /> Live Website
         </a>

@@ -1552,3 +1552,109 @@ notify pgrst, 'reload schema';
 -- SMTP credentials, mail-route recipients and all unrelated backup secrets are preserved.
 delete from public.backup_secrets
 where key like 'silentforms%' or key = 'mail_provider';
+
+
+-- GAZETTE LIBRARY MIGRATION START
+-- Gazette library: ONE idempotent update for an existing site. Run as DB owner.
+-- No existing member/voter/news/gallery records are modified.
+begin;
+create or replace function public.can_manage_gazettes()
+returns boolean language sql stable security definer set search_path='' as $permission$
+ select exists(select 1 from public.profiles p where p.id=auth.uid() and p.status='active' and
+ (p.role='superadmin' or (p.role='admin' and (coalesce(btrim(p.sections),'')='' or 'gazettes'=any(string_to_array(replace(p.sections,' ',''),','))))));
+$permission$;
+revoke all on function public.can_manage_gazettes() from public;
+grant execute on function public.can_manage_gazettes() to anon,authenticated,service_role;
+create table if not exists public.gazettes (
+  id uuid primary key default gen_random_uuid(),
+  title text not null check (char_length(title) between 1 and 180),
+  description text not null default '' check (char_length(description) <= 2000),
+  issue_date date not null default current_date,
+  language text not null default 'si' check (language in ('si','ta','en','multi')),
+  storage_path text not null unique,
+  file_url text not null,
+  file_name text not null,
+  file_size bigint not null check (file_size > 0 and file_size <= 26214400),
+  published boolean not null default false,
+  views bigint not null default 0 check (views >= 0),
+  downloads bigint not null default 0 check (downloads >= 0),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create table if not exists public.gazette_events (
+  id text primary key,
+  gazette_id uuid not null references public.gazettes(id) on delete cascade,
+  kind text not null check (kind in ('view','download')),
+  day date not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists gazettes_published_date_idx on public.gazettes(published,issue_date desc,created_at desc);
+create index if not exists gazette_events_day_idx on public.gazette_events(day,gazette_id);
+alter table public.gazettes enable row level security;
+alter table public.gazette_events enable row level security;
+revoke all on public.gazettes, public.gazette_events from anon, authenticated;
+grant select on public.gazettes to anon, authenticated;
+grant select on public.gazette_events to authenticated;
+grant all on public.gazettes, public.gazette_events to service_role;
+drop policy if exists gazettes_read on public.gazettes;
+create policy gazettes_read on public.gazettes for select using (published or public.can_manage_gazettes());
+drop policy if exists gazette_events_admin_read on public.gazette_events;
+create policy gazette_events_admin_read on public.gazette_events for select to authenticated using (public.can_manage_gazettes());
+
+-- Private originals: anonymous users must use the published-only, same-origin PDF route.
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+values ('gazettes','gazettes',false,26214400,array['application/pdf'])
+on conflict (id) do update set public=false,file_size_limit=26214400,allowed_mime_types=array['application/pdf'];
+drop policy if exists gazettes_storage_read on storage.objects;
+create policy gazettes_storage_read on storage.objects for select to authenticated
+using (bucket_id='gazettes' and public.can_manage_gazettes());
+drop policy if exists gazettes_storage_insert on storage.objects;
+create policy gazettes_storage_insert on storage.objects for insert to authenticated
+with check (bucket_id='gazettes' and public.can_manage_gazettes() and name ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}\.pdf$');
+-- Admins may clean up their own failed/unreferenced uploads, not active PDFs.
+drop policy if exists gazettes_storage_orphan_delete on storage.objects;
+create policy gazettes_storage_orphan_delete on storage.objects for delete to authenticated
+using (bucket_id='gazettes' and public.can_manage_gazettes() and owner_id=auth.uid()::text
+ and not exists (select 1 from public.gazettes g where g.storage_path=name));
+
+-- Atomic dedupe per browser session / document / action / UTC day.
+-- Only the trusted server invokes this: no IP, email or raw browser identifier is stored.
+create or replace function public.record_gazette_usage(p_gazette_id uuid,p_kind text,p_visitor_hash text)
+returns boolean language plpgsql security definer set search_path='' as $usage$
+declare d date := (clock_timestamp() at time zone 'UTC')::date; n integer;
+begin
+ if p_kind is null or p_visitor_hash is null or p_kind not in ('view','download') or p_visitor_hash !~ '^[a-f0-9]{64}$' then raise exception 'invalid_usage_event'; end if;
+ if not exists(select 1 from public.gazettes where id=p_gazette_id and published) then return false; end if;
+ insert into public.gazette_events(id,gazette_id,kind,day)
+ values(p_gazette_id::text||':'||p_kind||':'||d::text||':'||p_visitor_hash,p_gazette_id,p_kind,d)
+ on conflict(id) do nothing;
+ get diagnostics n = row_count;
+ if n=1 then
+  update public.gazettes set views=views+case when p_kind='view' then 1 else 0 end,
+    downloads=downloads+case when p_kind='download' then 1 else 0 end where id=p_gazette_id;
+ end if;
+ return n=1;
+end;
+$usage$;
+revoke all on function public.record_gazette_usage(uuid,text,text) from public,anon,authenticated;
+grant execute on function public.record_gazette_usage(uuid,text,text) to service_role;
+
+create or replace function public.gazette_usage_summary()
+returns jsonb language plpgsql stable security definer set search_path='' as $summary$
+begin
+ if not (coalesce(auth.role()='service_role',false) or public.can_manage_gazettes()) then raise exception 'admin_required' using errcode='42501'; end if;
+ return coalesce((select jsonb_agg(t order by t.day) from (
+  select day,count(*) filter(where kind='view') as views,count(*) filter(where kind='download') as downloads
+  from public.gazette_events where day >= ((now() at time zone 'UTC')::date-29)
+  group by day
+ ) t),'[]'::jsonb);
+end;
+$summary$;
+revoke all on function public.gazette_usage_summary() from public,anon;
+grant execute on function public.gazette_usage_summary() to authenticated,service_role;
+insert into public.system_settings(key,value) values ('gazette_schema_version','1')
+on conflict(key) do update set value=excluded.value;
+notify pgrst,'reload schema';
+commit;
+
+-- GAZETTE LIBRARY MIGRATION END

@@ -1,0 +1,121 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { PGlite } from '@electric-sql/pglite';
+import { NextRequest } from 'next/server';
+import { GAZETTE_INSTALL_SQL } from '../src/lib/gazette-sql.generated';
+import { GAZETTE_MAX_BYTES,validGazettePath,validGazetteId,validateGazetteInput,validPdfHeader,filterGazettes,fillGazetteUsage } from '../src/lib/gazettes';
+let passed=0;const pass=(s:string)=>{passed++;console.log('PASS '+s);};
+const id='11111111-1111-4111-8111-111111111111',fileId='22222222-2222-4222-8222-222222222222',adminId='33333333-3333-4333-8333-333333333333',draftId='44444444-4444-4444-8444-444444444444';
+const input={id,title:'මධුරංග — Gazette',description:'Description',issue_date:'2026-10-18',language:'si',storage_path:`${id}/${fileId}.pdf`,file_name:'Gazette.pdf',published:true};
+assert(validGazetteId(id));assert(!validGazetteId('../anything'));assert(validGazettePath(input.storage_path,id));
+for(const path of ['../secret.pdf',`x/${fileId}.pdf`,`${id}/../../a.pdf`,`${id}/${fileId}.html`])assert(!validGazettePath(path,id));
+assert.deepEqual(validateGazetteInput(input),input);
+for(const change of [{title:' '},{title:'X'.repeat(181)},{language:'bad'},{issue_date:'2026-02-30'},{file_name:'x.pdf\r\nHeader:bad'},{published:'true'}])assert.throws(()=>validateGazetteInput({...input,...change}));
+pass('Title, date, language, IDs, private storage path and file-name validation reject traversal/header injection');
+assert(validPdfHeader(new TextEncoder().encode('%PDF-1.7\nPDF')));assert(!validPdfHeader(new TextEncoder().encode('<html>Not PDF</html>')));assert.equal(GAZETTE_MAX_BYTES,26214400);
+pass('PDF magic and 25 MiB limit are explicit (extension/MIME alone is insufficient)');
+const sample:any={...input,views:0,downloads:0};assert.equal(filterGazettes([sample],'මධුරංග','si','2026').length,1);assert.equal(filterGazettes([sample],'','en','').length,0);assert.equal(filterGazettes([sample],'','si','2025').length,0);assert.equal(fillGazetteUsage([],new Date('2026-10-18T12:00:00Z')).length,14);assert.equal(fillGazetteUsage([],new Date('2026-10-18T12:00:00Z'))[13].day,'2026-10-18');
+pass('Sinhala keyword search, language/year filters and zero-filled daily chart use real values');
+const schema=readFileSync('supabase/schema.sql','utf8');assert(schema.includes(GAZETTE_INSTALL_SQL));assert(!GAZETTE_INSTALL_SQL.includes('delete from public.member'));
+const catalog=(await import('../src/lib/backup-catalog.generated')).SCHEMA_BACKUP_TABLES;
+assert(catalog.some(t=>t.name==='gazettes'));assert(catalog.some(t=>t.name==='gazette_events'));
+pass('Single canonical SQL includes gazettes/events in the generated full backup catalog without member/voter deletion');
+const db=new PGlite();
+try{
+ await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;create schema auth;create schema storage;
+ create table public.system_settings(key text primary key,value text);
+ create table public.profiles(id uuid primary key,role text,sections text,status text default 'active');
+ create function auth.uid() returns uuid language sql as $$select (nullif(current_setting('request.jwt.claims',true),'')::jsonb->>'sub')::uuid$$;
+ create function auth.role() returns text language sql as $$select nullif(current_setting('request.jwt.claims',true),'')::jsonb->>'role'$$;
+ create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
+ create table storage.objects(id uuid default gen_random_uuid(),bucket_id text,name text,owner_id text);alter table storage.objects enable row level security;
+ grant usage on schema storage,auth to anon,authenticated,service_role;grant select,insert,update,delete on storage.objects to anon,authenticated;
+ insert into public.profiles(id,role,sections) values('${adminId}','admin','gazettes'),('${fileId}','admin','news'),('${draftId}','superadmin','');`);
+ await db.exec(GAZETTE_INSTALL_SQL);await db.exec(GAZETTE_INSTALL_SQL);
+ pass('Gazette SQL executes twice idempotently in real embedded PostgreSQL with storage/auth fixtures');
+ await db.query(`insert into public.gazettes(id,title,issue_date,storage_path,file_url,file_name,file_size,published) values ($1,'Gazette','2026-10-18',$2,'https://fixture.invalid/pdf','Gazette.pdf',50,true),($3,'Draft','2026-10-18','draft.pdf','https://fixture.invalid/draft','Draft.pdf',50,false)`,[id,input.storage_path,draftId]);
+ await db.exec(`insert into storage.objects(bucket_id,name,owner_id) values('gazettes','${input.storage_path}','${adminId}');set role anon;`);
+ assert.equal((await db.query('select * from public.gazettes')).rows.length,1);assert.equal((await db.query('select * from storage.objects')).rows.length,0);
+ await assert.rejects(db.exec('update public.gazettes set views=9999'),/permission denied/);
+ await assert.rejects(db.exec(`select public.record_gazette_usage('${id}','view','${'a'.repeat(64)}')`),/permission denied/);
+ await assert.rejects(db.exec('select public.gazette_usage_summary()'),/permission denied/);await db.exec('reset role');
+ pass('Anonymous RLS hides drafts/private originals and blocks counter forgery and private analytics');
+ await db.exec(`set role authenticated;select set_config('request.jwt.claims','{"role":"authenticated","sub":"${fileId}"}',false);`);
+ assert.equal((await db.query('select * from public.gazettes')).rows.length,1);assert.equal((await db.query('select * from storage.objects')).rows.length,0);
+ await assert.rejects(db.exec('select public.gazette_usage_summary()'),/admin_required/);await db.exec('reset role');
+ pass('Ordinary admin without the gazettes section cannot inspect drafts, original PDFs or usage');
+ await db.exec(`set role authenticated;select set_config('request.jwt.claims','{"role":"authenticated","sub":"${adminId}"}',false);`);
+ assert.equal((await db.query('select * from public.gazettes')).rows.length,2);assert.equal((await db.query('select * from storage.objects')).rows.length,1);
+ await assert.rejects(db.exec(`insert into storage.objects(bucket_id,name,owner_id) values('gazettes','../bad.pdf','${adminId}')`),/row-level security/);
+ await assert.rejects(db.exec('update public.gazettes set views=9999'),/permission denied/);await db.exec('reset role');
+ pass('Granted admins can preview drafts and upload only UUID PDF paths; direct counter writes stay forbidden');
+ await db.exec(`set role service_role;select set_config('request.jwt.claims','{"role":"service_role"}',false);`);
+ assert.equal((await db.query(`select public.record_gazette_usage('${id}','view','${'a'.repeat(64)}') as counted`)).rows[0].counted,true);
+ assert.equal((await db.query(`select public.record_gazette_usage('${id}','view','${'a'.repeat(64)}') as counted`)).rows[0].counted,false);
+ assert.equal((await db.query(`select public.record_gazette_usage('${id}','download','${'a'.repeat(64)}') as counted`)).rows[0].counted,true);
+ assert.equal((await db.query(`select public.record_gazette_usage('${draftId}','view','${'a'.repeat(64)}') as counted`)).rows[0].counted,false);
+ await assert.rejects(db.exec(`select public.record_gazette_usage('${id}','forged','bad')`),/invalid_usage_event/);
+ const counts:any=(await db.query(`select views,downloads from public.gazettes where id='${id}'`)).rows[0];assert.equal(Number(counts.views),1);assert.equal(Number(counts.downloads),1);
+ const daily:any=(await db.query('select public.gazette_usage_summary() as value')).rows[0].value;assert.equal(daily[0].views,1);assert.equal(daily[0].downloads,1);await db.exec('reset role');
+ pass('Atomic session/document/action/UTC-day dedupe counts refreshes once, separates downloads, and never counts drafts');
+ await db.exec(`delete from public.gazettes where id='${id}'`);assert.equal((await db.query('select * from public.gazette_events')).rows.length,0);
+ pass('Superadmin record removal cascades only its gazette usage; no dangling analytics or other-site deletes');
+}finally{await db.close();}
+process.env.NEXT_PUBLIC_SUPABASE_URL='https://gazette-fixture.invalid';process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY='fixture-anon';process.env.SUPABASE_SERVICE_ROLE_KEY='fixture-service-not-a-real-secret';
+const api=await import('../src/app/api/admin/gazettes/route');const manage=await import('../src/app/api/admin/gazettes/[id]/route');const preview=await import('../src/app/api/admin/gazettes/[id]/preview/route');const files=await import('../src/app/api/gazettes/[id]/file/route');
+const {getPublishedGazettes,gazetteVisitor}=await import('../src/lib/gazettes-server');
+const originalFetch=globalThis.fetch;let role='member',sections='',accountStatus='active',pdfStatus=200,validPdf=true,failUsage=false;let stored:any={...input,file_url:'',file_size:50,views:0,downloads:0};let mutations=0,usageCalls=0;const uses=new Set<string>();const bytes=new TextEncoder().encode('%PDF-1.7\nfixture only\n%%EOF');
+const req=(path:string,method='GET',body?:unknown,auth=true,cookie?:string)=>new NextRequest('https://app.invalid'+path,{method,headers:{...(auth?{Authorization:'Bearer fixture-session'}:{}),...(cookie?{Cookie:cookie}:{}),'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)})});const ctx={params:Promise.resolve({id})};
+try{
+ globalThis.fetch=(async(url:any,init?:RequestInit)=>{
+  const u=new URL(String(url));assert.equal(u.hostname,'gazette-fixture.invalid');const method=init?.method??'GET';
+  if(u.pathname==='/auth/v1/user')return Response.json({id:adminId});
+  if(u.pathname==='/rest/v1/profiles')return Response.json([{role,sections,status:accountStatus}]);
+  if(u.pathname==='/rest/v1/gazettes'){
+   if(method==='GET'){const shown=stored&&(!u.searchParams.has('published')||stored.published)?[stored]:[];return Response.json(shown);}
+   mutations++;if(method==='DELETE'){stored=null;return Response.json([{id}]);}stored={...stored,...JSON.parse(String(init?.body))};return Response.json([stored],{status:method==='POST'?201:200});
+  }
+  if(u.pathname==='/rest/v1/rpc/gazette_usage_summary')return Response.json([]);
+  if(u.pathname==='/rest/v1/rpc/record_gazette_usage'){usageCalls++;if(failUsage)return new Response('failed',{status:503});const v=JSON.parse(String(init?.body));const key=v.p_gazette_id+v.p_kind+v.p_visitor_hash;const counted=!uses.has(key);uses.add(key);return Response.json(counted);}
+  if(u.pathname.startsWith('/storage/v1/object/sign/'))return Response.json({signedURL:'/object/sign/gazettes/'+input.storage_path+'?token=fixture-only'});
+  if(u.pathname.startsWith('/storage/v1/object/authenticated/gazettes/')){
+   assert.equal((init?.headers as any).Authorization,'Bearer fixture-service-not-a-real-secret');
+   if(method==='HEAD')return new Response(null,{headers:{'Content-Length':String(bytes.length)}});
+   if(pdfStatus!==200)return new Response('unavailable',{status:pdfStatus});
+   const range=(init?.headers as any).Range;
+   return new Response(validPdf?bytes:new TextEncoder().encode('<html>fake</html>'),{status:range?206:200,headers:{'Content-Type':'application/pdf','Content-Length':String(bytes.length),...(range?{'Content-Range':`bytes 0-${bytes.length-1}/${bytes.length}`}:{})}});
+  }
+  throw new Error('Unexpected request '+u.pathname);
+ }) as typeof fetch;
+ assert.equal((await api.GET(req('/api/admin/gazettes','GET',undefined,false))).status,401);assert.equal((await api.GET(req('/api/admin/gazettes'))).status,403);
+ role='admin';sections='news';assert.equal((await api.GET(req('/api/admin/gazettes'))).status,403);sections='gazettes';assert.equal((await api.GET(req('/api/admin/gazettes'))).status,200);
+ accountStatus='blocked';assert.equal((await api.GET(req('/api/admin/gazettes'))).status,403);accountStatus='active';
+ pass('Admin endpoints verify real session, active status AND section permission; anonymous/member/ungranted/blocked access fails');
+ const bad=await api.POST(req('/api/admin/gazettes','POST',{...input,title:''}));assert.equal(bad.status,400);assert.equal(mutations,0);
+ validPdf=false;assert.equal((await api.POST(req('/api/admin/gazettes','POST',input))).status,400);assert.equal(mutations,0);validPdf=true;
+ const saved=await api.POST(req('/api/admin/gazettes','POST',{...input,views:999999}));assert.equal(saved.status,201);assert.equal(stored.views,0);assert.equal(stored.file_size,bytes.length);assert(stored.file_url.includes('/authenticated/gazettes/'));
+ pass('Save verifies original PDF header/actual storage size, ignores forged counts, and saves a private URL for full-backup capture');
+ assert.equal((await manage.PATCH(req('/api/admin/gazettes/'+id,'PATCH',{...input,id:draftId}),ctx)).status,400);
+ assert.equal((await manage.DELETE(req('/api/admin/gazettes/'+id,'DELETE'),ctx)).status,403);
+ const previewResult=await preview.POST(req('/api/admin/gazettes/'+id+'/preview','POST',{}),ctx);assert.equal(previewResult.status,200);assert((await previewResult.json()).url.includes('object/sign/gazettes/'));assert.equal(usageCalls,0);
+ pass('Only superadmins delete; draft previews require admin authorization and never add public usage');
+ const opened=await files.GET(req('/api/gazettes/'+id+'/file','GET',undefined,false),ctx);assert.equal(opened.status,200);assert.equal(opened.headers.get('content-type'),'application/pdf');assert(!JSON.stringify([...opened.headers]).includes('fixture-service'));
+ assert.deepEqual(new Uint8Array(await opened.arrayBuffer()),bytes);const cookie=opened.cookies.get('mpcs_gazette_session')!.value;assert(cookie.includes('.'));assert(opened.headers.get('set-cookie')!.includes('HttpOnly'));const cookieHeader='mpcs_gazette_session='+cookie;
+ const ranged=new NextRequest('https://app.invalid/api/gazettes/'+id+'/file',{headers:{Cookie:cookieHeader,Range:'bytes=0-100'}});const part=await files.GET(ranged,ctx);assert.equal(part.status,206);assert(part.headers.has('content-range'));await part.arrayBuffer();assert.equal(uses.size,1);
+ pass('Public PDF is same-origin/private-storage streamed with byte-range support and a signed HttpOnly analytics cookie; repeat ranges dedupe');
+ const download=await files.GET(req('/api/gazettes/'+id+'/file?download=1','GET',undefined,false,cookieHeader),ctx);assert(download.headers.get('content-disposition')!.startsWith('attachment;'));assert(download.headers.get('content-disposition')!.includes('filename*=UTF-8'));await download.arrayBuffer();assert.equal(uses.size,2);
+ const before=usageCalls;const head=await files.HEAD(req('/api/gazettes/'+id+'/file','HEAD',undefined,false,cookieHeader),ctx);assert.equal(head.status,200);assert.equal(usageCalls,before);
+ pass('Download attachment has a safe Unicode filename and separate deduped counter; HEAD requests never count');
+ const invalid=new NextRequest('https://app.invalid/api/gazettes/'+id+'/file',{headers:{Range:'bytes=1-2,4-5'}});assert.equal((await files.GET(invalid,ctx)).status,416);
+ stored.published=false;assert.equal((await files.GET(req('/api/gazettes/'+id+'/file','GET',undefined,false),ctx)).status,404);stored.published=true;
+ pdfStatus=404;assert.equal((await files.GET(req('/api/gazettes/'+id+'/file','GET',undefined,false),ctx)).status,503);pdfStatus=200;
+ pass('Draft, malformed/multi-range and missing-original requests cannot pretend a successful PDF delivery');
+ failUsage=true;const still=await files.GET(req('/api/gazettes/'+id+'/file','GET',undefined,false,cookieHeader),ctx);assert.equal(still.status,200);assert.equal(still.headers.get('x-gazette-analytics'),'temporarily-unavailable');await still.arrayBuffer();failUsage=false;
+ pass('Temporary analytics failure does not block document access and is not mislabeled as counted');
+ const a=gazetteVisitor(req('/api/gazettes/x','GET',undefined,false,cookieHeader));const b=gazetteVisitor(req('/api/gazettes/x','GET',undefined,false,cookieHeader+'.tamper'));assert.equal(a.cookie,null);assert.notEqual(a.hash,b.hash);assert(b.cookie);
+ pass('Valid cookie is stable and tampered cookies are replaced, not trusted as arbitrary visitor IDs');
+ const library=await getPublishedGazettes();assert(library.available&&library.items.length===1);
+ role='superadmin';assert.equal((await manage.DELETE(req('/api/admin/gazettes/'+id,'DELETE'),ctx)).status,200);
+ pass('Published library reads and authorized superadmin deletion complete end-to-end with isolated mocks');
+}finally{globalThis.fetch=originalFetch;}
+console.log(`\n${passed} gazette tests passed (real embedded SQL + mocked API/storage; no production writes).`);

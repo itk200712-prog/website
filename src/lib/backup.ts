@@ -410,6 +410,7 @@ export async function generateBackupSql(
   imageCount: number;
   mediaRows: { path: string; b64: string; type: string }[];
   mediaAudit: MediaAudit;
+  uninstalledFeatures: string[];
   /** Format v3: ZIP එකේ site-assets/ files විදිහටත් දාන්න public assets ටික */
   siteAssets: SiteAssetFile[];
   /** ZIP registers වලට ආයෙත් fetch නොකර පාවිච්චි කරන්න (දෙපාරක් ගන්න එක නවත්වයි) */
@@ -439,6 +440,7 @@ export async function generateBackupSql(
   // ⚠ Supabase PostgREST max-rows = 1000 — ඒ නිසා table එකක් ඇතුළේ පිටු 4 බැගින් කියවයි (52k+ rows සම්පූර්ණ වේ).
   const gathered: { name: string; rows: Record<string, unknown>[] }[] = new Array(BACKUP_TABLES.length);
   const gatherWarnings: (string | undefined)[] = new Array(BACKUP_TABLES.length);
+  const missingTableCodes = new Map<string,string>();
   let nextTableIdx = 0;
   let tablesDone = 0;
 
@@ -452,7 +454,10 @@ export async function generateBackupSql(
       if (from === 0) expected = pages[0].count;
       let shortPage = false;
       for (const pg of pages) {
-        if (pg.error) return { rows, warning: `-- ⚠ ${t.name}: ${pg.error.message}` };
+        if (pg.error) {
+          if (pg.error.code === "PGRST205" || pg.error.code === "42P01") missingTableCodes.set(t.name, pg.error.code);
+          return { rows, warning: `-- ⚠ ${t.name}: ${pg.error.message}` };
+        }
         const got = (pg.data as Record<string, unknown>[]) ?? [];
         rows.push(...got);
         if (got.length < 1000) {
@@ -484,7 +489,17 @@ export async function generateBackupSql(
     }
   }
   await Promise.all(Array.from({ length: Math.min(3, BACKUP_TABLES.length) }, () => gatherWorker()));
-  const tableFailures = gatherWarnings.filter(Boolean);
+  // A brand-new optional feature must not stop existing scheduled backups BEFORE its SQL is installed.
+  // Both tables must be explicitly absent AND the migration marker must be absent.
+  // A permission failure, partial migration or any failure AFTER installation still aborts strictly.
+  const gazetteInstalled = gathered.find(t => t.name === "system_settings")?.rows.some(r => r.key === "gazette_schema_version");
+  const uninstalledFeatures = !gazetteInstalled && ["gazettes","gazette_events"].every(name => missingTableCodes.has(name)) ? ["gazettes"] : [];
+  const uninstalledTables = new Set(uninstalledFeatures.length ? ["gazettes","gazette_events"] : []);
+  const tableFailures = gatherWarnings.filter((warning,i) => warning && !uninstalledTables.has(BACKUP_TABLES[i].name));
+  if (uninstalledFeatures.length) {
+    for (let i=gathered.length-1;i>=0;i--) if(uninstalledTables.has(gathered[i].name)) gathered.splice(i,1);
+    lines.push("-- Feature gazettes: NOT INSTALLED (both tables absent; no migration marker). No gazette records are claimed in this snapshot.");
+  }
   if (tableFailures.length) throw new Error(`Full backup stopped — unreadable/incomplete tables: ${tableFailures.join("; ")}`);
 
   // 🔁 EXPORT dedupe — board_members / gallery_items වල duplicate rows ZIP එකට යන්නේ නෑ
@@ -501,7 +516,7 @@ export async function generateBackupSql(
   // DDL
   onProgress("Writing table DDL…", 50);
   lines.push(`-- ------------------------------- TABLES -------------------------------`);
-  for (const t of BACKUP_TABLES) {
+  for (const t of BACKUP_TABLES.filter(t => !uninstalledTables.has(t.name))) {
     lines.push(DDL_OVERRIDE[t.name] ?? ddlFor(t, schemaCols[t.name] ?? []));
     lines.push(``);
   }
@@ -626,6 +641,7 @@ export async function generateBackupSql(
     imageCount: mediaRows.length,
     mediaRows,
     mediaAudit,
+    uninstalledFeatures,
     siteAssets,
     registerRows: {
       members: gathered.find((g) => g.name === "member_rows")?.rows ?? [],
@@ -1129,7 +1145,7 @@ export async function generateBackupZip(
   }
 
   // 1) database.sql (images base64 + login accounts සමඟ)
-  const { sql, tableCounts, imageCount, registerRows, siteAssets, mediaRows, mediaAudit } = await generateBackupSql(
+  const { sql, tableCounts, imageCount, registerRows, siteAssets, mediaRows, mediaAudit, uninstalledFeatures } = await generateBackupSql(
     (msg, pct) => onProgress(msg, Math.round(pct * 0.72)),
     opts?.client,
     opts?.assetBaseUrl,
@@ -1235,10 +1251,11 @@ export async function generateBackupZip(
     [
       "Panduwasnuwara New MPCS — FULL SITE BACKUP (Format v" + BACKUP_FORMAT_VERSION + ")",
       "Generated: " + generatedAt,
+      "Features not installed at snapshot time: " + (uninstalledFeatures.join(", ") || "none"),
       "",
       "මේ ZIP එකේ app backup inventory:",
       "  • schema.sql            — database ව්‍යුහය: tables + RLS + functions (live chat logic ඇතුළුව)",
-      "  • database.sql          — සියලු app data: tables " + BACKUP_TABLES.length + "ම (members, voters, settings, emails,",
+      "  • database.sql          — සියලු installed app data: tables " + Object.keys(tableCounts).length + "ම (members, voters, settings, emails,",
       "                          board, business, news, gallery, messages, live chat, applications,",
       "                          fuel, f28, activity logs) + සියලු images/photos (base64)",
       "                          + profiles වල තිබෙන credentials මත login recovery SQL",
@@ -1307,6 +1324,7 @@ export async function generateBackupZip(
         siteAssetCount: siteAssets.length,
         siteSourceFileCount: siteSourceFiles.length,
         sitePackageVersion,
+        uninstalledFeatures,
         files,
       }),
       null,

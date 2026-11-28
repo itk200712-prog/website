@@ -92,6 +92,9 @@ export default function AdminSettingsPage() {
   return (
     <div>
       <AdminTopbar title="System Settings" sub="Review and manage member records, moderate gallery discussions, and configure communication preferences." />
+      <a href="/admin/gazettes" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-4">
+        <div><div className="text-sm font-extrabold text-emerald-950">ගැසට් පත්‍ර · Gazette Library</div><p className="mt-1 text-xs text-emerald-800/70">Title සමඟ PDF upload කරන්න. Published / draft settings සහ views / downloads usage බලන්න.</p></div><span className="text-xs font-bold text-emerald-900">Manage Gazettes →</span>
+      </a>
       {node}
 
       <div className="card p-7 max-w-4xl space-y-8">

@@ -47,6 +47,7 @@ class FakeDB {
   downloads: string[] = [];
   uploads: string[] = [];
   deletes: string[] = [];
+  missingTables = new Set<string>();
   failTable = ''; failList = false; failDownload = ''; failUpload = ''; failWrite = ''; truncateTable = '';
   auth = { getUser: async () => ({ data: { user: null } }), getSession: async () => ({ data: { session: null } }) };
   constructor(readonly origin: string) {}
@@ -66,6 +67,7 @@ class FakeDB {
       delete: () => { mode = 'delete'; return query; },
       upsert: (rows: Row[] | Row, options: any = {}) => { mode = 'upsert'; payload = Array.isArray(rows) ? rows : [rows]; pk = options.onConflict ?? 'id'; return query; },
       then: (resolve: any, reject: any) => Promise.resolve().then(() => {
+        if (db.missingTables.has(table)) return { data: null, count: null, error: { code: 'PGRST205', message: 'fixture table missing' } };
         if (table === db.failTable || (mode === 'upsert' && table === db.failWrite)) return { data: null, count: null, error: { message: 'fixture permission denied' } };
         let rows = db.tables.get(table) ?? [];
         if (mode === 'delete') { db.deletes.push(table); db.tables.set(table, []); return { error: null, data: [] }; }
@@ -131,6 +133,12 @@ for (let i = 0; i < 14; i++) {
   templateSettings[`unit-${i}`] = { bgImage: `https://backup-source.invalid/storage/v1/object/public/site-images/${bg}`, products };
 }
 source.tables.get('system_settings')!.push({ key: 'chat_bot_avatar', value: 'https://backup-source.invalid/storage/v1/object/public/site-images/chat/avatar.webp' }, { key: 'business_animation_settings', value: JSON.stringify(templateSettings) });
+const gazetteId='11111111-1111-4111-8111-111111111111';
+const gazettePath=`${gazetteId}/22222222-2222-4222-8222-222222222222.pdf`;
+const gazetteBytes=new TextEncoder().encode('%PDF-1.7\nbackup fixture\n%%EOF');
+source.files.set(`gazettes/${gazettePath}`, { bytes: gazetteBytes, type:'application/pdf' });
+source.tables.set('gazettes',[{id:gazetteId,title:'ගැසට් පත්‍රය',storage_path:gazettePath,file_url:`https://backup-source.invalid/storage/v1/object/authenticated/gazettes/${gazettePath}`,file_name:'Gazette.pdf',file_size:gazetteBytes.length,published:true,views:7,downloads:2}]);
+source.tables.set('gazette_events',[{id:'usage-fixture',gazette_id:gazetteId,kind:'view',day:'2026-10-18'}]);
 source.tables.set('site_images_backup', [{ path: encodedKey, data_base64: btoa('STALE-CACHE-IMAGE'), content_type: 'image/png' }]);
 source.tables.set('member_rows', Array.from({ length: 52_013 }, (_, i) => ({ id: i + 1, member_no: String(i + 1), full_name: 'Maduranga', nic: '123456789V', address: 'Negombo', postal_address: 'Negombo', gender: 'M', file_name: 'Register.xlsx' })));
 const remoteReads: string[] = [];
@@ -202,6 +210,12 @@ try {
   assert.equal(target.tables.get('gallery_items')!.length, 0); assert.equal(target.tables.get('news')!.length, 0); pass('Empty tables wipe stale gallery/news rows: deleted content stays deleted');
   assert(!target.uploads.some((p) => p.endsWith(MEDIA_INDEX_PATH))); pass('Media metadata containing old signed tokens is never published to public storage');
   assert(target.files.has('private-docs/private.pdf')); assert(!target.files.has('site-images/site-buckets/private-docs/private.pdf'));
+  assert.deepEqual(target.files.get(`gazettes/${gazettePath}`)?.bytes,gazetteBytes);
+  assert.equal(target.tables.get('gazettes')![0].title,'ගැසට් පත්‍රය');
+  assert.equal(target.tables.get('gazettes')![0].views,7);
+  assert.equal(target.tables.get('gazette_events')!.length,1);
+  assert(target.tables.get('gazettes')![0].file_url.includes('/object/sign/gazettes/'));
+  pass('Gazette title, private PDF bytes, counters and usage history survive full export/import without publishing private originals');
   assert(target.tables.get('membership_applications')![0].document.includes('/object/sign/private-docs/')); pass('Referenced private documents stay in their original bucket; restore does not make them public');
   const verified = await verifyRestore({ member_rows: 52_013, gallery_items: 0 }, target as any);
   assert(verified.every((r: any) => r.ok));
@@ -236,6 +250,17 @@ try {
   await assert.rejects(restoreBackup([{ table: 'site_images_backup', cols: ['path', 'data_base64'], values: ['../bad.png', 'abcd'] }], progress, { client: invalid as any }), /Invalid/);
   assert.equal(invalid.uploads.length, 0); pass('Unsafe backup file paths fail before storage writes');
 
+  const legacy = new FakeDB('https://backup-source.invalid');
+  legacy.missingTables = new Set(['gazettes','gazette_events']);
+  const legacySnapshot = await generateBackupSql(progress, legacy as any, 'https://fixture-site.invalid');
+  assert.deepEqual(legacySnapshot.uninstalledFeatures,['gazettes']);
+  assert(!Object.hasOwn(legacySnapshot.tableCounts,'gazettes'));assert(legacySnapshot.sql.includes('NOT INSTALLED'));
+  pass('Before Gazette SQL installation, existing backups continue and explicitly mark the absent optional feature instead of claiming its data');
+  legacy.tables.set('system_settings',[{key:'gazette_schema_version',value:'1'}]);
+  await assert.rejects(generateBackupSql(progress,legacy as any,'https://fixture-site.invalid'),/incomplete tables/);
+  legacy.tables.set('system_settings',[]);legacy.missingTables = new Set(['gazette_events']);
+  await assert.rejects(generateBackupSql(progress,legacy as any,'https://fixture-site.invalid'),/incomplete tables/);
+  pass('An installed-but-unreadable Gazette feature or partial migration still aborts full backup; no silent data loss');
   source.failTable = 'board_members'; await assert.rejects(generateBackupSql(progress, source as any, 'https://fixture-site.invalid'), /incomplete tables/); source.failTable = ''; pass('Unreadable DB tables abort full export instead of silently generating partial SQL');
   source.failList = true; await assert.rejects(generateBackupSql(progress, source as any, 'https://fixture-site.invalid'), /listing failed/); source.failList = false; pass('Storage permissions/listing failure aborts full export');
   source.failDownload = encodedKey; await assert.rejects(generateBackupSql(progress, source as any, 'https://fixture-site.invalid', { readMedia: reader }), /media .*download denied/); source.failDownload = ''; pass('Photo download failure aborts export; never silently skips or substitutes stale cached photos');

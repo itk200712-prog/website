@@ -63,6 +63,7 @@ export function SiteFooter() {
     ["/membership/apply", "Apply for Membership", "සාමාජිකත්වය අයදුම්"],
     ["/board", "Board of Directors", "අධ්‍යක්ෂ මණ්ඩලය"],
     ["/gallery", "Photo Gallery", "ඡායාරූප"],
+    ["/gazettes", "Gazette Library", "ගැසට් පුස්තකාලය"],
     ["/news", "News & Notices", "පුවත් හා නිවේදන"],
     ["/contact", "Contact Us", "සම්බන්ධ වන්න"],
     ["/admin", "Admin Portal", "පරිපාලක ද්වාරය"],

@@ -574,6 +574,7 @@ export default function AdminBackupPage() {
         manifestMsg = "ℹ️ manifest.json නෑ — පරණ (format v1) backup එකක් විය හැක. Import කළ හැක, නමුත් hash verify කරන්න බෑ.";
       }
 
+      if (manifest?.uninstalledFeatures?.length) manifestMsg += ` · Not installed at backup time: ${manifest.uninstalledFeatures.join(", ")} (no feature data claimed)`;
       // encrypted නම් decrypt
       const encrypted = isEncryptedBackupText(rawSql);
       let sql = rawSql;

@@ -265,3 +265,6 @@ console.log(`backup catalog: ${catalog.length} schema tables`);
 
 // Single source of truth for the copyable, secret-free timer installer.
 writeFileSync(join(root, "src/lib/backup-timer-sql.generated.ts"), `// Generated from supabase/scheduled-backup.sql. No credentials.\nexport const BACKUP_TIMER_SQL = ${JSON.stringify(readFileSync(join(root,"supabase/scheduled-backup.sql"),"utf8"))};\n`);
+
+const gazetteSql = schemaText.split("-- GAZETTE LIBRARY MIGRATION START\n")[1]?.split("-- GAZETTE LIBRARY MIGRATION END")[0]?.trim() ?? "";
+writeFileSync(join(root, "src/lib/gazette-sql.generated.ts"), `// Generated from the gazette section of canonical schema.sql. No secrets.\nexport const GAZETTE_INSTALL_SQL = ${JSON.stringify(gazetteSql)};\n`);

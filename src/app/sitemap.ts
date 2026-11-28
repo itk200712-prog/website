@@ -11,6 +11,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/businesses",
     "/gallery",
     "/news",
+    "/gazettes",
     "/contact",
     "/membership/apply",
     "/membership/members",

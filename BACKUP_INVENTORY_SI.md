@@ -130,3 +130,11 @@ A separate **PUBLIC MEDIA ONLY** recovery ZIP was created and read back to verif
 - `schema.sql` exported by the authenticated backup endpoint now combines canonical schema plus the timer installer for recovery; importing browser data alone does not apply functions/extensions/jobs.
 - A real public-image encryption round trip matched Board 5/5, bot 1/1 and templates 70/70 (76 files, 3,802,869 original bytes). This was a read-only media-helper test with a temporary in-memory password, not a full DB export, deployed scheduled execution, production restore or inbox confirmation.
 - Latest suites: 409 regression; 56 media; 17 diagnostics; 33 SMTP; 9 timer SQL tests. SQL tests use real embedded PostgreSQL with mocked cron/HTTP extension interfaces and check idempotency, secret rotation and caller privileges. Production timer installation/run and mail inbox receipt remain unverified without private production access/evidence.
+
+
+## Gazette library addition
+
+- Canonical catalog now includes **31 tables**: new `gazettes` metadata/counters and `gazette_events` deduplicated usage history are included.
+- Referenced PDFs in the private `gazettes` bucket are captured/restored by the same authenticated media pipeline, including encrypted full backups. A private-PDF byte-for-byte round-trip fixture verifies metadata, counts and usage records too. Images-only thumbnails do not list PDF documents.
+- Migration compatibility is explicit: before Gazette SQL is installed, only when BOTH new tables return a known missing-table error AND the `gazette_schema_version` marker is absent may the core snapshot continue without those tables. `uninstalledFeatures` and README identify the absent feature. Partial migration, permission errors, or unreadable tables after installation still abort the backup.
+- Existing core tables, full backups and SMTP behavior remain covered by regression tests. The one-file Gazette migration and setup instructions are in GAZETTE_SETUP_SI.md / the admin setup download.
