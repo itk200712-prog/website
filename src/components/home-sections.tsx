@@ -768,7 +768,7 @@ export function HomeSections({
                 {lang === "si" ? SITE.address_si : SITE.address_en}
               </div>
               <a
-                href="https://maps.app.goo.gl/JFbV9o8sknmp1jDy7"
+                href={SITE.map_url}
                 target="_blank"
                 rel="noreferrer"
                 className="mt-3 inline-flex items-center gap-1.5 text-[11.5px] font-bold text-rose-600 hover:underline"

@@ -85,7 +85,7 @@ export async function flushBackupReportQueue(options: { key?: string; limit?: nu
       if (!entry.recipients.length) throw new Error("Admin → Emails → Auto Backup Reports එකේ ලිපිනයක් දාලා Save කරන්න");
       if (remaining.length) {
         const { subject, body } = buildBackupReportEmail({ ...entry.report, at: new Date(entry.report.at) });
-        const mail = await sendMail({ to: remaining, subject, text: body, messageIdSeed: `backup:${entry.report.fileName}` });
+        const mail = await sendMail({ to: remaining, subject, text: body, appearance: "backup", messageIdSeed: `backup:${entry.report.fileName}` });
         entry.attempts++;
         entry.accepted = addressList([...entry.accepted, ...mail.results.filter(r => r.ok).map(r => r.to)]);
         entry.lastError = mail.failed.map(r => `${r.to}: ${r.error}`).join("; ").slice(0, 1200);

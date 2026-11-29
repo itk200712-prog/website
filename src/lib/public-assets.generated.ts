@@ -25,6 +25,8 @@ export const PUBLIC_ASSET_FILES: string[] = [
   "images/hero/hero-3.jpg",
   "images/hero/hero-4.jpg",
   "images/hero/hero-5.jpg",
+  "images/mail-approved.png",
+  "images/mail-notification.png",
   "images/news/notice.jpg",
   "images/sections/consumer.png",
   "images/sections/coop-city.png",

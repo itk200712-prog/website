@@ -2,6 +2,7 @@
 import { gazetteRest } from '@/lib/gazettes-server';
 import { routeEmailsServer } from '@/lib/mail-routes-server';
 import { sendMail } from '@/lib/mail-server';
+import { gazetteMailContent } from '@/lib/mail-template';
 type Job={id:string;user_id:string;email:string;event:'requested'|'approved';audience:'user'|'admin';lease_id:string;recipients:string[];accepted:string[]};
 export async function flushGazetteAccessMail(userId?:string,limit=4){
  const claim=await gazetteRest('rpc/claim_gazette_access_mail',{method:'POST',body:JSON.stringify({p_limit:limit,p_user:userId??null})});
@@ -15,7 +16,7 @@ export async function flushGazetteAccessMail(userId?:string,limit=4){
     const saved=await gazetteRest(`gazette_access_mail?id=eq.${encodeURIComponent(job.id)}&lease_id=eq.${job.lease_id}&cancelled_at=is.null`,{method:'PATCH',body:JSON.stringify({recipients})});if(!saved.ok)throw new Error('Recipient snapshot save failed');
    }
    const remaining=recipients.filter(v=>!accepted.includes(v));
-   if(remaining.length){const approved=job.event==='approved';const mail=await sendMail({to:remaining,subject:approved?'Gazette access approved / ගැසට් ප්‍රවේශය අනුමතයි':'Gazette access requested / ගැසට් ප්‍රවේශ ඉල්ලීම',text:[approved?'ඔබගේ ගැසට් ප්‍රවේශය අනුමත කර ඇත. / Gazette access has been approved.':'ගැසට් ප්‍රවේශ ඉල්ලීම ලැබුණි. අවම තත්පර 60කට පසු ස්වයංක්‍රීයව අනුමත වේ. / Request received. Access becomes available after at least 60 seconds.',job.audience==='admin'?`Requester notification email: ${job.email}`:'',`Reference: ${job.id.split(':')[0]}`,'https://website-blond-eta-94.vercel.app/gazettes',approved?'ප්‍රවේශය admin විසින් අවලංගු කළ හැක. / Access remains subject to administrator revocation.':'මෙම email එක ප්‍රවේශ අවසරයක් නොවේ. / This email is not an access credential.'].filter(Boolean).join('\n\n'),messageIdSeed:'gazette:'+job.id});
+   if(remaining.length){const mail=await sendMail({to:remaining,...gazetteMailContent(job),messageIdSeed:'gazette:'+job.id});
     accepted=[...new Set([...accepted,...mail.results.filter(r=>r.ok).map(r=>r.to)])];
     const saved=await gazetteRest(`gazette_access_mail?id=eq.${encodeURIComponent(job.id)}&lease_id=eq.${job.lease_id}&cancelled_at=is.null`,{method:'PATCH',body:JSON.stringify({accepted})});if(!saved.ok)throw new Error('SMTP acknowledgement save failed');
     // Do not store raw SMTP responses or credentials in the database/client UI.

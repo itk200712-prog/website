@@ -1,5 +1,8 @@
 // Server-side SMTP-only mail. Credentials are stored in backup_secrets, never in the browser.
 import nodemailer from "nodemailer";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import { buildProfessionalMail, MAIL_ART_CID, type MailAppearance } from "@/lib/mail-template";
 import { createHash } from "node:crypto";
 import { smtpConfigurationIssue } from "@/lib/mail-config";
 export { SMTP_PRESETS } from "@/lib/mail-config";
@@ -130,8 +133,19 @@ export async function cleanupRetiredMailSettings(): Promise<boolean> {
   } catch { return false; }
 }
 
+const artworkCache = new Map<string, Buffer>();
+async function mailArtwork(name: 'mail-approved.png' | 'mail-notification.png'): Promise<Buffer> {
+  const cached = artworkCache.get(name);
+  if (cached) return cached;
+  try {
+    const bytes = await readFile(join(process.cwd(), 'public', 'images', name));
+    artworkCache.set(name, bytes);
+    return bytes;
+  } catch { throw new Error('Email artwork unavailable; redeploy with bundled mail images'); }
+}
+
 /** SMTP එකකින් යවයි */
-export async function sendViaSmtp(cfg: SmtpConfig, to: string, subject: string, text: string, messageIdSeed?: string): Promise<MailResult> {
+export async function sendViaSmtp(cfg: SmtpConfig, to: string, subject: string, text: string, messageIdSeed?: string, appearance?: MailAppearance): Promise<MailResult> {
   const configurationIssue = smtpConfigurationIssue(cfg);
   if (configurationIssue) return { ok: false, method: "smtp", to, error: configurationIssue };
   let transporter: ReturnType<typeof nodemailer.createTransport> | undefined;
@@ -146,11 +160,17 @@ export async function sendViaSmtp(cfg: SmtpConfig, to: string, subject: string, 
       greetingTimeout: 10_000,
       socketTimeout: 20_000,
     });
+    const presentation = buildProfessionalMail(subject, text, appearance);
+    const artwork = await mailArtwork(presentation.artwork);
     const info = await transporter.sendMail({
       from: `"${cfg.fromName}" <${cfg.fromEmail}>`,
       to,
       subject,
       text,
+      html: presentation.html,
+      attachments: [{filename: presentation.artwork, content: artwork, contentType: 'image/png', cid: MAIL_ART_CID, contentDisposition: 'inline'}],
+      disableFileAccess: true,
+      disableUrlAccess: true,
       ...(messageIdSeed ? { messageId: `<mpcs-${createHash("sha256").update(messageIdSeed + ":" + to).digest("hex")}@${cfg.fromEmail.split("@")[1] || "mpcs.invalid"}>` } : {}),
     });
     if (!Array.isArray(info.accepted) || info.accepted.length === 0) {
@@ -173,7 +193,7 @@ export async function sendViaSmtp(cfg: SmtpConfig, to: string, subject: string, 
 
 /** One SMTP sender, many recipients; no secondary provider or silent fallback. */
 export async function sendMail(input: {
-  to: string | string[]; subject: string; text: string; messageIdSeed?: string;
+  to: string | string[]; subject: string; text: string; messageIdSeed?: string; appearance?: MailAppearance;
 }): Promise<{ ok: number; failed: MailResult[]; results: MailResult[]; method: "smtp" | "none" }> {
   const list = Array.from(new Set((Array.isArray(input.to) ? input.to : [input.to])
     .map(e => normalizeMailAddress(String(e ?? ""))).filter(validMailAddress)));
@@ -187,7 +207,7 @@ export async function sendMail(input: {
   // Bound parallel connections while continuing after individual recipient failures.
   const results: MailResult[] = [];
   for (let i = 0; i < list.length; i += 3) {
-    results.push(...await Promise.all(list.slice(i, i + 3).map(to => sendViaSmtp(smtp, to, input.subject, input.text, input.messageIdSeed))));
+    results.push(...await Promise.all(list.slice(i, i + 3).map(to => sendViaSmtp(smtp, to, input.subject, input.text, input.messageIdSeed, input.appearance))));
   }
   return { ok: results.filter(r => r.ok).length, failed: results.filter(r => !r.ok), results, method: "smtp" };
 }

@@ -48,14 +48,14 @@ export function normalizeSinhalaText(raw: string): string {
 export function cleanText(raw: string): string {
   return normalizeSinhalaText(raw)
     .toLowerCase()
-    .replace(/[.,!?;:"'()[\]{}|\\@#*_~`^$%+=<>]/g, " ")
+    .replace(/[？。！“”‘’….,!?;:"'()[\]{}|\\@#*_~`^$%+=<>]/g, " ")
     .replace(/-/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 }
 
 const SINGLISH_WORDS =
-  /\b(kohomada|kohomadha|komada|ayubowan|aayubowan|hodin|hodai|hondin|hondai|sthuthi|stuthi|bohoma|mage|oyage|oyata|mata|mama|udaw|udawwak|puluwanda|puluvanda|kiyada|monawada|hari|ela|machan|samajika|samajikaya|puwath|thethipola|pinthura|thel|mila|ganan|kiyanna|balanna|pennanna|ona|onee|oona|oni|awashya|awashyai|kenek|kenekwa|kenekta|kenekuta|sambanda|sambandha|sambadha|karaganna|karagannawa|katha|kathakaranna|niladari|niladhari|karyalaya|karyalaye|karunakarala|karunakara|ahakida|ahakidha|hakida|passe|pasu|kalin|karanna|karanawada|karannada|eka|eke|ehema|mehema|meka|mokadda|mokakda|monada|kiyala|sinhala|sinhalen|sinhalayen|welawata|welawa|senasurada|irida|ehenam|ethakota|dan|heta)\b/;
+  /\b(kohomada|kohomadha|komada|ayubowan|aayubowan|hodin|hodai|hondin|hondai|sthuthi|stuthi|bohoma|mage|oyage|oyata|mata|mama|udaw|udawwak|puluwanda|puluvanda|kiyada|monawada|hari|ela|machan|samajika|samajikaya|puwath|thethipola|pinthura|thel|mila|ganan|kiyanna|balanna|pennanna|ona|onee|oona|oni|awashya|awashyai|kenek|kenekwa|kenekta|kenekuta|sambanda|sambandha|sambadha|karaganna|karagannawa|katha|kathakaranna|niladari|niladhari|karyalaya|karyalaye|karunakarala|karunakara|ahakida|ahakidha|hakida|passe|pasu|kalin|karanna|karanawada|karannada|eka|eke|ehema|mehema|meka|mokadda|mokakda|monada|kiyala|sinhala|sinhalen|sinhalayen|welawata|welawa|senasurada|irida|ehenam|ethakota|dan|heta|wisthara|visthara|denna|kiyanawada|kiyannako|hadanna|hadaganna|amathakai|bari|ba|wada|weda|nambare|nombare|podi|thawa|tawa|gana|kohenda|liyapadinchi|balanne|baganna|bagatha|ganna|widiya|samupakare|samupakaraya|samoopakaraya|samithiya|samithiye|koheda|kohedha|kothanada|thiyenne|lipinaya|mokakdha|monawadha|samajikayek|samajikathwaya|naya|poliya|kiyad|gasthu|wasi|thiyenawada|thiyenawadha|labunada|therune|therenne|waradi|amathaka|awe|enne|ewannada|yawannada|dennada|giyad|labenne|badu|wahana|wahanayak|kuliyata|rahath|rakiyawak)\b/;
 
 /** පණිවිඩය සිංහල/Singlish නම් true — reply සිංහලෙන්ද English වලින්ද තීරණය කරයි */
 export function isSiMessage(raw: string): boolean {
@@ -65,9 +65,11 @@ export function isSiMessage(raw: string): boolean {
 
 /** reply භාෂාව — පණිවිඩය අනුව, බැරිනම් site භාෂාව අනුව */
 export function replyIsSi(raw: string, siteSi: boolean, previousSi?: boolean): boolean {
-  if (/\b(in english|reply in english|answer in english|english please)\b/i.test(raw)) return false;
+  if (/(?:\b(?:in english|reply in english|answer in english|english please|english walin)\b|ඉංග්‍රීසියෙන්|ඉංග්‍රිසියෙන්|english වලින්)/i.test(raw)) return false;
+  if (/^(?:english|en)$/i.test(raw.trim())) return false;
+  if (/(?:\bin sinhala\b|\breply in sinhala\b|\bsinhala please\b)/i.test(raw)) return true;
   if (isSiMessage(raw)) return true;
-  if (/^[\d\s.,!?]+$/.test(raw) || /^(ok|yes|no|more|next|first|second|third|more details|tell me more|give an example|make it shorter)$/i.test(raw.trim())) return previousSi ?? siteSi;
+  if (/^[\d\s.,!?]+$/.test(raw) || /^(ok|okay|yes|no|hi|hello|thanks|thank you|thank you so much|please|more|next|first|second|third|more details|tell me more|give an example|make it shorter|can you explain more)$/i.test(cleanText(raw))) return previousSi ?? siteSi;
   return siteSi;
 }
 
@@ -79,6 +81,8 @@ export function detectSmalltalk(raw: string): SmalltalkHit | null {
   const c = cleanText(raw);
   if (!c) return null;
   const words = c.split(" ").length;
+  // Service failures/questions are not a statement about the visitor's mood.
+  if (/(?:password|pasword|murapad|gazette|gaset|account|login|loan|මුරපද|පාස්වර්ඩ්|ගිණුම|ගැසට්|සාමාජික|ණය)/i.test(c)) return null;
 
   // "නරකයි / හොඳ නෑ / not good" — good ට කලින් පරීක්ෂා කළ යුතුය
   if (
@@ -114,7 +118,7 @@ export function detectSmalltalk(raw: string): SmalltalkHit | null {
   if (/(good night|සුබ රාත්‍රියක්|suba rathriyak)/.test(c)) return { intent: "daypart", part: "night" };
 
   // ස්තූතියි
-  if (/(thank|thnx|tnx|thanks|sthuthi|stuthi|ස්තූතියි|ස්තුතියි|ස්තූති)/.test(c)) return { intent: "thanks" };
+  if (/^(?:(?:thank you|thanks|thank|thnx|tnx|sthuthi|stuthi|ස්තූතියි|ස්තුතියි|ස්තූති)(?: so much| very much| a lot| baymax)?|bohoma (?:sthuthi|stuthi)|(?:බොහොම|ගොඩක්) (?:ස්තූතියි|ස්තුතියි))$/.test(c)) return { intent: "thanks" };
 
   // ආයුබෝවන් (\b සිංහල අකුරු සමඟ වැඩ නොකරයි — \s|$ යොදා ගැනෙන්නේ එනිසයි)
   if (/^(aayubowan|ayubowan|ayubovan|ආයුබෝවන්|ආයුබෝ)(?:\s|$)/.test(c)) return { intent: "ayubowan" };
@@ -589,6 +593,7 @@ export interface BaymaxMemory {
   lastIntent?: string;
   name?: string;
   lastTopic?: string;
+  lastKnowledgeId?: string;
   replySi?: boolean;
   pendingKnowledge?: import('./chatbot-context').KnowledgeChoices;
   officerConfirmation?: boolean;

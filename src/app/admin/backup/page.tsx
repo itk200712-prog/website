@@ -393,7 +393,7 @@ export default function AdminBackupPage() {
       const res = await fetch("/api/mail/send", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-        body: JSON.stringify({ to: list, subject, text: body }),
+        body: JSON.stringify({ route: "backup", to: list, subject, text: body }),
       });
       const j = (await res.json().catch(() => ({}))) as { sent?: number; method?: string; failed?: { error?: string }[] };
       const sent = Number(j?.sent ?? 0);

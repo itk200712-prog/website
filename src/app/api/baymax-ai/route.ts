@@ -1,3 +1,5 @@
+import { supportReply } from '@/lib/chatbot-support';
+import { isSocietyLocationQuestion, societyLocationAnswer } from '@/lib/site-location';
 // ============================================================================
 //  POST /api/baymax-ai — Baymax ගේ Gemini AI fallback එක (server-side only)
 //  Gemini API key එක browser එකට කවදාවත් යන්නේ නෑ:
@@ -321,6 +323,9 @@ export async function POST(req: NextRequest) {
   const question = normalizeAiQuestion(body.question);
   if (question.length < 2) return json({ ok: false, reason: "empty_question" }, 400);
   const language: BaymaxAiLanguage = replyIsSi(question,body.language!=="en")?"si":"en";
+  const support=supportReply(question,language==='si');
+  if(support)return json({ok:true,answer:support.title+'\n\n'+support.text,...(support.link?{link:support.link}:{})});
+  if(isSocietyLocationQuestion(question)){const answer=societyLocationAnswer(language==='si');return json({ok:true,answer:answer.title+'\n\n'+answer.text,link:answer.link});}
   if(isOfficerAvailabilityQuestion(question)){const answer=officerAvailabilityAnswer(question,language==="si");return json({ok:true,answer:answer.title+"\n\n"+answer.text});}
   const history = normalizeAiHistory(body.history);
 

@@ -1,4 +1,5 @@
 "use client";
+import { supportReply } from '@/lib/chatbot-support';
 
 // ============================================================================
 //  MPCS Live Chat — v2 (⑳) + Baymax brain (③)
@@ -16,6 +17,8 @@
 //                          තේරුණේ නැති පණිවිඩ log කිරීම (src/lib/chatbot.ts)
 // ============================================================================
 
+import { isSocietyLocationQuestion, societyLocationAnswer } from '@/lib/site-location';
+import { conversationQuestion, knowledgeFollowUp, needsKnowledgeContext } from '@/lib/chatbot-language';
 import { resolveKnowledgeChoice,officerConfirmationChoice } from '@/lib/chatbot-context';
 import { officerAvailabilityFollowUp } from '@/lib/live-chat-availability';
 import { Fragment, useEffect, useRef, useState } from "react";
@@ -53,7 +56,7 @@ import {
 } from "@/lib/chatbot";
 import {
   buildKnowledgeIndex,
-  searchKnowledge,
+  searchKnowledgeConversation,
   type IndexedKnowledgeEntry,
   type KnowledgeSourceData,
 } from "@/lib/knowledge";
@@ -160,8 +163,9 @@ const ACTIONS = [
 ] as const;
 
 /** ප්‍රධාන මෙනුව — greeting / help පිළිතුරු යටතේ එන shortcut බොත්තම් */
-const MENU_CHIPS_SI = ["සාමාජික සොයන්න", "ඉන්ධන මිල", "නිවේදන හා පුවත්", "ගැලරිය"];
-const MENU_CHIPS_EN = ["Find Member", "Fuel Prices", "News", "Gallery"];
+const MENU_CHIPS_SI = ["සාමාජික සොයන්න", "කාර්යාල දුරකථන", "ඇමතුමක් ඉල්ලන්න", "සජීවී චැට්"];
+const MENU_CHIPS_EN = ["Find Member", "Office Phones", "Request a Call", "Live Chat"];
+const QUICK_ACTIONS = ACTIONS.filter(a => (["find", "office", "contact", "live"] as readonly string[]).includes(a.key));
 
 type ActionKey = (typeof ACTIONS)[number]["key"];
 
@@ -283,7 +287,7 @@ export function LiveChat() {
       from: "bot",
       bold: si ? "👋 ආයුබෝවන්!" : "👋 Welcome!",
       text: welcome,
-      chips: si ? [...MENU_CHIPS_SI, "ව්‍යාපාර කළමනාකරුවන්"] : [...MENU_CHIPS_EN, "Business Managers"],
+      chips: si ? MENU_CHIPS_SI : MENU_CHIPS_EN,
     };
   }
 
@@ -1672,12 +1676,7 @@ export function LiveChat() {
         setTyping(false);
         return true; // handled — but conversation was reset, so stay silent
       }
-      const lastTopic = convoRef.current.lastTopic;
-      const followUp = /(ඒක|එයා|එම|එහි|ඒ ගැන|එයාගේ|ඒකේ|තව විස්තර|\beke\b|\beyage\b|that (business|division|branch|person)|its|their|more details)/i.test(q);
-      const searchText = followUp && lastTopic
-        ? `${q} ${lastTopic.replace(/^(biz|person|branch):/, "").replace(/-/g, " ")}`
-        : q;
-      const result = searchKnowledge(searchText, index);
+      const result = searchKnowledgeConversation(q, index, convoRef.current.lastIntent === 'knowledge' ? convoRef.current.lastKnowledgeId : undefined);
       setTyping(false);
       if (!result) return false;
 
@@ -1727,6 +1726,7 @@ export function LiveChat() {
               : undefined,
       });
       convoRef.current.lastIntent = "knowledge";
+      convoRef.current.lastKnowledgeId = entry.id;
       if (entry.topic) convoRef.current.lastTopic = entry.topic;
       void logEvent("knowledge", `${entry.id} · ${q}`, 0, sessionRef.current);
   }
@@ -1768,7 +1768,7 @@ export function LiveChat() {
         body: JSON.stringify({ question: q, language: rsi ? "si" : "en", history: aiHistoryRef.current }),
         signal: controller.signal,
       });
-      const data = (await res.json().catch(() => null)) as { ok?: boolean; answer?: string; reason?: string } | null;
+      const data = (await res.json().catch(() => null)) as { ok?: boolean; answer?: string; reason?: string; link?: {href: string; label: string} } | null;
       setTyping(false);
       if (flowRef.current !== myFlow) return true; // conversation reset වුණා — නිහඬව ඉන්නවා
       if (data?.reason === "disabled") {
@@ -1795,6 +1795,7 @@ export function LiveChat() {
         from: "bot",
         bold: rsi ? "✨ Baymax AI පිළිතුර" : "✨ Baymax AI answer",
         text: answer,
+        link: data.link?.href === SITE.map_url ? {href: SITE.map_url, label: "Google Map Link"} : undefined,
         chips: rsi
           ? ["තව විස්තර කියන්න", "කෙටියෙන් කියන්න", "උදාහරණයක් දෙන්න", "ඇමතුමක් ඉල්ලන්න"]
           : ["Tell me more", "Make it shorter", "Give an example", "Request a Call"],
@@ -1816,12 +1817,12 @@ export function LiveChat() {
   }
 
   async function botReply(raw: string) {
-    const q = raw.trim();
+    const q = conversationQuestion(raw);
     const n = norm(q);
     if (!q) return;
 
     const previous=convoRef.current;
-    const rsi=replyIsSi(q,si,previous.replySi);
+    const rsi=replyIsSi(raw,si,previous.replySi);
     convoRef.current.replySi=rsi;
     if(previous.pendingKnowledge){
       const selection=resolveKnowledgeChoice(q,previous.pendingKnowledge);
@@ -1833,6 +1834,21 @@ export function LiveChat() {
       const choice=officerConfirmationChoice(q);convoRef.current.officerConfirmation=false;
       if(choice==='yes'){await runAction('contact',rsi);return;}
       if(choice==='no'){declineContact(rsi);return;}
+    }
+    const support = supportReply(q, rsi, previous.lastIntent === 'knowledge' ? previous.lastTopic : undefined);
+    if (support) {
+      push({from: 'bot', bold: support.title, text: support.text, link: support.link});
+      convoRef.current.lastIntent = 'support_' + support.id;
+      // Do not log raw support text: it may contain accidentally pasted secrets.
+      return;
+    }
+    if (isSocietyLocationQuestion(q)) {
+      const answer = societyLocationAnswer(rsi);
+      push({from: 'bot', bold: answer.title, text: answer.text, link: answer.link});
+      convoRef.current.lastIntent = 'knowledge';
+      convoRef.current.lastTopic = 'contact-hours';
+      convoRef.current.lastKnowledgeId = 'society-location';
+      return;
     }
     const availabilityQuestion=officerAvailabilityFollowUp(q,convoRef.current.lastIntent==='officer_hours'?convoRef.current.lastOfficerQuestion:undefined);
     if(availabilityQuestion){
@@ -2136,6 +2152,17 @@ export function LiveChat() {
     // ✨ සාමාන්‍ය AI chat bot එකක් වගේ: සමිතියට අදාළ නැති නිදහස් ප්‍රශ්න/වාක්‍ය සහ
     // follow-up ("ඒක කොහෙද තියෙන්නේ?") site brain එක අනුමාන කරන්න කලින් AI එකෙන්
     // (Google Search + කතා ඉතිහාසය එක්ක) අහනවා. AI off/fail නම් site brain එකටම යනවා.
+    // A short question about the last verified site answer must not escape to
+    // external AI (which does not have the website knowledge conversation).
+    if (knowledgeFollowUp(q) && convoRef.current.lastIntent === 'knowledge') {
+      if (await answerFromKnowledge(q, rsi)) return;
+      push({from: 'bot', text: rsi ? 'ඔබ අදහස් කළේ කුමන සේවාව, පුද්ගලයා හෝ ශාඛාව ගැනද? නමත් එක්ක නැවත අහන්න.' : 'Which service, person or branch do you mean? Please include its name.'});
+      return;
+    }
+    if (needsKnowledgeContext(q) && aiHistoryRef.current.length === 0) {
+      push({from: 'bot', text: rsi ? 'ඔබ අදහස් කළේ කුමන සේවාව, පුද්ගලයා හෝ ශාඛාව ගැනද? නමත් එක්ක නැවත අහන්න.' : 'Which service, person or branch do you mean? Please include its name.', chips: menuChips});
+      return;
+    }
     if (shouldAskAiFirst(q, aiHistoryRef.current.length > 0) && (await answerFromAI(q, rsi))) return;
 
     // 🧠 Site brain — ඕනෑම නිදහස් ප්‍රශ්නයකට අඩවියේම තහවුරු කළ තොරතුරු වලින් පිළිතුරු දෙයි
@@ -2174,15 +2201,8 @@ export function LiveChat() {
       return;
     }
 
-    if (/(address|location|map|ලිපින|කොහෙද|සිතියම)/.test(n)) {
-      push({
-        from: "bot",
-        bold: si ? "📍 අපගේ ලිපිනය" : "📍 Our Location",
-        text: `${si ? SITE.address_si : SITE.address_en}\nhttps://maps.app.goo.gl/JFbV9o8sknmp1jDy7`,
-      });
-      return;
-    }
-
+    // Do not turn an unrelated place's address into the society's map.
+    // Verified head-office requests were handled above by site-location.
     if (/(join|register|apply|සාමාජික|ලියාපදිංචි|අයදුම්)/.test(n)) {
       applyCta();
       return;
@@ -2210,8 +2230,8 @@ export function LiveChat() {
       from: "bot",
       bold: rsi ? "🙏 සමාවෙන්න, ඒක මට හරියට තේරුණේ නෑ" : "🙏 Sorry, I didn't quite get that",
       text: rsi
-        ? "මම අඩවියේ තියෙන තොරතුරුත් පරීක්ෂා කළා, නමුත් මේකට විශ්වාසදායක උත්තරයක් හමු වුණේ නෑ. ඔබේ පණිවිඩය සටහන් කර ගත්තා.\nවචන ටිකක් වෙනස් කරලා ආයෙත් අහන්න, පහත විකල්පයකින් තෝරන්න, නැත්නම් නිලධාරියෙක් සම්බන්ධ කරලා දෙන්නම්."
-        : "I checked the information on this website, but I couldn't find a reliable answer to that. I've noted your message.\nTry asking in different words, pick an option below, or let me connect you with an officer.",
+        ? "මම අඩවියේ තියෙන තොරතුරුත් පරීක්ෂා කළා, නමුත් මේකට විශ්වාසදායක උත්තරයක් හමු වුණේ නෑ.\nවචන ටිකක් වෙනස් කරලා ආයෙත් අහන්න, පහත විකල්පයකින් තෝරන්න, නැත්නම් නිලධාරියෙකු සම්බන්ධ කරගැනීමට ඉල්ලීමක් යවන්න."
+        : "I checked the information on this website, but I couldn't find a reliable answer to that.\nTry asking in different words, pick an option below, or request contact with an officer during service hours.",
       chips: [...menuChips, rsi ? "ඇමතුමක් ඉල්ලන්න" : "Request a Call"],
     });
   }
@@ -2488,8 +2508,8 @@ export function LiveChat() {
             <>
               {/* ── action bar ── */}
               <div className="shrink-0 border-b border-slate-200 bg-white px-2 py-2">
-                <div className="flex flex-wrap gap-1.5">
-                  {ACTIONS.map((a) => (
+                <div className="flex flex-wrap gap-1.5" data-testid="chat-quick-actions">
+                  {QUICK_ACTIONS.map((a) => (
                     <button
                       key={a.key}
                       onClick={() => void runAction(a.key)}

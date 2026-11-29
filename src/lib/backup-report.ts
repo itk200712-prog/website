@@ -210,7 +210,7 @@ export async function postBackupReport(to: string, payload: Record<string, unkno
     const res = await fetch("/api/mail/send", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ to, subject: String(payload._subject ?? "MPCS Backup Report"), text: String(payload.Message ?? "") }),
+      body: JSON.stringify({ route: "backup", to, subject: String(payload._subject ?? "MPCS Backup Report"), text: String(payload.Message ?? "") }),
     });
     const result = await res.json() as { ok?: boolean };
     return res.ok && result.ok === true;

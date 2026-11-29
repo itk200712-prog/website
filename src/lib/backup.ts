@@ -505,12 +505,13 @@ export async function generateBackupSql(
   const gazetteVersion = Number(gathered.find(t => t.name === "system_settings")?.rows.find(r => r.key === "gazette_schema_version")?.value ?? 0);
   if (gazetteVersion < 3 && ["gazette_access_requests", "gazette_access_mail"].every(name => missingTableCodes.has(name))) {
     uninstalledTables.add("gazette_access_requests"); uninstalledTables.add("gazette_access_mail");
+    uninstalledFeatures.push("gazette-access-v3");
     lines.push("-- Gazette access v3: NOT INSTALLED; access/outbox tables explicitly absent. No grants/emails are claimed.");
   }
   const tableFailures = gatherWarnings.filter((warning,i) => warning && !uninstalledTables.has(BACKUP_TABLES[i].name));
   if (uninstalledTables.size) {
     for (let i=gathered.length-1;i>=0;i--) if(uninstalledTables.has(gathered[i].name)) gathered.splice(i,1);
-    if (uninstalledFeatures.length) lines.push("-- Feature gazettes: NOT INSTALLED (both tables absent; no migration marker). No gazette records are claimed in this snapshot.");
+    if (uninstalledFeatures.includes("gazettes")) lines.push("-- Feature gazettes: NOT INSTALLED (both tables absent; no migration marker). No gazette records are claimed in this snapshot.");
   }
   if (tableFailures.length) throw new Error(`Full backup stopped — unreadable/incomplete tables: ${tableFailures.join("; ")}`);
 
@@ -711,7 +712,14 @@ export async function restoreBackup(
     byTable.set(name, clean);
   }
 
+  const selected = (name: string) => !opts?.onlyTables || opts.onlyTables.includes(name);
   const profileRows = byTable.get("profiles") ?? [];
+  // Email capture is independent of Gazette installation. Check even NULL columns:
+  // PostgREST cannot upsert a column absent from the target schema.
+  if (selected("profiles") && profileRows.some(row => Object.hasOwn(row, "notification_email"))) {
+    const ready = await sb.rpc("member_notification_email_ready");
+    if (ready.error || ready.data !== true) throw new Error("Restore stopped before any upload/deletion — registration email SQL update is required. Run the canonical registration migration first.");
+  }
   const restoringProfileAreas = (!opts?.onlyTables || opts.onlyTables.includes("profiles")) &&
     profileRows.some(row => Object.prototype.hasOwnProperty.call(row, "area"));
   if (restoringProfileAreas) {
@@ -731,12 +739,12 @@ export async function restoreBackup(
   if (restoringGazettes) {
     const permission = await sb.rpc("can_restore_gazettes");
     if (permission.error || permission.data !== true) {
-      throw new Error("Restore stopped before any upload/deletion — Gazette restore requires active superadmin and the latest Gazette SQL update (version 2). " + (permission.error?.message ?? "Permission denied"));
+      throw new Error("Restore stopped before any upload/deletion — Gazette restore requires active superadmin and the latest Gazette SQL update (version 3). " + (permission.error?.message ?? "Permission denied"));
     }
   }
 
   const needsGazetteAccess = ["gazette_access_requests", "gazette_access_mail"].some(name => byTable.has(name) && (!opts?.onlyTables || opts.onlyTables.includes(name))) ||
-    (byTable.get("gazettes") ?? []).some(row => "download_enabled" in row) || (byTable.get("profiles") ?? []).some(row => row.notification_email);
+    (selected("gazettes") && (byTable.get("gazettes") ?? []).some(row => "download_enabled" in row));
   if (needsGazetteAccess) {
     const ready = await sb.rpc("gazette_access_ready");
     if (ready.error || ready.data !== true) throw new Error("Restore stopped before any upload/deletion — Gazette access v3 SQL update is required. Run the canonical schema from this backup first.");

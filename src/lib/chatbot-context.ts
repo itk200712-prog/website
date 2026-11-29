@@ -2,11 +2,13 @@
 import { cleanText } from './chatbot';
 export type KnowledgeChoices={ids:string[];labels:string[];si:boolean};
 export function choiceNumber(raw:string):number|null{
- const q=cleanText(raw.replace(/[０-９]/g,c=>String(c.charCodeAt(0)-0xff10)));
- const match=q.match(/^(?:(?:option|number|no|අංක|තේරීම)\s*)?(\d{1,2})(?:st|nd|rd|th|වෙනි|වන)?$/);
+ const q=cleanText(raw.replace(/[０-９]/g,c=>String(c.charCodeAt(0)-0xff10))).replace(/^(?:මට|mata|please)\s+/u,'').replace(/\s+(?:දෙන්න|පෙන්වන්න|denna|please)$/u,'').replace(/\s+(?:එක|eka|option)$/u,'');
+ const match=q.match(/^(?:(?:option|number|no|අංක|තේරීම)\s*)?(\d{1,2})(?:st|nd|rd|th|\s*වැනි|\s*වෙනි|\s*වන)?$/);
  if(match)return Number(match[1]);
  const words=['one','two','three','four','five','first','second','third','fourth','fifth','පළමු','දෙවන','තුන්වන','හතරවන','පස්වන'];
- const i=words.indexOf(q);return i<0?null:i%5+1;
+ const i=words.indexOf(q);if(i>=0)return i%5+1;
+ const local:Record<string,number>={'එක':1,'දෙක':2,'තුන':3,'හතර':4,'පහ':5,'පළවෙනි':1,'දෙවෙනි':2,'දෙවැනි':2,'තුන්වෙනි':3,'හතරවෙනි':4,'පස්වෙනි':5,palaweni:1,deweni:2,thunweni:3,hatharaweni:4,pasweni:5};
+ return local[q.replace(/^(?:අංක|number|option)\s+/,'')]??null;
 }
 export function resolveKnowledgeChoice(raw:string,pending:KnowledgeChoices):{kind:'selected';id:string;si:boolean}|{kind:'invalid'}|{kind:'new-question'}{
  const number=choiceNumber(raw);

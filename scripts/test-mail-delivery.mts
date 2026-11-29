@@ -1,3 +1,5 @@
+import {readFileSync} from 'node:fs';
+import {buildProfessionalMail, gazetteMailContent, mailAppearanceForRoute, MAIL_ART_CID} from '../src/lib/mail-template';
 import assert from 'node:assert/strict';
 import nodemailer from 'nodemailer';
 import { createRequire } from 'node:module';
@@ -21,6 +23,8 @@ const { GET, POST } = await import('../src/app/api/mail/settings/route');
 const { enqueueBackupReport, flushBackupReportQueue, BACKUP_MAIL_PREFIX } = await import('../src/lib/backup-mail-queue');
 const { POST: scheduledPost } = await import('../src/app/api/scheduled-backup/route');
 const { POST: sendPost } = await import('../src/app/api/mail/send/route');
+const {flushGazetteAccessMail}=await import('../src/lib/gazette-access-mail');
+let gazetteJobs: any[]=[];const gazetteAcks: any[]=[];
 const originalFetch = globalThis.fetch;
 const originalTransport = nodemailer.createTransport;
 const db = new Map<string, string>([
@@ -28,7 +32,8 @@ const db = new Map<string, string>([
   ['mail_provider', 'retired-provider'], ['backup_cron_secret', 'keep-cron'], ['gemini_api_key', 'keep-ai'],
 ]);
 const smtpTo: string[] = [];
-const mailPayloads: { to: string; from: string; cc?: string; bcc?: string }[] = [];
+type CapturedMail={to:string;from:string;cc?:string;bcc?:string;subject:string;text:string;html:string;attachments:{content:Buffer;cid:string;contentDisposition:string;filename:string}[];disableFileAccess:boolean;disableUrlAccess:boolean};
+const mailPayloads: CapturedMail[] = [];
 const settings = new Map<string, string>();
 const historyPatches: Record<string, unknown>[] = [];
 const smtpErrors = new Set<string>();
@@ -51,6 +56,9 @@ try {
   globalThis.fetch = (async (url: unknown, init?: RequestInit) => {
     const u = new URL(String(url));
     assert.equal(u.hostname, 'smtp-test.invalid', 'No secondary/external HTTP mail service is permitted');
+    if(u.pathname==='/rest/v1/rpc/claim_gazette_access_mail'){const jobs=gazetteJobs;gazetteJobs=[];return response(jobs);}
+    if(u.pathname==='/rest/v1/gazette_access_mail')return new Response(null,{status:204});
+    if(u.pathname==='/rest/v1/rpc/finish_gazette_access_mail'){gazetteAcks.push(JSON.parse(String(init?.body)));return response(true);}
     if (u.pathname === '/auth/v1/user') return response({ id: '12345678-1234-1234-1234-123456789abc' });
     if (u.pathname === '/rest/v1/profiles') return response([{ role }]);
     if (u.pathname === '/rest/v1/backup_history') {
@@ -101,7 +109,12 @@ try {
   const installTransport = () => {
     setTransport(((options: Record<string, unknown>) => {
       assert.equal(options.requireTLS, !options.secure);
-      return { close: () => { closed++; }, sendMail: async (payload: { to: string; from: string; cc?: string; bcc?: string }) => {
+      return { close: () => { closed++; }, sendMail: async (payload: CapturedMail) => {
+        assert(payload.html.includes('cid:'+MAIL_ART_CID));assert(payload.html.includes('<table role="presentation"'));
+        assert.equal(payload.attachments.length,1);assert(Buffer.isBuffer(payload.attachments[0].content));
+        assert.equal(payload.attachments[0].content.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+        assert.equal(payload.attachments[0].cid,MAIL_ART_CID);assert.equal(payload.attachments[0].contentDisposition,'inline');
+        assert(payload.text);assert(payload.disableFileAccess);assert(payload.disableUrlAccess);assert(!/<img[^>]+src="https?:/i.test(payload.html));
         const { to } = payload; mailPayloads.push(payload);
         calls++; concurrent++; maxConcurrent = Math.max(maxConcurrent, concurrent);
         await Promise.resolve();
@@ -332,6 +345,79 @@ try {
   smtpTo.length = 0;
   assert.equal((await flushBackupReportQueue({ key: expiredKey })).pending, false); assert.equal(smtpTo.length, 1);
   pass('Expired worker lease recovers after interruption without rebuilding the ZIP');
+
+  // All routes use the same safe HTML renderer, with the original text intact.
+  const dangerous='<script>alert("fixture")</script> & <img src=x onerror=alert(1)>';
+  const presentation=buildProfessionalMail('Test <subject>',dangerous+'\n\nhttps://example.invalid/path?q="x"');
+  assert(presentation.html.includes('&lt;script&gt;'));assert(!presentation.html.includes('<script>'));assert(!presentation.html.includes('<img src=x'));assert(presentation.html.includes('Test &lt;subject&gt;'));
+  assert(!presentation.html.includes('href="javascript:'));assert(!presentation.html.includes('onerror=alert(1)>'));
+  pass('Shared professional HTML escapes subjects/body/URL attributes and never loads remote tracking images');
+  for(const audience of ['user','admin'] as const)for(const event of ['approved','requested'] as const){
+    const content=gazetteMailContent({id:'fixture-reference:'+event,email:'member@example.com',audience,event});
+    assert(content.text.includes('Reference: fixture-reference'));assert(content.text.includes('/gazettes'));
+    if(event==='approved'){assert(!content.subject.includes('access approved'));assert(!content.subject.includes('ප්‍රවේශය අනුමතයි'));assert(!content.text.includes('ප්‍රවේශය අනුමත කර ඇත'));assert(!content.text.includes('has been approved'));assert(content.text.includes('revocation'));assert.equal(content.appearance,'gazette-approved');}
+    else {assert(content.text.includes('60'));assert(content.text.includes('not an access credential'));}
+    assert.equal(content.text.includes('Requester notification email'),audience==='admin');
+  }
+  pass('Gazette approval removes both unwanted sentences but keeps reference/link/revocation and admin-only requester details; requested mail keeps its wait/security warning');
+  const approvedContent=gazetteMailContent({id:'fixture-reference:approved:user',email:'member@example.com',audience:'user',event:'approved'});
+  const approvedDesign=buildProfessionalMail(approvedContent.subject,approvedContent.text,approvedContent.appearance);
+  const approvedBytes=readFileSync('public/images/'+approvedDesign.artwork);
+  const stream=originalTransport({streamTransport:true,buffer:true,newline:'unix'});
+  const compiled=await stream.sendMail({from:'sender@example.com',to:'member@example.com',subject:approvedContent.subject,text:approvedContent.text,html:approvedDesign.html,attachments:[{filename:approvedDesign.artwork,content:approvedBytes,cid:MAIL_ART_CID,contentDisposition:'inline'}],disableFileAccess:true,disableUrlAccess:true});
+  const mime=compiled.message.toString();assert(mime.includes('multipart/related'));assert(mime.includes('text/plain'));assert(mime.includes('text/html'));assert(mime.includes('Content-ID: <'+MAIL_ART_CID+'>'));assert(mime.includes('Content-Disposition: inline'));
+  pass('Real Nodemailer compiles multipart plain-text + HTML with embedded approval PNG/CID without SMTP or remote images');
+  for(const art of ['mail-approved.png','mail-notification.png']){const bytes=readFileSync('public/images/'+art);assert(bytes.length<180000);assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');}
+  const configSource=readFileSync('next.config.ts','utf8');assert(configSource.includes('outputFileTracingIncludes'));assert(configSource.includes("'/api/**'"));
+  pass('Both optimized email images are genuine PNGs under 180KB and explicitly traced into serverless API deployments');
+  smtpErrors.clear();installTransport();
+  for(const [key,value]of Object.entries({smtp_host:config.host,smtp_port:'465',smtp_secure:'true',smtp_user:config.user,smtp_pass:'fixture-password',smtp_from_name:'MPCS',smtp_from_email:config.fromEmail}))db.set(key,value);
+  const mailStart=mailPayloads.length;
+  gazetteJobs=['approved','requested'].flatMap(event=>['user','admin'].map(audience=>({id:'fixture-reference:'+event+':'+audience,user_id:'11111111-1111-4111-8111-111111111111',email:'member@example.com',event,audience,lease_id:'fixture-lease',recipients:[audience==='admin'?'admin@example.com':'member@example.com'],accepted:[]})));
+  const flushed=await flushGazetteAccessMail();assert.equal(flushed.sent,4);assert.equal(flushed.pending,0);assert.equal(gazetteAcks.length,4);assert(gazetteAcks.every(a=>a.p_sent===true));
+  const delivered=mailPayloads.slice(mailStart);assert.equal(delivered.length,4);assert.equal(delivered.filter(m=>m.attachments[0].filename==='mail-approved.png').length,2);assert(delivered.every(m=>!m.cc&&!m.bcc));
+  pass('Actual Gazette outbox sends four branded image emails for user/admin request/approval, preserving per-recipient privacy and durable acknowledgements');
+  pass('All tested site/admin/test/backup SMTP sends retain original plain text while carrying shared HTML and embedded artwork');
+
+  // Exercise every real form route through its HTTP handler + SMTP sender.
+  const NativeDate=Date;
+  try {
+    globalThis.Date=class extends NativeDate{constructor(value?:any){super(value??'2026-10-19T04:30:00Z');}static now(){return NativeDate.parse('2026-10-19T04:30:00Z');}} as DateConstructor;
+    const cases=[
+      {route:'membership',subject:'New MPCS Membership Application',label:'MEMBERSHIP APPLICATION'},
+      {route:'livechat',subject:'Live Chat contact request — fixture',label:'LIVE CHAT & CALLBACK'},
+      {route:'message',subject:'MPCS website message — fixture',label:'WEBSITE MESSAGE'},
+      {route:'inquiry',subject:'Contact inquiry — fixture',label:'CONTACT INQUIRY'},
+      {route:'business',subject:'Bank inquiry — fixture',label:'BUSINESS INQUIRY'},
+      {route:'business',subject:'Consumer Section inquiry — fixture',label:'BUSINESS INQUIRY'},
+      {route:'business',subject:'Other business division — fixture',label:'BUSINESS INQUIRY'},
+      {route:'backup',subject:'Backup report — fixture',label:'BACKUP REPORT'},
+    ];
+    for(const item of cases){
+      const to=item.route+'@example.com';for(let i=1;i<=MAIL_SLOTS;i++)settings.set(`mail_route_${item.route}_${i}`,i===1?to:'');
+      const before=mailPayloads.length;const text='Synthetic '+item.subject+'\nOriginal form/report fields remain unchanged.';
+      const result=await sendPost(request({...item,to:item.route==='backup'?[to]:['injected@example.com'],text,appearance:'gazette-approved',html:'<script>untrusted</script>'},item.route==='backup'));
+      assert.equal(result.status,200,item.subject);assert.equal((await result.json()).sent,1,item.subject);
+      const sent=mailPayloads.slice(before);assert.equal(sent.length,1);assert.equal(sent[0].to,to);assert.equal(sent[0].text,text);assert.equal(sent[0].subject,item.subject);
+      assert(sent[0].html.includes(item.label),item.subject);assert.equal(sent[0].attachments[0].filename,'mail-notification.png');assert(!sent[0].html.includes('<script>'));assert(!sent[0].html.includes('green check-mark'));
+      pass(item.subject+' sends original content with route-specific branded heading, embedded PNG and plain-text alternative');
+    }
+  } finally {globalThis.Date=NativeDate;}
+  // Scheduled success/failure reports also use the backup design, not just the
+  // manual/test-report HTTP route. Neither design implies a successful backup.
+  for(const status of ['success','failed'] as const){
+    const before=mailPayloads.length;
+    const key=await enqueueBackupReport({...report,status,fileName:'image-coverage-'+status+'.zip'},['backup@example.com'],'Fixture report');
+    const result=await flushBackupReportQueue({key});assert.equal(result.pending,false);
+    const sent=mailPayloads.slice(before);assert.equal(sent.length,1);assert(sent[0].html.includes('BACKUP REPORT'));assert(sent[0].text.includes('image-coverage-'+status+'.zip'));assert.equal(sent[0].attachments[0].filename,'mail-notification.png');
+  }
+  pass('Scheduled successful AND failed backup reports include inline artwork without overwriting actual status or report details');
+  assert.equal(mailAppearanceForRoute('unrecognized'),'notification');assert.equal(mailAppearanceForRoute('gazette'),'gazette-requested');
+  const arbitrary=buildProfessionalMail('Ad-hoc admin mail','Synthetic message',mailAppearanceForRoute('unrecognized'));
+  assert(arbitrary.html.includes('cid:'+MAIL_ART_CID));assert(arbitrary.html.includes('WEBSITE NOTIFICATION'));
+  assert(readFileSync('src/lib/backup-report.ts','utf8').includes('route: "backup"'));
+  assert(readFileSync('src/app/admin/backup/page.tsx','utf8').includes('route: "backup"'));
+  pass('Unknown/admin mail still has an image; both browser and admin backup-report entry points explicitly select the backup design');
 
   console.log(`\nRESULT: ${passed} behavioral tests passed`);
 } finally { globalThis.fetch = originalFetch; nodemailer.createTransport = originalTransport; cjsMailer.createTransport = originalCjsTransport; }

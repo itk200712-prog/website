@@ -1,3 +1,4 @@
+import { mailAppearanceForRoute } from '@/lib/mail-template';
 // ============================================================================
 //  POST /api/mail/send — site එකේ email එකක් යවන එකම තැන
 // ----------------------------------------------------------------------------
@@ -126,7 +127,7 @@ export async function POST(req: NextRequest) {
     const subject = String(body?.subject ?? "MPCS — පණිවිඩයක්").slice(0, 200);
     const text = String(body?.text ?? "").slice(0, 20_000);
     if (!text) return json({ ok: false, reason: "empty" }, 400);
-    const r = await sendMail({ to: recipients, subject, text });
+    const r = await sendMail({ to: recipients, subject, text, appearance: mailAppearanceForRoute(wanted) });
     return json({ ok: r.ok > 0, sent: r.ok, method: r.method, failed: r.failed.map((f) => ({ to: f.to, error: f.error })) }, r.ok > 0 ? 200 : 502);
   }
 
@@ -136,7 +137,7 @@ export async function POST(req: NextRequest) {
   const text = String(body?.text ?? "").slice(0, 20_000);
   if (!subject || !text) return json({ ok: false, reason: "missing_subject_or_text" }, 400);
 
-  const result = await sendMail({ to, subject, text });
+  const result = await sendMail({ to, subject, text, appearance: mailAppearanceForRoute(wanted) });
   return json(
     {
       ok: result.ok > 0,

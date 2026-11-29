@@ -842,9 +842,10 @@ ok("ai: server route reads secret with service role + sends x-goog-api-key",
   baymaxAiRouteSrc.includes("preferredAiModel") &&
   baymaxAiRouteSrc.includes("needsWebSearch") &&
   baymaxAiRouteSrc.includes("[400, 408, 429]"));
-ok("ai: widget sends free questions to AI first (with history) + keeps final AI fallback",
+ok("ai: contextual site follow-ups stay grounded; free questions use AI with history and a final fallback",
   liveChatSrc.indexOf("shouldAskAiFirst(q") > -1 &&
-  liveChatSrc.indexOf("shouldAskAiFirst(q") < liveChatSrc.indexOf("answerFromKnowledge(q, rsi)") &&
+  liveChatSrc.indexOf("knowledgeFollowUp(q)") < liveChatSrc.indexOf("shouldAskAiFirst(q") &&
+  liveChatSrc.indexOf("shouldAskAiFirst(q") < liveChatSrc.lastIndexOf("answerFromKnowledge(q, rsi)") &&
   liveChatSrc.lastIndexOf("answerFromAI(q, rsi)") > liveChatSrc.indexOf("answerFromKnowledge(q, rsi)") &&
   liveChatSrc.lastIndexOf("answerFromAI(q, rsi)") < liveChatSrc.indexOf('logEvent("unmatched"') &&
   liveChatSrc.includes('fetch("/api/baymax-ai", { cache: "no-store" })') &&

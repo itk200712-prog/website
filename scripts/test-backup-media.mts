@@ -52,8 +52,12 @@ class FakeDB {
   deletes: string[] = [];
   missingTables = new Set<string>();
   failTable = ''; failList = false; failDownload = ''; failUpload = ''; failWrite = ''; truncateTable = '';
-  restoreAllowed = true; areaSchemaReady = true; gazetteAccessReady = true;
-  rpc = async (name:string) => { assert(['can_restore_gazettes','member_registration_ready','gazette_access_ready'].includes(name)); return {data:name==='can_restore_gazettes'?this.restoreAllowed:name==='gazette_access_ready'?this.gazetteAccessReady:this.areaSchemaReady,error:null}; };
+  restoreAllowed = true; areaSchemaReady = true; gazetteAccessReady = true; notificationEmailReady = true; rpcCalls: string[] = [];
+  rpc = async (name:string) => {
+    this.rpcCalls.push(name);
+    assert(['can_restore_gazettes','member_registration_ready','gazette_access_ready','member_notification_email_ready'].includes(name));
+    return {data:name==='can_restore_gazettes'?this.restoreAllowed:name==='gazette_access_ready'?this.gazetteAccessReady:name==='member_notification_email_ready'?this.notificationEmailReady:this.areaSchemaReady,error:null};
+  };
   auth = { getUser: async () => ({ data: { user: null } }), getSession: async () => ({ data: { session: null } }) };
   constructor(readonly origin: string) {}
   from = (table: string) => {
@@ -156,6 +160,19 @@ source.tables.get('system_settings')!.push({key:'gazette_schema_version',value:'
 source.tables.set('gazette_access_requests',[{user_id:source.tables.get('profiles')![0].id,request_id:gazetteId,email:'member@example.com',status:'approved',requested_at:'2026-10-18T00:00:00Z',available_at:'2026-10-18T00:01:00Z',approved_at:'2026-10-18T00:01:00Z',revoked_at:null}]);
 source.tables.set('gazette_access_mail',[{id:gazetteId+':approved:admin',user_id:source.tables.get('profiles')![0].id,request_id:gazetteId,event:'approved',audience:'admin',email:'member@example.com',recipients:['admin@example.com','second@example.com'],accepted:['admin@example.com'],sent_at:null,cancelled_at:null,attempts:2,next_attempt_at:'2026-10-18T00:02:00Z',lease_id:null,lease_until:null,last_error:'Retry pending'}]);
 source.tables.set('gazette_events',[{id:'usage-fixture',gazette_id:gazetteId,kind:'view',day:'2026-10-18'}]);
+const secondMember=source.tables.get('profiles')![1].id,thirdMember=source.tables.get('profiles')![2].id;
+source.tables.get('gazette_access_requests')!.push(
+ {user_id:secondMember,request_id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',email:'pending@example.com',status:'pending',requested_at:'2026-10-18T01:00:00Z',available_at:'2026-10-18T01:01:00Z',approved_at:null,revoked_at:null},
+ {user_id:thirdMember,request_id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',email:'revoked@example.com',status:'revoked',requested_at:'2026-10-18T02:00:00Z',available_at:'2026-10-18T02:01:00Z',approved_at:'2026-10-18T02:01:00Z',revoked_at:'2026-10-18T03:00:00Z'});
+source.tables.get('gazette_access_mail')!.push(
+ {id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:requested:user',user_id:secondMember,request_id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',event:'requested',audience:'user',email:'pending@example.com',recipients:['pending@example.com'],accepted:['pending@example.com'],sent_at:'2026-10-18T01:00:02Z',cancelled_at:null,attempts:1,next_attempt_at:'2026-10-18T01:00:00Z',lease_id:null,lease_until:null,last_error:''},
+ {id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb:approved:admin',user_id:thirdMember,request_id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',event:'approved',audience:'admin',email:'revoked@example.com',recipients:['admin@example.com'],accepted:[],sent_at:null,cancelled_at:'2026-10-18T03:00:00Z',attempts:0,next_attempt_at:'2026-10-18T02:01:00Z',lease_id:null,lease_until:null,last_error:''});
+const chatSessionId='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+source.tables.set('chat_sessions',[{id:chatSessionId,session_key:'dddddddd-dddd-4ddd-8ddd-dddddddddddd',visitor_name:'සිංහල visitor',visitor_phone:'0771234567',status:'joined',agent_id:source.tables.get('profiles')![0].id,agent_name:'Officer',last_message:'අංක 1 තෝරන්න',last_at:'2026-10-18T03:00:00Z',unread_admin:2,unread_visitor:1,page:'/si',created_at:'2026-10-18T02:00:00Z'}]);
+source.tables.set('chat_messages',[{id:'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',session_key:'dddddddd-dddd-4ddd-8ddd-dddddddddddd',sender:'visitor',sender_name:'සිංහල visitor',body:'1.30n passe officer kenek contact karanna ahakida?\nඅංක 1',seen:true,created_at:'2026-10-18T02:00:01Z'}]);
+source.tables.set('live_chat_events',[{id:'ffffffff-ffff-4fff-8fff-ffffffffffff',event_type:'knowledge_ambiguous',query:'කාර්යාල දුරකථන',matched:3,session_id:'dddddddd-dddd-4ddd-8ddd-dddddddddddd',created_at:'2026-10-18T02:00:00Z'}]);
+source.tables.get('system_settings')!.push({key:'chat_ai_enabled',value:'1'},{key:'chat_bot_name',value:'Baymax'},{key:'mail_route_livechat_1',value:'officer@example.com'});
+const assertWorkflowData=(db:FakeDB)=>{for(const name of ['gazette_access_requests','gazette_access_mail','chat_sessions','chat_messages','live_chat_events'])assert.deepEqual(db.tables.get(name),source.tables.get(name),name+' changed during round trip');};
 source.tables.set('site_images_backup', [{ path: encodedKey, data_base64: btoa('STALE-CACHE-IMAGE'), content_type: 'image/png' }]);
 source.tables.set('member_rows', Array.from({ length: 52_013 }, (_, i) => ({ id: i + 1, member_no: String(i + 1), full_name: 'Maduranga', nic: '123456789V', address: 'Negombo', postal_address: 'Negombo', gender: 'M', file_name: 'Register.xlsx' })));
 const serviceFeatures=['සිංහල සේවාව',`O'Brien, \"quoted\"`, 'back\\slash', '', 'NULL', null, 'line one\nline two', '{braces}', 'emoji 🏦'];
@@ -236,6 +253,31 @@ try {
 
   assert.equal(generated.tableCounts.member_rows, 52_013); assert.equal(generated.registerRows.members.length, 52_013); pass('All 52,013 register rows survive stable paginated export');
   const inserts = parseBackupSql(generated.sql);
+  const workflowPg=new PGlite();
+  const workflowTables=['gazette_access_requests','gazette_access_mail','chat_sessions','chat_messages','live_chat_events'];
+  try{
+    await workflowPg.exec('create table public.profiles(id uuid primary key)');
+    for(const profile of source.tables.get('profiles')!)await workflowPg.query('insert into public.profiles values($1)',[profile.id]);
+    const canonical=readFileSync('supabase/schema.sql','utf8');
+    for(const name of workflowTables){const ddl=canonical.match(new RegExp('create table if not exists public\\.'+name+' \\([\\s\\S]*?\\n\\);'))?.[0];assert(ddl,name+' canonical DDL missing');await workflowPg.exec(ddl);}
+    for(const name of workflowTables){let offset=0,count=0;for(;;){const begin=generated.sql.indexOf('INSERT INTO public.'+name+' ',offset);if(begin<0)break;const end=generated.sql.indexOf(';\n',begin);assert(end>begin);await workflowPg.exec(generated.sql.slice(begin,end+1));offset=end+2;count++;}assert(count>0,name+' exported SQL absent');}
+    const checkPg=async()=>{for(const name of workflowTables){const rows=(await workflowPg.query('select * from public.'+name)).rows as Row[];const expected=source.tables.get(name)!;const pk=BACKUP_TABLES.find(t=>t.name===name)!.pk;assert.equal(rows.length,expected.length,name);for(const wanted of expected){const actual=rows.find(r=>r[pk]===wanted[pk])!;assert(actual,name+' missing PK');for(const [field,value]of Object.entries(wanted)){if(value&&/(?:_at|lease_until)$/.test(field))assert.equal(new Date(actual[field]).toISOString(),new Date(value as string).toISOString(),name+'.'+field);else assert.deepEqual(actual[field],value,name+'.'+field);}}}};
+    await checkPg();
+    pass('Exported Gazette request/outbox and Sinhala chat SQL executes against actual PostgreSQL types, foreign keys, status constraints, timestamps and recipient arrays');
+    const pgClient=new FakeDB('https://real-pg-target.invalid');
+    pgClient.from=((name:string)=>{
+      assert(workflowTables.includes(name));let mode='delete',payload:Row[]=[],pk='id';
+      const query:any={delete:()=>{mode='delete';return query;},not:()=>query,upsert:(rows:Row[],options:{onConflict:string})=>{mode='upsert';payload=rows;pk=options.onConflict;return query;},then:(resolve:any,reject:any)=>(async()=>{
+        if(mode==='delete')await workflowPg.exec('delete from public.'+name);
+        else if(payload.length){const cols=Object.keys(payload[0]);assert(cols.every(c=>/^[a-z_]+$/.test(c)));const list=cols.map(c=>'"'+c+'"').join(',');await workflowPg.query('insert into public.'+name+' ('+list+') select '+list+' from jsonb_populate_recordset(null::public.'+name+',$1::jsonb) on conflict ('+pk+') do update set '+cols.filter(c=>c!==pk).map(c=>'"'+c+'"=excluded."'+c+'"').join(','),[JSON.stringify(payload)]);}
+        return {error:null,data:[]};
+      })().then(resolve,reject)};return query;
+    }) as any;
+    // The production Browser Import engine performs the deletes/upserts here;
+    // only the HTTP transport is replaced by real local PostgreSQL statements.
+    for(let round=0;round<2;round++){const result=await restoreBackup(inserts,progress,{client:pgClient as any,onlyTables:workflowTables});assert.deepEqual(result.errors,[]);await checkPg();}
+    pass('Actual Browser Import engine restores and re-restores workflow rows into real PostgreSQL without duplicates or changes to revocations, mail acknowledgements or chat text');
+  }finally{await workflowPg.close();}
   const imageInserts = inserts.filter((r: any) => r.table === 'site_images_backup');
   const photoRows = imageInserts.filter((r: any) => r.values[r.cols.indexOf('path')] === encodedKey);
   assert.equal(photoRows.length, 1); assert.equal(photoRows[0].values[photoRows[0].cols.indexOf('data_base64')], Buffer.from(imageBytes).toString('base64'));
@@ -279,6 +321,7 @@ try {
   assert.equal(target.tables.get('profiles')!.find(r=>r.id==='77777777-7777-4777-8777-777777777777')!.area,'පඬුවස්නුවර');
   assert.equal(target.tables.get('profiles')!.find(r=>r.id==='88888888-8888-4888-8888-888888888888')!.area,null);
   pass('Registered account area and legacy unspecified value survive full backup/import unchanged');
+  assertWorkflowData(target);pass('Full SQL export/import preserves pending/approved/revoked Gazette access, SMTP accepted/sent/cancelled state and Sinhala Live Chat sessions/messages/events exactly');
   assert.deepEqual(target.tables.get('business_services')![0].features_en,serviceFeatures);assert.deepEqual(target.tables.get('business_services')![0].features_si,[]);
   pass('Browser data import restores business feature arrays as arrays, not JSON/array TEXT');
 
@@ -369,6 +412,14 @@ try {
   legacy.tables.set('system_settings',[]);legacy.missingTables = new Set(['gazette_events']);
   await assert.rejects(generateBackupSql(progress,legacy as any,'https://fixture-site.invalid'),/incomplete tables/);
   pass('An installed-but-unreadable Gazette feature or partial migration still aborts full backup; no silent data loss');
+  const preAccess=new FakeDB('https://pre-access.invalid');preAccess.missingTables=new Set(['gazette_access_requests','gazette_access_mail']);preAccess.tables.set('system_settings',[{key:'gazette_schema_version',value:'2'}]);
+  const preAccessSnapshot=await generateBackupSql(progress,preAccess as any,'https://fixture-site.invalid');
+  assert.deepEqual(preAccessSnapshot.uninstalledFeatures,['gazette-access-v3']);assert(!Object.hasOwn(preAccessSnapshot.tableCounts,'gazette_access_mail'));assert(!preAccessSnapshot.sql.includes('-- Feature gazettes: NOT INSTALLED'));
+  preAccess.tables.set('system_settings',[{key:'gazette_schema_version',value:'3'}]);
+  await assert.rejects(generateBackupSql(progress,preAccess as any,'https://fixture-site.invalid'),/incomplete tables/);
+  preAccess.tables.set('system_settings',[{key:'gazette_schema_version',value:'2'}]);preAccess.missingTables=new Set(['gazette_access_mail']);
+  await assert.rejects(generateBackupSql(progress,preAccess as any,'https://fixture-site.invalid'),/incomplete tables/);
+  pass('Pre-v3 backups explicitly report Gazette access as uninstalled without falsely hiding the installed library; installed or half-migrated missing tables abort export');
   source.failTable = 'board_members'; await assert.rejects(generateBackupSql(progress, source as any, 'https://fixture-site.invalid'), /incomplete tables/); source.failTable = ''; pass('Unreadable DB tables abort full export instead of silently generating partial SQL');
   source.failList = true; await assert.rejects(generateBackupSql(progress, source as any, 'https://fixture-site.invalid'), /listing failed/); source.failList = false; pass('Storage permissions/listing failure aborts full export');
   source.failDownload = encodedKey; await assert.rejects(generateBackupSql(progress, source as any, 'https://fixture-site.invalid', { readMedia: reader }), /media .*download denied/); source.failDownload = ''; pass('Photo download failure aborts export; never silently skips or substitutes stale cached photos');
@@ -447,13 +498,30 @@ try {
   assert.deepEqual(plainZipTarget.files.get(`gazettes/${gazettePath}`)!.bytes,gazetteBytes);
   assert.equal(plainZipTarget.tables.get('gazettes')![0].downloads,2);
   assert((await reexport(plainZipTarget)).mediaAudit.verified);
-  for(const name of ['gazette_access_requests','gazette_access_mail'])assert.deepEqual(plainZipTarget.tables.get(name),source.tables.get(name));
+  assertWorkflowData(plainZipTarget);
   assert.equal(plainZipTarget.tables.get('profiles')![0].notification_email,'member@example.com');
   assert.equal(plainZipTarget.tables.get('system_settings')!.find(row=>row.key==='gazette_access_required')!.value,'1');
   const accessNotReady=new FakeDB('https://not-ready.invalid');accessNotReady.gazetteAccessReady=false;
   await assert.rejects(restoreBackup(parseBackupSql(await zip.file('database.sql')!.async('string')),progress,{client:accessNotReady as any}),/Gazette access v3 SQL/);
   assert.equal(accessNotReady.deletes.length,0);assert.equal(accessNotReady.uploads.length,0);
   pass('ZIP import preserves real Gazette grants, server timestamps, email routes/addresses, typed SMTP acknowledgements and download toggle; missing v3 SQL fails before side effects');
+  for(const notification_email of ['member@example.com',null]){
+    const emailOnly=new FakeDB('https://email-only.invalid');emailOnly.gazetteAccessReady=false;
+    const rows=parseBackupSql(`INSERT INTO public.profiles (id,notification_email) VALUES ('11111111-1111-4111-8111-111111111111',${notification_email===null?'NULL':"'member@example.com'"});`);
+    await restoreBackup(rows,progress,{client:emailOnly as any,onlyTables:['profiles']});
+    assert.equal(emailOnly.tables.get('profiles')![0].notification_email,notification_email);assert(!emailOnly.rpcCalls.includes('gazette_access_ready'));
+    const missingEmail=new FakeDB('https://email-missing.invalid');missingEmail.notificationEmailReady=false;
+    await assert.rejects(restoreBackup(rows,progress,{client:missingEmail as any,onlyTables:['profiles']}),/registration email SQL update/);
+    assert.equal(missingEmail.deletes.length,0);assert.equal(missingEmail.uploads.length,0);
+  }
+  pass('Email-only profile restore does not require Gazette SQL, while a missing email column (including NULL values) fails safely before any upload/wipe');
+  const settingsOnly=new FakeDB('https://selected-settings.invalid');settingsOnly.gazetteAccessReady=false;settingsOnly.notificationEmailReady=false;settingsOnly.areaSchemaReady=false;settingsOnly.restoreAllowed=false;
+  await restoreBackup(parseBackupSql(await zip.file('database.sql')!.async('string')),progress,{client:settingsOnly as any,onlyTables:['system_settings']});
+  assert.deepEqual(settingsOnly.rpcCalls,[]);assert.deepEqual(settingsOnly.deletes,['system_settings']);
+  const emptyAccess=new FakeDB('https://empty-access.invalid');emptyAccess.gazetteAccessReady=false;
+  await assert.rejects(restoreBackup([],progress,{client:emptyAccess as any,onlyTables:['gazette_access_mail'],tableCounts:{gazette_access_mail:0}}),/Gazette access v3 SQL/);
+  assert.equal(emptyAccess.deletes.length,0);
+  pass('Selected-table import checks only selected features; empty outbox restores still require readiness before deleting existing jobs');
   pass('Normal ZIP private Gazette PDF is extracted, imported and re-exported with exact bytes and counters');
 
   const encryptedZip = await JSZip.loadAsync(await (await generateBackupZip(progress, { ...zipOptions, encryptPassword: 'fixture-password' })).arrayBuffer());
@@ -488,6 +556,7 @@ try {
   assert.equal(encryptedTarget.tables.get('gazettes')![0].views,7);
   assert.equal(encryptedTarget.tables.get('profiles')!.find(r=>r.id==='77777777-7777-4777-8777-777777777777')!.area,'පඬුවස්නුවර');
   assert.equal(encryptedTarget.tables.get('gazette_events')!.length,1);
+  assertWorkflowData(encryptedTarget);pass('Encrypted ZIP restores all Gazette workflow statuses, durable mail acknowledgement arrays and Sinhala chat records exactly, without leaking plaintext media');
   assert.deepEqual(encryptedTarget.tables.get('business_services')![0].features_en,serviceFeatures);assert.deepEqual(encryptedTarget.tables.get('business_services')![0].features_si,[]);
   pass('Encrypted ZIP feature arrays also restore with exact element types and contents');
   const encryptedCounts=registrationAreaCounts(encryptedTarget.tables.get('profiles')!);for(const area of REGISTRATION_AREAS)assert.equal(encryptedCounts.get(area),1);assert.equal(encryptedCounts.get(UNSPECIFIED_AREA),1);

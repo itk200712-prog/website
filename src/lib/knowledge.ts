@@ -14,6 +14,7 @@
 // ============================================================================
 
 import { cleanText } from "./chatbot";
+import { conversationQuestion, knowledgeFollowUp, needsKnowledgeContext, SINHALA_QUESTION_EXAMPLES } from "./chatbot-language";
 import { SITE } from "./seed";
 import type {
   BoardMember,
@@ -112,13 +113,19 @@ const STOPWORDS = new Set([
   "karanna", "karanne", "ganna", "ganne", "wenne", "weda", "da", "thawa", "visthara",
   "tikak", "ona", "one", "onee", "oona", "oni", "awashya", "awashyai", "labenne", "kiyada", "keeyada",
   "karaganna", "karaganne", "karagannawa", "karala", "karunakarala", "karunakara",
+  "denna", "kiyannako", "kiyanawada", "gana", "widiya", "widiyata", "podi", "puluvanda", "ahakida", "monada", "kohomadha",
+  "කරන්නකෝ", "කියන්නකෝ", "දෙන්නකෝ", "පොඩි", "පුලුවන්ද", "ගැනත්", "තියෙන්නෙ", "වෙලා",
+  "mokakdha", "monawadha", "kohomadha", "kiyala", "tika", "tikath", "gannada",
 ]);
 
 // Frequent romanised Sinhala / alternate spellings are folded onto the word
 // used in the site's English copy, so one index can answer in all three forms.
 const SYNONYMS: Record<string, string> = {
   // Romanised Sinhala → the English word used in the site copy
-  samajika: "member",
+  samajika: "member", samajikayek: "member", samajikayeku: "member", samajikathvaya: "membership",
+  bankuwe: "bank", bankuve: "bank", rakshana: "insurance", rakshanaya: "insurance",
+  wahanayak: "vehicle", wahana: "vehicle", kuliyata: "hire",
+  "ලියකියවිලි": "documents", "ලියකියවිල්ලක්": "documents", "බැංකුවේ": "bank", "බැංකුවෙ": "bank",
   samajikathwaya: "membership",
   samajikatwaya: "membership",
   samajikatvaya: "membership",
@@ -237,6 +244,22 @@ const SYNONYMS: Record<string, string> = {
   insuarance: "insurance",
   insurence: "insurance",
 
+  // Colloquial message spellings: fold words, never invent factual answers.
+  wisthara: "details", wistharaya: "details", vistharaya: "details",
+  murapadaya: "password", murapade: "password", pasword: "password",
+  amathakai: "forgot", amathaka: "forgot", amathakayi: "forgot",
+  ginuma: "account", ginumak: "account", accountak: "account",
+  liyapadinchiya: "register", registerwenna: "register",
+  gasthu: "fee", gasthuwa: "fee", mudala: "fee",
+  lekhana: "documents", lekana: "documents", liyakiyawili: "documents",
+  nambare: "number", nambaraya: "number", durakathanaankaya: "phone",
+  baganna: "download", bagatha: "download", gazet: "gazette",
+  gasat: "gazette", gaset: "gazette", gazat: "gazette", gasatt: "gazette",
+  "ගැසට්ටුව": "gazette", "ගැසට්": "gazette", "ගැසට්පත්‍රය": "gazette",
+  "පාස්වර්ඩ්": "password", "පාස්වර්ඩ්එක": "password", "මුරපදය": "password",
+  "මුරපදේ": "password", "මුරපද": "password", "අමතකයි": "forgot",
+  "අමතක": "forgot", "ගිණුමක්": "account", "ගිනුමක්": "account",
+  "නම්බර්": "number", "නම්බරය": "number", "නොම්බරය": "number",
   // Common Sinhala-script spelling/inflection variants → canonical site word
   "සබාපති": "සභාපති",
   "සබාපතිගේ": "සභාපති",
@@ -514,6 +537,14 @@ function staticEntries(data: KnowledgeSourceData): KnowledgeEntry[] {
       chips_si: ["සාමාජික සොයන්න"],
       chips_en: ["Find Member"],
       topic: "society-counts",
+    },
+    {
+      id: "society-location", kind: "static", emoji: "📍",
+      title_si: "ප්‍රධාන කාර්යාලයේ පිහිටීම", title_en: "Head office location",
+      body_si: `${SITE.short_si}\n${SITE.address_si}\nමාර්ගය බැලීමට Google Map Link එක ඔබන්න.`,
+      body_en: `${SITE.short_en}\n${SITE.address_en}\nOpen Google Map Link for directions.`,
+      keywords: ["සමුපකාරෙ කොහෙද තියෙන්නේ", "සමූපකාරය කොහෙද", "සමිති ලිපිනය", "samupakare koheda", "society location", "society address", "head office map", "Google Map Link"],
+      href: SITE.map_url, linkLabel_si: "Google Map Link", linkLabel_en: "Google Map Link", topic: "contact-hours",
     },
     {
       id: "contact-hours",
@@ -1142,7 +1173,8 @@ export function buildKnowledgeIndex(data: KnowledgeSourceData): IndexedKnowledge
     ...contentEntries(data),
   ];
 
-  return entries.map((entry) => {
+  return entries.map((source) => {
+    const entry = {...source, keywords: [...source.keywords, ...(SINHALA_QUESTION_EXAMPLES[source.id] ?? [])]};
     const titleTokens = unique(knowledgeTokens(`${entry.title_si} ${entry.title_en}`));
     const keywordTokens = unique(entry.keywords.flatMap((keyword) => knowledgeTokens(keyword)));
     const bodyTokens = unique(knowledgeTokens(`${entry.body_si} ${entry.body_en}`));
@@ -1162,8 +1194,13 @@ export function buildKnowledgeIndex(data: KnowledgeSourceData): IndexedKnowledge
 // Search & scoring
 // ---------------------------------------------------------------------------
 
-function intentBoost(entry: IndexedKnowledgeEntry, queryNorm: string, tokens: Set<string>): number {
+function intentBoost(entry: IndexedKnowledgeEntry, queryNorm: string, tokens: Set<string>, rawQuery: string): number {
   let boost = 0;
+  // Keep question grammar for intent: stopword removal deliberately erases
+  // words like "how/wenne", but joining is not the same as counting members.
+  const raw = normalizeKnowledgeText(rawQuery);
+  if (entry.id === 'membership-apply' && /(?:member|සාමාජික|samajik)/.test(raw) && /(?:become|join|apply|wenna|wenne|වෙන්න|වෙන්නේ|අයදුම්)/.test(raw)) boost += 35;
+  if (entry.id === 'contact-hours' && /(?:office.*phone|head office.*number|කාර්යාල.*දුරකථන)/.test(raw)) boost += 22;
   const has = (pattern: RegExp) => pattern.test(queryNorm);
 
   const phoneIntent = has(/phone|telephone|number|contact|call|manager|දුරකථන|අංකය|අංකයක්|නොම්බරය|අමතන්න|සම්බන්ද|සම්බන්ධ|කළමනාකරු|nombare|ankaya|durakathana|sambanda|sambandha|katha/);
@@ -1248,6 +1285,7 @@ function scoreEntry(
   entry: IndexedKnowledgeEntry,
   queryTokens: string[],
   queryNorm: string,
+  rawQuery: string,
 ): { score: number; matched: number } {
   const querySet = new Set(queryTokens);
   const titleSet = new Set(entry.titleTokens);
@@ -1301,7 +1339,7 @@ function scoreEntry(
     if (titleSet.has(onlyToken) || keywordSet.has(onlyToken)) score += 8;
   }
 
-  score += intentBoost(entry, queryNorm, querySet);
+  score += intentBoost(entry, queryNorm, querySet, rawQuery);
   return { score, matched };
 }
 
@@ -1309,12 +1347,13 @@ export function searchKnowledge(
   query: string,
   index: IndexedKnowledgeEntry[],
 ): KnowledgeResult | null {
+  query = conversationQuestion(query);
   const queryTokens = unique(knowledgeTokens(query));
   if (!queryTokens.length) return null;
   const queryNorm = ` ${queryTokens.join(" ")} `;
 
   const scored = index
-    .map((entry) => ({ entry, ...scoreEntry(entry, queryTokens, queryNorm.trim()) }))
+    .map((entry) => ({ entry, ...scoreEntry(entry, queryTokens, queryNorm.trim(), query) }))
     .sort((a, b) => b.score - a.score || b.matched - a.matched);
 
   const top = scored[0];
@@ -1323,6 +1362,15 @@ export function searchKnowledge(
   const threshold = queryTokens.length === 1 ? 12 : queryTokens.length === 2 ? 16 : 20;
   if (top.score < threshold || top.matched < 1) return null;
   if (queryTokens.length >= 3 && top.matched < 2) return null;
+
+  // A generic location/address token is not evidence about an unknown place.
+  // Keep named public branches searchable, but never answer "Tokyo address"
+  // or "Sigiriya location" using our head office or an unrelated division.
+  if (/(?:\blocation\b|\baddress\b|\bdirections?\b|ලිපිනය|කොහෙද|කොහේද)/i.test(query)) {
+    const neutral = new Set(['location','address','direction','map','google','office','head','branch','branche','තැන','ලිපිනය','කාර්යාල','ශාඛා']);
+    const names = queryTokens.filter(token => !neutral.has(token));
+    if (names.length && !names.some(token => top.entry.titleTokens.includes(token) || top.entry.keywordTokens.includes(token))) return null;
+  }
 
   const second = scored.find((candidate) => candidate.entry.topic !== top.entry.topic);
   const close = second
@@ -1355,4 +1403,24 @@ export function answerSiteQuestion(
   data: KnowledgeSourceData,
 ): KnowledgeResult | null {
   return searchKnowledge(query, buildKnowledgeIndex(data));
+}
+
+/** Follow-ups resolve only inside the last verified topic, never by searching a
+ * topic's internal ID as text. Missing/deleted entries discard context safely. */
+export function searchKnowledgeConversation(
+  query: string, index: IndexedKnowledgeEntry[], lastEntryId?: string,
+): KnowledgeResult | null {
+  const followUp = knowledgeFollowUp(query);
+  const previous = lastEntryId ? index.find(entry => entry.id === lastEntryId) : undefined;
+  if (!previous && needsKnowledgeContext(query)) return null;
+  if (!followUp || !previous) return searchKnowledge(query, index);
+  const topic = previous.topic ?? previous.id;
+  const scope = index.filter(entry => (entry.topic ?? entry.id) === topic);
+  let entry = previous;
+  if (followUp === 'phone') entry = scope.find(e => e.kind === 'business-contact') ?? previous;
+  if (followUp === 'location' && topic === 'contact-hours') entry = scope.find(e => e.id === 'society-location') ?? previous;
+  if (followUp === 'services') entry = scope.find(e => e.kind === 'business-services') ?? previous;
+  // Full verified copy remains the answer; never fabricate missing phone,
+  // address, rates or eligibility from a pronoun in a visitor message.
+  return {entry, score: 100, matched: 1, ambiguous: false, alternatives: [entry]};
 }

@@ -33,6 +33,8 @@ const securityHeaders = (_isDev: boolean) => [
 const nextConfig: NextConfig = {
   // 🔐 framework fingerprint එක ඉවත් කරයි (pentest report: x-powered-by)
   poweredByHeader: false,
+  // Inline CID artwork must ship with every SMTP-capable serverless route.
+  outputFileTracingIncludes: { '/api/**': ['./public/images/mail-approved.png', './public/images/mail-notification.png'] },
   // ⚡ lucide icons ටික විතරක් bundle එකට ගනී — page JS එක සැහැල්ලු වේ
   experimental: {
     optimizePackageImports: ["lucide-react"],

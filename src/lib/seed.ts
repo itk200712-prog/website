@@ -23,6 +23,7 @@ export const SITE = {
   est: "1976-10-06",
   address_si: "කුරුණෑගල පාර, හෙට්ටිපොල, ශ්‍රී ලංකාව",
   address_en: "Kurunegala Rd, Hettipola, Sri Lanka",
+  map_url: "https://maps.app.goo.gl/JFbV9o8sknmp1jDy7",
   phones: ["037 229 1011", "076 424 7716"],
   email: "panduwasnuwara@mpcs.lk",
   hours_si: ["සඳුදා සිට සිකුරාදා දක්වා ඕනෑම දිනක : පෙ.ව 8.30 – ප.ව 5.30", "සෙනසුරාදා : පෙ.ව 8.30 – ප.ව 1.30", "ඉරිදා සහ රජයේ නිවාඩු දින වසා ඇත"],

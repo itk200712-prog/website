@@ -146,7 +146,7 @@ export function SiteFooter() {
                 <MapPin size={17} className="text-slate-500 shrink-0 mt-0.5" />
                 <div>
                   <a
-                    href={`https://maps.google.com/?q=${encodeURIComponent(SITE.address_en)}`}
+                    href={SITE.map_url}
                     target="_blank"
                     rel="noreferrer"
                     className="text-slate-200 hover:text-white hover:underline"
