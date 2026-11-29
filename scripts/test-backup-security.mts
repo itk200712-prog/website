@@ -111,6 +111,13 @@ try {
     pass(name + ': invalid sessions and malformed user IDs cannot reach privileged profile lookup');
     role = 'superadmin'; const allowed = await route(request({ Authorization: 'Bearer synthetic-session' }));
     assert.equal(allowed.status, 200); assert(allowed.headers.get('cache-control')?.includes('private')); assert.equal(allowed.headers.get('x-content-type-options'), 'nosniff');
+    if(name==='schema'){
+      const text=await allowed.text();assert(text.startsWith(readFileSync('supabase/schema.sql','utf8')));
+      const { BACKUP_SQL_SUPPLEMENTS }=await import('../src/lib/backup-sql-supplements.generated');
+      for(const file of BACKUP_SQL_SUPPLEMENTS){assert(text.includes('-- BEGIN BACKUP SQL SOURCE: '+file.path));assert(text.includes(readFileSync(file.path,'utf8')));}
+      assert(text.includes('member_registration_email_required_ready'));
+      pass('Authorized schema route serves the exact canonical required-email SQL plus every supplemental installer; no client-side SQL execution');
+    }
     pass(name + ': verified superadmin succeeds with private/no-store/nosniff response');
     assert.equal((await route(request({ 'x-backup-secret': 'wrong synthetic value' }))).status, 401);
     assert.equal((await route(request({ 'x-backup-secret': cron }))).status, 200);

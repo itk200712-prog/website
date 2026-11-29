@@ -1,5 +1,12 @@
 # Backup / Import සම්පූර්ණතා පරීක්ෂාව
 
+## SQL backup සහ run කිරීම
+
+- Root `schema.sql` එකේ canonical `supabase/schema.sql` සහ `supabase/` යටතේ සියලු supplemental `.sql` files, path markers සමඟ ඇතුළත් වේ. Build වෙලාවේ නව SQL files ද ස්වයංක්‍රීයව හඳුනාගනී. Canonical schema එකම ප්‍රධාන source එකයි; අලුත් migration fragments හදන්න අවශ්‍ය නැත.
+- `SQL-INVENTORY.json` එකේ SQL source ලැයිස්තුව, combined schema SHA-256 සහ data encryption තත්ත්වය ඇත. `SQL-INSTALLATION-SI.txt` එකේ owner-run පිළිවෙළ සහ ආරක්ෂක සීමා ඇත. දෙකම ZIP manifest hash/size පරීක්ෂාවට ඇතුළත් වේ.
+- Fresh Supabase project: owner ලෙස review කළ `schema.sql` මුලින් run කර, පසුව data restore කරන්න. Canonical required-email registration, Gazette, chat සහ timer ඇතුළත් වේ. Supplemental blocks සඳහා අනාගත dependency order owner review කළ යුතුයි.
+- Browser Import SQL execute නොකරයි. Existing project update එකකට අදාළ canonical update blocks review කරන්න. Live database එකේ අතින් එකතු කළ arbitrary objects හෝ hosting/env මෙයින් dump නොවේ.
+
 ## නිවැරදි කළ දේ
 
 - Director Board photos ඇතුළු `site-images` ගොනු **URL පමණක් නොව සැබෑ bytes සමඟ** SQL backup එකට ඇතුළත් වේ. සාමාන්‍ය ZIP එකක `media/board/…` යටතේ Board photo files ද වෙනම දැකිය හැක.

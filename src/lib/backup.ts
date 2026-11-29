@@ -1250,6 +1250,36 @@ export async function generateBackupZip(
     if (typeof schemaText === "string" && schemaText.length > 1000) {
       schemaSha256 = await sha256Hex(schemaText);
       await addFile("schema.sql", schemaText);
+      const sqlSources = ["supabase/schema.sql", ...Array.from(
+        schemaText.matchAll(/^-- BEGIN BACKUP SQL SOURCE: (supabase\/[a-zA-Z0-9_./-]+\.sql)$/gm), match => match[1]
+      )];
+      await addFile("SQL-INVENTORY.json", JSON.stringify({
+        version: 1, generatedAt, schemaFile: "schema.sql", schemaSha256,
+        sourceFiles: sqlSources, dataFile: "database.sql", dataEncrypted: !!opts?.encryptPassword,
+        execution: "Owner-reviewed manual SQL only; Browser Import never executes SQL.",
+        scope: "Repository-managed SQL under supabase/. Not a live PostgreSQL object dump or hosting/environment backup.",
+      }, null, 2));
+      await addFile("SQL-INSTALLATION-SI.txt", [
+        "SQL ස්ථාපනය / Restore උපදෙස්",
+        "",
+        "මෙම build එකේ SQL sources: " + sqlSources.join(", "),
+        "schema.sql එකේ canonical schema සහ ඉහත supplemental SQL සියල්ල ඇතුළත් වේ.",
+        "Mandatory registration email, areas, Gazette/access, chat, RLS/functions/triggers සහ backup timer SQL ඇතුළත් වේ.",
+        "",
+        "1) මුලින් පවතින database/storage එකේ ආරක්ෂිත backup එකක් ගන්න. SQL review කර isolated project එකක පරීක්ෂා කරන්න.",
+        "2) අලුත් Supabase project එකකදී database owner ලෙස SQL Editor තුළ schema.sql මුලින් run කරන්න.",
+        "3) ඉන්පසු දත්ත restore කරන්න: Admin Browser Import හෝ owner-reviewed database.sql ක්‍රමයෙන් එකක් තෝරන්න.",
+        "   Encrypted database.sql එක SQL Editor තුළ සෘජුව run නොකරන්න; app එකෙන් නිවැරදි password එක දී decrypt/verify කරන්න.",
+        "4) Existing project update එකකට schema.sql හි අදාළ canonical update blocks review කර run කරන්න; දත්ත import කිරීම අනිවාර්ය නැත.",
+        "5) schema.sql හි timer installer ඇතුළත් බැවින් site-source/supabase/scheduled-backup.sql නැවත වෙනම run කිරීම අවශ්‍ය නැත.",
+        "   SQL අලුතින් එකතු කර ඇත්නම් supplemental blocks පිළිවෙළ/dependencies owner විසින් review කළ යුතුයි.",
+        "6) Source deploy, environment/SMTP/cron secrets, Supabase Auth/storage/provider settings වෙනම සකස් කර තහවුරු කරන්න.",
+        "",
+        "Browser Import එක SQL/source run නොකරයි; complete Supabase Auth, hosting/env හෝ arbitrary live DB objects restore නොකරයි.",
+        "SQL-INVENTORY.json හි source list සහ combined schema SHA-256 ඇත. ZIP manifest එක සියලු files වල size/hash රඳවයි.",
+        "SHA-256 දත්ත වෙනස්වීම හඳුනාගනී; විශ්වාසදායක origin/signature එකක් නොවේ. විශ්වාස නොකරන SQL run නොකරන්න.",
+        "SQL/source/public assets encrypted නොවේ; encrypted data/media ZIP එකක් වුවත් ZIP එක රහසිගතව තබාගන්න.",
+      ].join("\n"));
     }
     else throw new Error("Canonical schema is empty/incomplete");
   } catch (e) { throw new Error(`Full backup stopped — schema.sql: ${(e as Error).message}`); }
@@ -1328,6 +1358,7 @@ export async function generateBackupZip(
       "Features not installed at snapshot time: " + (uninstalledFeatures.join(", ") || "none"),
       "",
       "මේ ZIP එකේ app backup inventory:",
+      "  • SQL-INVENTORY.json / SQL-INSTALLATION-SI.txt — SQL sources, hash සහ owner-run උපදෙස්",
       "  • schema.sql            — database ව්‍යුහය: tables + RLS + functions (live chat logic ඇතුළුව)",
       "  • database.sql          — සියලු installed app data: tables " + Object.keys(tableCounts).length + "ම (members, voters, settings, emails,",
       "                          board, business, news, gallery, messages, live chat, applications,",

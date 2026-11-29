@@ -275,3 +275,24 @@ writeFileSync(join(root, "src/lib/backup-timer-sql.generated.ts"), `// Generated
 
 const gazetteSql = schemaText.split("-- GAZETTE LIBRARY MIGRATION START\n")[1]?.split("-- GAZETTE LIBRARY MIGRATION END")[0]?.trim() ?? "";
 writeFileSync(join(root, "src/lib/gazette-sql.generated.ts"), `// Generated from the gazette section of canonical schema.sql. No secrets.\nexport const GAZETTE_INSTALL_SQL = ${JSON.stringify(gazetteSql)};\n`);
+
+// All repository-owned SQL installers are archived by the authenticated schema
+// route. Never import this generated module from a client component.
+const sqlSupplements = [];
+function collectSql(dir) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isSymbolicLink()) throw new Error("SQL backup refuses symbolic links: " + entry.name);
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) collectSql(full);
+    else if (/\.sql$/i.test(entry.name)) {
+      const path = relative(root, full).split("\\").join("/");
+      if (!/^supabase\/[a-zA-Z0-9_./-]+\.sql$/.test(path)) throw new Error("Unsupported SQL backup path: " + path);
+      if (path !== "supabase/schema.sql") sqlSupplements.push({ path, content: readFileSync(full, "utf8") });
+    }
+  }
+}
+collectSql(join(root, "supabase"));
+sqlSupplements.sort((a, b) => a.path.localeCompare(b.path, "en"));
+writeFileSync(join(root, "src/lib/backup-sql-supplements.generated.ts"),
+  `// Generated server-only SQL inventory. Serve only after backup authorization.\nexport const BACKUP_SQL_SUPPLEMENTS: { path: string; content: string }[] = ${JSON.stringify(sqlSupplements)};\n`);
+console.log(`SQL backup: canonical schema + ${sqlSupplements.length} supplemental SQL files`);

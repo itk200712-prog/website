@@ -12,7 +12,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 // `.sql` files next.config.ts loader එකෙන් string එකක් ලෙස import වේ (server bundle එකේ විතරයි)
-import { BACKUP_TIMER_SQL } from "@/lib/backup-timer-sql.generated";
+import { BACKUP_SQL_SUPPLEMENTS } from "@/lib/backup-sql-supplements.generated";
 import schemaSql from "../../../../../supabase/schema.sql";
 
 export const runtime = "nodejs";
@@ -67,7 +67,9 @@ function deny(status = 403) {
 
 function sendSchema() {
   const base = typeof schemaSql === "string" ? schemaSql : String(schemaSql ?? "");
-  const text = base.length >= 500 ? `${base}\n\n-- Backup timer installer (same combined schema.sql)\n${BACKUP_TIMER_SQL}` : base;
+  const text = base.length >= 500 ? `${base}${BACKUP_SQL_SUPPLEMENTS.map(file =>
+    `\n\n-- BEGIN BACKUP SQL SOURCE: ${file.path}\n${file.content}\n-- END BACKUP SQL SOURCE: ${file.path}\n`
+  ).join("")}` : base;
   if (text.length < 500) {
     return NextResponse.json({ ok: false, reason: "schema_missing" }, { status: 500 });
   }
