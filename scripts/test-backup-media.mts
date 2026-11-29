@@ -41,7 +41,10 @@ globalThis.fetch = (async (url: any, init?: RequestInit) => {
   if (u.pathname === '/rest/v1/profiles') return Response.json([{ role: mockRole }]);
   assert(PUBLIC_ASSET_FILES.includes(decodeURIComponent(u.pathname.slice(1))), `Unexpected fixture asset ${u.pathname}`);
   if (u.pathname === httpFailure) return new Response('not found', { status: 404 });
-  return new Response(imageBytes, { headers: { 'Content-Type': 'image/png' } });
+  const assetPath = decodeURIComponent(u.pathname.slice(1));
+  const assetBytes = ['images/mail-approved.png', 'images/mail-notification.png'].includes(assetPath)
+    ? new Uint8Array(readFileSync('public/' + assetPath)) : imageBytes;
+  return new Response(assetBytes, { headers: { 'Content-Type': 'image/png' } });
 }) as typeof fetch;
 
 class FakeDB {
@@ -479,6 +482,49 @@ try {
   assert(archivedSchema.includes('MEMBER REGISTRATION AREAS MIGRATION START'));assert(archivedSchema.includes('live_officer_service_open(clock_timestamp())'));assert(archivedSchema.includes('can_restore_gazettes'));assert(archivedSchema.includes("gazette_schema_version','3"));
   assert(!Object.keys(zip.files).some(path=>/(^|\/)\.env(?:\.|$)/.test(path)));
   pass('Normal ZIP carries every actual release source byte plus canonical Gazette-v3/signup SQL, with no environment files');
+  assert.equal(archivedSchema,readFileSync('supabase/schema.sql','utf8'));
+  assert(archivedSchema.includes('member_registration_email_required_ready'));
+  assert(archivedSchema.includes("if not public.valid_registration_email(meta->>'notification_email')"));
+  assert((await zip.file('site-source/src/app/register/page.tsx')!.async('string')).includes('Email address (required)'));
+  assert((await zip.file('site-source/src/lib/knowledge.ts')!.async('string')).includes('A valid real email address is required'));
+  pass('Exported ZIP contains the exact mandatory-email canonical SQL, required registration UI, validation and current chatbot instructions');
+  const verifyRequiredEmailRestore=async(sqlPayload:string,schemaPayload:string)=>{
+    const pg=new PGlite();
+    const ids=['77777777-7777-4777-8777-777777777777','88888888-8888-4888-8888-888888888888'];
+    try{
+      await pg.exec(`create role anon;create role authenticated;create role service_role;create schema auth;
+        create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb default '{}');
+        create function auth.uid() returns uuid language sql as $$select null::uuid$$;
+        create function public.is_admin() returns boolean language sql as $$select true$$;
+        create table public.profiles(id uuid primary key references auth.users(id),full_name text,nic text unique,phone text,auth_email text,role text default 'member',status text default 'active',password_display text default '');`);
+      const migration=schemaPayload.split('-- MEMBER REGISTRATION AREAS MIGRATION START')[1].split('-- MEMBER REGISTRATION AREAS MIGRATION END')[0];
+      await pg.exec(migration);await pg.exec(migration);
+      for(const id of ids)await pg.query('insert into auth.users(id,email) values($1,$2)',[id,id+'@members.mpcs.lk']);
+      await pg.query('insert into public.profiles(id,notification_email) values($1,null)',[ids[1]]);
+      const targetPg=new FakeDB('https://pg-email-restore.invalid');
+      targetPg.rpc=async(name:string)=>{assert(['member_registration_ready','member_notification_email_ready'].includes(name));return {data:(await pg.query('select public.'+name+'() as ready')).rows[0].ready as boolean,error:null};};
+      targetPg.from=((name:string)=>{
+        assert.equal(name,'profiles');let payload:Row[]|null=null,offset=0,end=999;
+        const query:any={upsert:(rows:Row[])=>{payload=rows;return query;},select:()=>query,range:(a:number,b:number)=>{offset=a;end=b;return query;},delete:()=>assert.fail('Profile restore must never delete accounts'),then:(resolve:any,reject:any)=>(async()=>{
+          if(payload?.length){const cols=Object.keys(payload[0]);assert(cols.every(c=>/^[a-z_]+$/.test(c)));const list=cols.map(c=>'"'+c+'"').join(',');await pg.query('insert into public.profiles ('+list+') select '+list+' from jsonb_populate_recordset(null::public.profiles,$1::jsonb) on conflict(id) do update set '+cols.filter(c=>c!=='id').map(c=>'"'+c+'"=excluded."'+c+'"').join(','),[JSON.stringify(payload)]);return {error:null,data:[]};}
+          return {error:null,data:(await pg.query('select id from public.profiles order by id limit $1 offset $2',[end-offset+1,offset])).rows};
+        })().then(resolve,reject)};return query;
+      }) as any;
+      const profileInserts=parseBackupSql(sqlPayload).filter(row=>row.table==='profiles'&&ids.includes(String(row.values[row.cols.indexOf('id')])));
+      assert.equal(profileInserts.length,2);
+      for(let round=0;round<2;round++){
+        const result=await restoreBackup(profileInserts,progress,{client:targetPg as any,onlyTables:['profiles']});assert.deepEqual(result.errors,[]);
+        const rows=(await pg.query('select id,area,notification_email from public.profiles order by id')).rows;
+        assert.equal(rows.length,2);assert.equal(rows[0].notification_email,'member@example.com');assert.equal(rows[0].area,REGISTRATION_AREAS[0]);assert.equal(rows[1].notification_email,null);assert.equal(rows[1].area,null);
+      }
+      const missing='99999999-9999-4999-8999-999999999999';
+      await assert.rejects(pg.query('insert into auth.users(id,email,raw_user_meta_data) values($1,$2,$3::jsonb)',[missing,'123456789000@members.mpcs.lk',JSON.stringify({registration_source:'public-member-v2',nic:'123456789000',full_name:'Fixture signup',phone:'0771234567',area:REGISTRATION_AREAS[0]})]),/valid registration email is required/);
+      assert.equal((await pg.query('select id from auth.users where id=$1',[missing])).rows.length,0);
+    }finally{await pg.close();}
+  };
+  await verifyRequiredEmailRestore(await zip.file('database.sql')!.async('string'),archivedSchema);
+  pass('Actual normal-ZIP profile Browser Import re-restores real email plus legacy NULL accounts into PostgreSQL twice; archived schema still blocks new email-less signup atomically');
+
   const recoveredSource=mkdtempSync(join(tmpdir(),'release-source-recovery-'));
   try{
     for(const file of SITE_SOURCE_FILES){const dest=join(recoveredSource,file.path);mkdirSync(dirname(dest),{recursive:true});writeFileSync(dest,await zip.file(`site-source/${file.path}`)!.async('uint8array'));}
@@ -562,6 +608,11 @@ try {
   const encryptedCounts=registrationAreaCounts(encryptedTarget.tables.get('profiles')!);for(const area of REGISTRATION_AREAS)assert.equal(encryptedCounts.get(area),1);assert.equal(encryptedCounts.get(UNSPECIFIED_AREA),1);
   for(const file of SITE_SOURCE_FILES)assert.equal(await encryptedZip.file(`site-source/${file.path}`)!.async('string'),file.content);
   pass('Encrypted ZIP decrypt/import restores all 52 area values/counts and retains every current design/feature source file exactly');
+  const encryptedSchema=await encryptedZip.file('schema.sql')!.async('string');assert.equal(encryptedSchema,archivedSchema);
+  await verifyRequiredEmailRestore(plain,encryptedSchema);
+  for(const art of ['mail-approved.png','mail-notification.png'])assert.deepEqual(await encryptedZip.file('site-assets/public/images/'+art)!.async('uint8array'),new Uint8Array(readFileSync('public/images/'+art)));
+  pass('Encrypted ZIP recovers the same required-email SQL/profile behavior and exact professional-email artwork, while preserving private-media encryption');
+
 
   const encryptedAgain=await reexport(encryptedTarget);
   assert(encryptedAgain.mediaAudit.verified);

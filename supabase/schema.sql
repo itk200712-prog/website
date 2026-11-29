@@ -1954,6 +1954,18 @@ do $constraint$ begin
 end $constraint$;
 create index if not exists profiles_area_id_idx on public.profiles(area,id);
 
+-- Only new public registrations require a real notification email. Do not add
+-- NOT NULL to profiles: legacy accounts and administrator backup restores may
+-- legitimately have NULL and must not be deleted or locked out.
+create or replace function public.valid_registration_email(value text)
+returns boolean language sql immutable set search_path='' as $email$
+ select coalesce(char_length(btrim(value)) between 3 and 254
+  and btrim(value) ~ '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+$'
+  and lower(btrim(value)) !~ '@members[.]mpcs[.]lk$',false);
+$email$;
+revoke all on function public.valid_registration_email(text) from public;
+grant execute on function public.valid_registration_email(text) to anon,authenticated,service_role;
+
 -- The trusted Auth INSERT transaction writes the selected area even when email
 -- confirmation is enabled and the browser has no session yet. Never trust a role
 -- supplied in user metadata; never store passwords in auth user metadata.
@@ -1969,7 +1981,7 @@ begin
  if lower(coalesce(new.email,'')) <> lower(n)||'@members.mpcs.lk' then raise exception 'Registration NIC/email mismatch'; end if;
  if char_length(btrim(coalesce(meta->>'full_name',''))) not between 1 and 180 then raise exception 'Invalid registration name'; end if;
  if coalesce(meta->>'phone','') !~ '^(0[0-9]{9}|[+]94[0-9]{9}|94[0-9]{9})$' then raise exception 'Invalid registration phone'; end if;
- if coalesce(meta->>'notification_email','')<>'' and (char_length(meta->>'notification_email')>254 or meta->>'notification_email' !~ '^[^[:space:]@]+@[^[:space:]@]+[.][^[:space:]@]+$' or lower(meta->>'notification_email') ~ '@members[.]mpcs[.]lk$') then raise exception 'Invalid notification email';end if;
+ if not public.valid_registration_email(meta->>'notification_email') then raise exception 'A valid registration email is required'; end if;
  insert into public.profiles(id,full_name,nic,phone,auth_email,role,status,area,notification_email)
  values(new.id,btrim(meta->>'full_name'),n,meta->>'phone',new.email,'member','active',meta->>'area',nullif(lower(btrim(meta->>'notification_email')),''));
  return new;
@@ -1989,8 +2001,14 @@ begin
  if auth.uid() = new.id and not public.is_admin() then
   if tg_op='INSERT' then
    if not public.valid_registration_area(new.area) then raise exception 'Select a valid registration area'; end if;
+   if not public.valid_registration_email(new.notification_email) then raise exception 'A valid registration email is required'; end if;
   elsif new.area is distinct from old.area and not public.valid_registration_area(new.area) then
    raise exception 'Select a valid registration area';
+  end if;
+  if tg_op='UPDATE' then
+   if new.notification_email is distinct from old.notification_email and not public.valid_registration_email(new.notification_email) then
+    raise exception 'A valid registration email is required';
+   end if;
   end if;
  end if;
  return new;
@@ -2010,6 +2028,13 @@ grant execute on function public.member_registration_ready() to anon,authenticat
 create or replace function public.member_notification_email_ready() returns boolean language sql stable set search_path='' as $$ select true; $$;
 revoke all on function public.member_notification_email_ready() from public;
 grant execute on function public.member_notification_email_ready() to anon,authenticated,service_role;
+-- Distinct from the email-column readiness RPC used by legacy restores.
+-- A previous optional-email schema must fail signup preflight, not create an
+-- account before the mandatory database guard is installed.
+create or replace function public.member_registration_email_required_ready()
+returns boolean language sql stable set search_path='' as $$ select true; $$;
+revoke all on function public.member_registration_email_required_ready() from public;
+grant execute on function public.member_registration_email_required_ready() to anon,authenticated,service_role;
 notify pgrst,'reload schema';
 commit;
 -- MEMBER REGISTRATION AREAS MIGRATION END
