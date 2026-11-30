@@ -1,4 +1,5 @@
 "use client";
+import { openBackupArchive } from "@/lib/backup-whole-archive";
 
 import { verifyBackupArchive } from "@/lib/backup-archive-security";
 import { ENCRYPTED_MEDIA_PATH, decryptMediaPackage, verifyMediaPackageMatchesSql } from "@/lib/backup-encrypted-media";
@@ -79,7 +80,7 @@ export default function AdminBackupPage() {
   const [newIm, setNewIm] = useState("");
   const [newEnc, setNewEnc] = useState("");
 
-  const [encryptDl, setEncryptDl] = useState(false); // 🔒 වෙනම Encryption password එකෙන් encrypt කරන්නද
+  const [encryptDl, setEncryptDl] = useState(true); // 🔒 වෙනම Encryption password එකෙන් encrypt කරන්නද
   const [encPw, setEncPw] = useState(""); // encrypted backup import එකට
   const [lastBackup, setLastBackup] = useState<string | null>(null);
   const [history, setHistory] = useState<BackupHistoryEntry[]>([]);
@@ -424,13 +425,8 @@ export default function AdminBackupPage() {
           if (typeof c === "number") counts[t] = c;
         });
       }
-      // login accounts = password තියෙන profiles ගාණ (database.sql LOGIN ACCOUNTS block එකට යන ගාණ)
-      const { count: loginCount } = await sb
-        .from("profiles")
-        .select("*", { count: "exact", head: true })
-        .not("password_display", "is", null)
-        .neq("password_display", "")
-        .not("auth_email", "is", null).neq("auth_email", "");
+      // Passwords are not recoverable from profile backups.
+      const loginCount = 0;
 
       // storage images + public assets + source files (backup ZIP එකට යන ගාණම)
       let meta: { images?: number; siteAssets?: number; siteSource?: number } | null = null;
@@ -519,7 +515,7 @@ export default function AdminBackupPage() {
       if (/\.zip$/i.test(file.name)) {
         setAnim({ pct: 2, msg: "Opening ZIP…", done: false });
         const JSZip = (await import("jszip")).default;
-        const zip = await JSZip.loadAsync(file);
+        const zip = await openBackupArchive(file, encPw);
         // Check original paths/known expansion sizes before inflating even the manifest.
         await verifyBackupArchive(zip);
         const entry = zip.file("database.sql") ?? zip.file(/database\.sql$/i)[0];
@@ -646,7 +642,9 @@ export default function AdminBackupPage() {
       if (safetyFirst) {
         setAnim({ pct: 0, msg: "🛡 Safety backup ගන්නවා (import එකට කලින්)…", done: false });
         try {
-          const blob = await generateBackupZip((msg, pct) => setAnim({ pct: Math.round(pct * 0.5), msg: "🛡 Safety: " + msg, done: false }));
+          const safetyPassword = secrets?.encryption || encPw;
+          if (!safetyPassword) throw new Error("Set an encryption password before creating the pre-restore safety backup");
+          const blob = await generateBackupZip((msg, pct) => setAnim({ pct: Math.round(pct * 0.5), msg: "🛡 Safety: " + msg, done: false }), { encryptPassword: safetyPassword });
           const a = document.createElement("a");
           a.href = URL.createObjectURL(blob);
           a.download = `mpcs-SAFETY-backup-${new Date().toISOString().slice(0, 16).replace("T", "_").replace(":", "")}.zip`;
@@ -657,7 +655,7 @@ export default function AdminBackupPage() {
             action: "safety_download",
             fileName: a.download,
             fileSize: blob.size,
-            encrypted: false,
+            encrypted: true,
             detail: `Safety backup before importing ${preview.fileName}`,
           });
           if (safetyEntry) setHistory((xs) => [safetyEntry, ...xs].slice(0, BACKUP_HISTORY_KEEP));
@@ -809,8 +807,8 @@ insert into public.backup_secrets (key, value) values ('backup_download_password
           <label className="mt-3 flex cursor-pointer items-start gap-2 text-[11.5px] text-slate-600">
             <input type="checkbox" className="mt-0.5" checked={encryptDl} onChange={(e) => setEncryptDl(e.target.checked)} />
             <span>
-              🔒 database.sql එක <b>වෙනම Encryption password</b> එකෙන් encrypt කරන්න — ආරක්ෂාව වැඩියි
-              <span className="block text-[11px] text-amber-700">Uploaded images එය තුළ ආරක්ෂා වේ. Excel/CSV/public/source files encrypt නොවේ; ZIP එක රහසිගතව තබාගන්න.</span>
+              🔒 මුළු ZIP එකම <b>Encryption password</b> එකෙන් encrypt කරන්න — ආරක්ෂාව වැඩියි
+              <span className="block text-[11px] text-amber-700">සියලු දත්ත, images, Excel/CSV, SQL/source සහ manifest එකද encrypt වේ. Password එක වෙනම ආරක්ෂිතව තබාගන්න.</span>
               {secrets?.encryption
                 ? " (password එක යට Backup Passwords අංශයේ වෙනම පේනවා; Import කරද්දී එයම අවශ්‍යයි)"
                 : " (Encryption password එක තවම set කර නැත්නම් දැනට Download password එකම භාවිතා වේ)"}

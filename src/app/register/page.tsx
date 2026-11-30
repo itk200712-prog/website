@@ -216,6 +216,7 @@ export default function RegisterPage() {
               </span>
               <input
                 id="register-password"
+                minLength={12}
                 name="password"
                 required
                 type={showPassword ? "text" : "password"}
@@ -231,7 +232,7 @@ export default function RegisterPage() {
               />
             </div>
             <p className="mt-1.5 text-[11px] leading-relaxed text-slate-400">
-              {si ? "අවම අකුරු 6ක් සහිත, පහසුවෙන් අනුමාන කළ නොහැකි මුරපදයක් තෝරන්න." : "Use at least 6 characters and avoid an easy-to-guess password."}
+              {si ? "අවම අකුරු 12ක් සහිත, පහසුවෙන් අනුමාන කළ නොහැකි මුරපදයක් තෝරන්න." : "Use at least 12 characters and avoid an easy-to-guess password."}
             </p>
           </div>
 
@@ -247,6 +248,7 @@ export default function RegisterPage() {
               </span>
               <input
                 id="register-confirm-password"
+                minLength={12}
                 name="confirm"
                 required
                 type={showConfirm ? "text" : "password"}

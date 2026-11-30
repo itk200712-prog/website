@@ -21,7 +21,7 @@ export async function createClient() {
       setAll(cookiesToSet: CookieToSet[]) {
         try {
           cookiesToSet.forEach(({ name, value, options }) =>
-            cookieStore.set(name, value, options)
+            cookieStore.set(name, value, { ...options, httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/" })
           );
         } catch {
           // Server Component එකක cookies set කරන්න බැහැ — middleware එකෙන් handle වේ

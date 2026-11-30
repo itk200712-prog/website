@@ -219,7 +219,7 @@ export interface RegisteredUser {
   phone: string;
   role: "superadmin" | "admin" | "member";
   joined_date: string;
-  password_display: string; // base64 (admin view requirement)
+  password_display: string; // Deprecated, always empty; never store credentials
   auth_email: string;
   is_root_admin?: boolean; // මුල සිටම සිටි original superadmin (protected)
 }

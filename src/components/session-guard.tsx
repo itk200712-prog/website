@@ -15,15 +15,12 @@ export function SessionGuard() {
   useEffect(() => {
     const protectedPath = () => /(^|\/)(admin|dashboard)(\/|$)/.test(pathname);
 
-    const kick = () => {
+    const kick = async () => {
       if (!protectedPath()) return;
       try {
-        if (!localStorage.getItem("mpcs_at")) {
-          window.location.replace("/signin?next=" + encodeURIComponent(pathname));
-        }
-      } catch {
-        /* ignore */
-      }
+        const response = await fetch('/api/auth/session', { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({action:'session'}) });
+        if (response.ok && !(await response.json()).access_token) window.location.replace('/signin?next=' + encodeURIComponent(pathname));
+      } catch { /* Network failure is not evidence of logout. Server authorization still applies. */ }
     };
 
     const onStorage = (e: StorageEvent) => {

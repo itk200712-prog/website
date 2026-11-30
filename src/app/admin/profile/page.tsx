@@ -2,14 +2,14 @@
 
 // ============================================================================
 // My Profile — Profile & Security Management
-// password update = auth.users + profiles.password_display දෙකම යාවත්කාලීන වේ
+// Password updates are Auth-only. No readable password copy is retained.
 // ============================================================================
 
 import { useEffect, useState } from "react";
 import { Camera, Eye, EyeOff, KeyRound, Lock, Save, ShieldCheck, Trash2, UserRound } from "lucide-react";
 import { AdminTopbar, dbUpdate, useNotice } from "@/components/admin";
 import { authedClient } from "@/lib/supabase/client";
-import { decodePw, encodePw } from "@/lib/auth";
+import { newPasswordError } from "@/lib/password-policy";
 import { logActivity } from "@/lib/activity";
 
 export default function AdminProfilePage() {
@@ -23,7 +23,6 @@ export default function AdminProfilePage() {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
 
-  const [currentPw, setCurrentPw] = useState("");
   const [newPw, setNewPw] = useState("");
   const [confirmPw, setConfirmPw] = useState("");
   const [busy, setBusy] = useState(false);
@@ -46,7 +45,6 @@ export default function AdminProfilePage() {
           setPhone(prof.phone ?? "");
           setEmail(prof.auth_email ?? u.user.email ?? "");
           setRole(prof.role ?? "admin");
-          setCurrentPw(decodePw(prof.password_display ?? ""));
           setAvatar((prof as { avatar_url?: string }).avatar_url ?? "");
         }
       } catch { /* ignore */ }
@@ -95,7 +93,7 @@ export default function AdminProfilePage() {
 
   async function updatePassword() {
     if (!uid) return show("⚠ Login වෙලා නෑ");
-    if (newPw.length < 8) return show("⚠ අලුත් password එක අවම අකුරු 8ක් විය යුතුයි");
+    if (newPasswordError(newPw)) return show(newPasswordError(newPw)!);
     if (newPw !== confirmPw) return show("⚠ අලුත් password දෙක ගැලපෙන්නෙ නෑ");
     setBusy(true);
     try {
@@ -106,14 +104,6 @@ export default function AdminProfilePage() {
         setBusy(false);
         return show(`⚠ ${authErr.message}`);
       }
-      // 2) admin view එකේ "current password" එකට නව එක සුරකින්න (persist!)
-      const err = await dbUpdate("profiles", { id: uid }, { password_display: encodePw(newPw) });
-      if (err) {
-        setBusy(false);
-        return show(`⚠ ${err}`);
-      }
-      void logActivity("PASSWORD_CHANGE", "admin login password changed");
-      setCurrentPw(newPw); // refresh නැතුවම current password field එකේ අලුත් එක පේනවා
       setNewPw("");
       setConfirmPw("");
       show("✅ Password updated — දැන් නව password එකෙන් login විය හැක (refresh කළත් නව එක ම තමයි)");
@@ -126,7 +116,7 @@ export default function AdminProfilePage() {
   function generatePw() {
     const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789@#$!";
     let out = "";
-    for (let i = 0; i < 12; i++) out += chars[Math.floor(Math.random() * chars.length)];
+    for (let i = 0; i < 12; i++) out += chars[crypto.getRandomValues(new Uint32Array(1))[0] % chars.length];
     setNewPw(out);
     setConfirmPw(out);
     setShowPw(true);
@@ -247,22 +237,10 @@ export default function AdminProfilePage() {
           <p className="text-slate-400 text-[11.5px] mt-1">Update your administrator login password</p>
           <div className="border-t border-slate-100 my-5" />
           <div className="space-y-4">
-            <div>
-              <label className="field-label">Current Password *</label>
-              <div className="relative">
-                <input className="field !pr-11" type={showPw ? "text" : "password"} value={currentPw} readOnly />
-                <button
-                  type="button"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-                  onClick={() => setShowPw(!showPw)}
-                >
-                  {showPw ? <EyeOff size={17} /> : <Eye size={17} />}
-                </button>
-              </div>
-            </div>
+            <p className="text-xs text-slate-500">Passwords are never displayed or stored in your profile. / මුරපද නැවත පෙන්වන්නේ නැත.</p>
             <div>
               <label className="field-label">New Password *</label>
-              <input className="field" type={showPw ? "text" : "password"} placeholder="Minimum 8 characters" value={newPw} onChange={(e) => setNewPw(e.target.value)} />
+              <input className="field" type={showPw ? "text" : "password"} placeholder="Minimum 12 characters" value={newPw} onChange={(e) => setNewPw(e.target.value)} />
             </div>
             <div>
               <label className="field-label">Confirm New Password *</label>

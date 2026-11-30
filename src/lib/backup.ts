@@ -1,10 +1,11 @@
+import { sealBackupArchive } from "@/lib/backup-whole-archive";
 import { serializeBackupValue } from "@/lib/backup-column-values";
 import { isRegistrationArea } from "@/lib/registration-areas";
 import { validateGazetteSnapshot } from "@/lib/gazette-backup";
 import { ENCRYPTED_MEDIA_PATH, encryptMediaPackage } from "@/lib/backup-encrypted-media";
 // ============================================================================
 // Backup & Restore engine — full-site SQL dump / restore (superadmin only UI)
-// Dump  = DDL + LOGIN accounts (auth.users+passwords) + INSERTs (all tables, all rows)
+// Dump = managed DDL + INSERTs + media; Auth passwords must be backed up separately.
 //         + site-images base64 (site_images_backup) · ZIP එකට schema.sql එකත් ඇතුළත්
 // Restore = wipe + re-insert + storage re-upload + URL rewrite (project මාරු වුණත්)
 // ============================================================================
@@ -44,13 +45,7 @@ export type BackupClient = Awaited<ReturnType<typeof authedClient>>;
 // Build-time canonical catalog includes future tables and FK-safe ordering.
 export const BACKUP_TABLES: BackupTable[] = SCHEMA_BACKUP_TABLES.map((table) => ({ ...table }));
 
-function decodeDisplayPw(enc: string): string {
-  try {
-    return decodeURIComponent(escape(atob(enc)));
-  } catch {
-    return "";
-  }
-}
+
 
 /* ------------------------------------------------------------- SQL esc --- */
 const sqlVal = serializeBackupValue;
@@ -360,47 +355,15 @@ async function fetchSiteSourceSnapshot(
 }
 
 /* ------------------------------------------------------ LOGIN ACCOUNTS - */
-/**
- * auth.users + auth.identities නැවත හදන SQL එක — profiles වල auth_email +
- * password_display (base64) එකෙන් password එකත් එක්කම. fresh Supabase
- * project එකකට database.sql run කළාම හැමෝටම පරණ password එකෙන්ම login වෙන්න පුළුවන්.
- * ⚠ profiles.id → auth.users FK එක නිසා මේ block එක DATA inserts වලට කලින් යා යුතුමයි.
- */
+/** Passwords are never reconstructed from profile fields; separate Auth recovery is required. */
 export function auditLoginRecovery(profiles: Record<string, unknown>[]): LoginRecoveryAudit {
-  const recoverable = profiles.filter(profile => String(profile.id ?? "") && String(profile.auth_email ?? "").trim() && decodeDisplayPw(String(profile.password_display ?? ""))).length;
-  return { profiles: profiles.length, recoverable, missingCredentials: profiles.length - recoverable, browserImportCreatesAuthUsers: false, scope: "profile-credentials-only" };
+  return { profiles: profiles.length, recoverable: 0, missingCredentials: profiles.length, browserImportCreatesAuthUsers: false, scope: "reset-or-auth-backup-required" };
 }
 
-export function buildLoginAccountsSql(profiles: Record<string, unknown>[]): string[] {
-  const lines: string[] = [];
-  lines.push(`-- -------------------------- LOGIN ACCOUNTS ----------------------------`);
-  lines.push(`-- fresh Supabase restore එකේ login වීමට — password එක්ක (pgcrypto)`);
-  lines.push(`-- ⚠ මේ file එකේ passwords අඩංගුයි — රහසිගතව තබා ගන්න!`);
-  lines.push(`set search_path = public, extensions;`);
-  for (const p of profiles) {
-    const id = String(p.id ?? "");
-    const email = String(p.auth_email ?? "").trim();
-    const plain = decodeDisplayPw(String(p.password_display ?? ""));
-    if (!id || !email || !plain) {
-      lines.push(`-- ⚠ login account skipped: ${email || id || "?"} (email/password නෑ — අවශ්‍ය නම් Admin එකෙන් reset කරන්න)`);
-      continue;
-    }
-    lines.push(`DO $$ BEGIN
-  INSERT INTO auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
-  VALUES ('00000000-0000-0000-0000-000000000000', ${sqlVal(id)}, 'authenticated', 'authenticated', ${sqlVal(email)}, crypt(${sqlVal(plain)}, gen_salt('bf')), now(), '{"provider":"email","providers":["email"]}', '{}', now(), now())
-  ON CONFLICT (id) DO UPDATE SET encrypted_password = EXCLUDED.encrypted_password, email = EXCLUDED.email, email_confirmed_at = COALESCE(auth.users.email_confirmed_at, now());
-EXCEPTION WHEN OTHERS THEN RAISE NOTICE 'login account skipped: %', SQLERRM;
-END $$;`);
-    lines.push(`DO $$ BEGIN
-  INSERT INTO auth.identities (id, user_id, provider_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
-  VALUES (gen_random_uuid(), ${sqlVal(id)}, ${sqlVal(id)}, json_build_object('sub', ${sqlVal(id)}, 'email', ${sqlVal(email)}, 'email_verified', true)::jsonb, 'email', now(), now(), now())
-  ON CONFLICT DO NOTHING;
-EXCEPTION WHEN OTHERS THEN RAISE NOTICE 'login identity skipped: %', SQLERRM;
-END $$;`);
-  }
-  lines.push(`reset search_path;`);
-  lines.push(``);
-  return lines;
+export function buildLoginAccountsSql(_profiles: Record<string, unknown>[]): string[] {
+  return ["-- AUTH RECOVERY: No passwords are retained or exported.",
+    "-- Restore Supabase Auth separately using a trusted owner-managed Auth backup, or provision/reset accounts before profile restore.",
+    "-- Browser Import never creates auth.users; profiles require existing matching Auth user IDs.", ""];
 }
 
 /* ------------------------------------------------------------- GENERATE -- */
@@ -430,10 +393,10 @@ export async function generateBackupSql(
   lines.push(`-- Backup-Format: ${BACKUP_FORMAT_VERSION}`);
   lines.push(`-- Generated: ${new Date().toISOString()}`);
   lines.push(`-- Same-site restore: Admin → Backup & Restore → Import (ZIP එකම තෝරන්න).`);
-  lines.push(`-- Fresh Supabase restore: 1) ZIP එකේ schema.sql run කරන්න`);
-  lines.push(`--   2) මේ file එක run කරන්න (logins password සහිතව හැදේ)`);
+  lines.push(`-- Fresh Supabase restore: restore/provision matching Auth user IDs separately, then review schema.sql and data restore`);
+  lines.push(`--   2) Auth IDs provision/restore කළ පසු owner-reviewed data restore කරන්න`);
   lines.push(`--   3) Admin → Import එකෙන් ZIP එක එක් වරක් තෝරන්න — images storage එකට යයි.`);
-  lines.push(`-- ⚠ මෙම file එකේ login passwords + Gemini API key (backup_secrets) අඩංගුයි — රහසිගතව තබා ගන්න!`);
+  lines.push(`-- ⚠ මෙම file එකේ පෞද්ගලික දත්ත සහ backup_secrets අඩංගු විය හැක — රහසිගතව තබා ගන්න!`);
   lines.push(`-- ============================================================`);
   lines.push(``);
   lines.push(`set standard_conforming_strings = on;`);
@@ -466,7 +429,7 @@ export async function generateBackupSql(
           return { rows, warning: `-- ⚠ ${t.name}: ${pg.error.message}` };
         }
         const got = (pg.data as Record<string, unknown>[]) ?? [];
-        rows.push(...got);
+        rows.push(...got.map(row => t.name === "profiles" ? { ...row, password_display: "" } : row));
         if (got.length < 1000) {
           shortPage = true;
           break;
@@ -752,6 +715,7 @@ export async function restoreBackup(
 
   // 1) storage images first (URL rewrite එකට)
   onProgress("Restoring images to storage…", 5);
+  for (const row of byTable.get("profiles") ?? []) row.password_display = ""; // Sanitize legacy imports too.
   const selectedData = [...byTable].filter(([name]) => name !== "site_images_backup" && (!opts?.onlyTables || opts.onlyTables.includes(name))).map(([, rows]) => rows);
   const wantImages = !opts?.onlyTables || opts.onlyTables.includes("site_images_backup") || scanMediaReferences(selectedData, PUBLIC_ASSET_PATHS).length > 0;
   const imgRows: Record<string, unknown>[] = wantImages ? [...(byTable.get("site_images_backup") ?? [])] : [];
@@ -1236,7 +1200,7 @@ export async function generateBackupZip(
     await addFile(ENCRYPTED_MEDIA_PATH, await encryptMediaPackage(mediaRows, mediaAudit, opts.encryptPassword), true);
   }
 
-  await addFile("LOGIN-RECOVERY.json", JSON.stringify({ ...loginRecovery, note: "Counts only; no emails or passwords. This is NOT a complete Supabase Auth dump. Fresh-target login recovery requires schema.sql + database.sql run as database owner; missing credentials require account recovery/reset. Browser Import does not create auth.users or restore provider config, MFA, sessions or hosting env." }, null, 2));
+  await addFile("LOGIN-RECOVERY.json", JSON.stringify({ ...loginRecovery, note: "Counts only; no emails or passwords. This is NOT a complete Supabase Auth dump. Fresh-target restore requires matching Auth users from a separate trusted Auth backup/provisioning; passwords are never exported; restore Auth separately or provision/reset accounts. Browser Import does not create auth.users or restore provider config, MFA, sessions or hosting env." }, null, 2));
 
   await addFile("MEDIA-VERIFICATION.json", JSON.stringify({ ...mediaAudit, implementation: "encrypted-media-timer-v2", generatedAt, encrypted: !!opts?.encryptPassword, location: opts?.encryptPassword ? "Image bytes are inside encrypted-media/ALL-IMAGES.enc AND encrypted database.sql. Use Admin Backup Preview with the encryption password, or select ALL-IMAGES.enc to verify/view images without SQL or RESTORE." : "Image bytes are in database.sql and media/ or site-assets/public/." }, null, 2));
 
@@ -1268,7 +1232,7 @@ export async function generateBackupZip(
         "",
         "1) මුලින් පවතින database/storage එකේ ආරක්ෂිත backup එකක් ගන්න. SQL review කර isolated project එකක පරීක්ෂා කරන්න.",
         "2) අලුත් Supabase project එකකදී database owner ලෙස SQL Editor තුළ schema.sql මුලින් run කරන්න.",
-        "3) ඉන්පසු දත්ත restore කරන්න: Admin Browser Import හෝ owner-reviewed database.sql ක්‍රමයෙන් එකක් තෝරන්න.",
+        "3) Matching Auth user IDs වෙනම restore/provision කළ පසු දත්ත restore කරන්න: Admin Browser Import හෝ owner-reviewed database.sql ක්‍රමයෙන් එකක් තෝරන්න.",
         "   Encrypted database.sql එක SQL Editor තුළ සෘජුව run නොකරන්න; app එකෙන් නිවැරදි password එක දී decrypt/verify කරන්න.",
         "4) Existing project update එකකට schema.sql හි අදාළ canonical update blocks review කර run කරන්න; දත්ත import කිරීම අනිවාර්ය නැත.",
         "5) schema.sql හි timer installer ඇතුළත් බැවින් site-source/supabase/scheduled-backup.sql නැවත වෙනම run කිරීම අවශ්‍ය නැත.",
@@ -1278,7 +1242,7 @@ export async function generateBackupZip(
         "Browser Import එක SQL/source run නොකරයි; complete Supabase Auth, hosting/env හෝ arbitrary live DB objects restore නොකරයි.",
         "SQL-INVENTORY.json හි source list සහ combined schema SHA-256 ඇත. ZIP manifest එක සියලු files වල size/hash රඳවයි.",
         "SHA-256 දත්ත වෙනස්වීම හඳුනාගනී; විශ්වාසදායක origin/signature එකක් නොවේ. විශ්වාස නොකරන SQL run නොකරන්න.",
-        "SQL/source/public assets encrypted නොවේ; encrypted data/media ZIP එකක් වුවත් ZIP එක රහසිගතව තබාගන්න.",
+        "Encryption ON නම් මුළු ZIP එකම encrypt වේ; පැරණි partial-encrypted ZIPs එසේ නොවේ. Password එක වෙනම ආරක්ෂා කරන්න.",
       ].join("\n"));
     }
     else throw new Error("Canonical schema is empty/incomplete");
@@ -1363,7 +1327,7 @@ export async function generateBackupZip(
       "  • database.sql          — සියලු installed app data: tables " + Object.keys(tableCounts).length + "ම (members, voters, settings, emails,",
       "                          board, business, news, gallery, messages, live chat, applications,",
       "                          fuel, f28, activity logs) + සියලු images/photos (base64)",
-      "                          + profiles වල තිබෙන credentials මත login recovery SQL",
+      "                          + profile roles/grants; passwords/Auth credentials export නොවේ",
       "  • site-assets/public/   — site එකේ public files " + siteAssets.length + "ක් (අලුත් phone/location/message",
       "                          icons ඇතුළු සියලු icons + images) — Import එකේදී storage එකට restore වේ",
       "  • site-source/          — අලුත්ම design/update source files " + siteSourceFiles.length + "ක්: globals.css (සියලු CSS),",
@@ -1378,7 +1342,7 @@ export async function generateBackupZip(
       "  • site-source/BACKUP_INVENTORY_SI.md — සම්පූර්ණ inventory, fixes හා සීමා (සිංහල)",
       "  • RECOVERY.txt          — හදිසි අවස්ථා checklist (site එක තියන තැන් + ගොඩගන්නා හැටි)",
       opts?.encryptPassword
-        ? "  🔒 database.sql + uploaded media ENCRYPT වී ඇත. XLSX/CSV/public/source files encrypted නොවේ — ZIP එකත් රහසිගතව තබාගන්න."
+        ? "  🔒 මුළු ZIP එකම encrypt වී ඇත: SQL/source, Excel/CSV, manifest සහ images. Password එක වෙනම තබාගන්න."
         : "  🔒 ඕන නම් ඊළඟ වතාවේ Download කරද්දී Encrypt option එකෙන් password ආරක්ෂාව දාන්න.",
       "",
       "RESTORE කරන විදිහ:",
@@ -1388,13 +1352,13 @@ export async function generateBackupZip(
       "     Gazette-v2 සහ signup-area SQL update target එකේ පළමුව install කරන්න; නැත්නම් preflight එක import නවත්වයි.",
       "  B) අලුත්ම Supabase project එකකට restore කරනවා නම්:",
       "     1) Supabase SQL Editor එකේ schema.sql එක මුලින්ම run කරන්න",
-      "     2) ඊට පස්සේ database.sql එක run කරන්න (login accounts password සහිතවම හැදෙනවා)",
+      "     2) ඊට පස්සේ database.sql එක run කරන්න (Auth users/IDs වෙනම restore/provision කර තිබිය යුතුයි)",
       "     3) Site එකේ env අලුත් project එකට මාරු කර පරණ superadmin password එකෙන්ම login වෙන්න",
       "     4) Admin → Backup & Restore → Import එකෙන් මේ ZIP එක එක් වරක් තෝරන්න (images storage එකට යයි)",
       "",
       "සීමා: මුල් Excel workbook එක server එකේ ගබඩා කර නැත්නම් එහි formatting/macros නොමැත; registers data වලින් නැවත හදයි.",
       "Supabase Auth MFA/sessions/OAuth/provider config, arbitrary other buckets, old backup ZIP files, hosting env/secrets/DNS දත්ත dump එකක් නොවේ.",
-      "Fresh project: login recovery සඳහා profiles වල auth_email + password_display තිබිය යුතුයි; නැති ගිණුම් reset/invite කරන්න.",
+      "Fresh project: Supabase Auth වෙනම restore/provision කර matching IDs තහවුරු කරන්න. Passwords export නොවේ; reset/invite flow භාවිත කරන්න.",
       "Import එකෙන් database structure/source code/env apply නොවේ: canonical schema.sql run කර source නැවත deploy කළ යුතුයි.",
       "Database writes are not a transaction. Keep the safety ZIP; a failed restore may need recovery from it.",
       "⚠ ආරක්ෂාව: මේ ZIP එකේ user login passwords + Gemini API key අඩංගුයි — ගොනුව රහසිගතව තබා ගන්න!",
@@ -1442,7 +1406,8 @@ export async function generateBackupZip(
   );
 
   onProgress("Creating ZIP archive…", 93);
-  return await zip.generateAsync({ type: "blob", compression: "DEFLATE", compressionOptions: { level: 3 } }, (meta) =>
+  const archive = await zip.generateAsync({ type: "uint8array", compression: "DEFLATE", compressionOptions: { level: 3 } }, (meta) =>
     onProgress("Compressing… " + Math.round(meta.percent) + "%", 93 + Math.round(meta.percent * 0.07))
   );
+  return opts?.encryptPassword ? sealBackupArchive(archive, opts.encryptPassword) : new Blob([archive as BlobPart], { type: "application/zip" });
 }

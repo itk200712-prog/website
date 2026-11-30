@@ -7,7 +7,7 @@ Work in this Next.js application. Preserve existing Sinhala/English behavior and
 - Never print, commit or embed real credentials, access tokens, private keys, user passwords or environment-file contents. Use unmistakable synthetic fixtures in tests.
 - Never run destructive production database/storage operations, restores, migrations, real email sends or third-party scans without explicit authorization. Prefer isolated fixtures and embedded PostgreSQL.
 - Backup source/schema/media endpoints must require a verified superadmin session or the valid server cron secret. Fail closed on auth/network failures. Do not place generated source or canonical schema in client bundles.
-- Keep uploaded backup media encrypted when encryption is enabled. Do not add plaintext private media to encrypted ZIPs. Public assets/source/register extracts are not an encrypted whole-ZIP archive; disclose this limit.
+- Encryption ON must seal the complete inner backup ZIP, including SQL/source, register extracts, media and manifest. Do not add plaintext data siblings beside FULL-BACKUP.enc. Legacy partial-encrypted ZIPs remain legacy; disclose their limits.
 - Verify archive paths, declared inventory, byte sizes and SHA-256 hashes before import side effects. Hashes detect corruption; they are not a signature or proof of trusted origin. Never execute uploaded code/SQL from Browser Import.
 - Preserve middleware CSP nonces and valid deny-all Permissions-Policy syntax. SMTP only; do not reintroduce SilentForms or FormSubmit.
 
@@ -16,7 +16,8 @@ Work in this Next.js application. Preserve existing Sinhala/English behavior and
 - New app tables, fields, source and public assets must enter the backup catalog/snapshot. Verify export AND import; do not equate a count/inventory check with a successful restore.
 - Preserve encrypted bytes, media links, all register rows, order, signup area names/order, roles/grants, Gallery comment/reply relationships and Gazette metadata/private PDFs.
 - Keep typed SQL values typed: PostgreSQL arrays are not JSON text; JSON-looking TEXT settings must stay TEXT.
-- Browser Import does not deploy source, apply schema, recreate complete Supabase Auth or restore hosting/environment configuration. Profile credential recovery has limits; do not promise otherwise.
+- Never store/display/export reversible profile passwords. Scrub password_display in new exports and legacy imports. Auth password hashes/accounts stay intact; fresh-target recovery requires separate trusted Auth restore/provisioning with matching IDs.
+- Browser Import does not deploy source, apply schema, recreate complete Supabase Auth or restore hosting/environment configuration; do not promise otherwise.
 - Restore is not a cross-service transaction. Validate before uploads/deletion and preserve safety backups. Protected profile/secret/history tables merge; never silently delete login accounts.
 
 ## Validation and delivery

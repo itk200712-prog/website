@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import JSZip from 'jszip';
+import { openBackupArchive, WHOLE_ARCHIVE_PATH } from '../src/lib/backup-whole-archive';
 import { PGlite } from '@electric-sql/pglite';
 import { verifyBackupArchive } from '../src/lib/backup-archive-security';
 process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://backup-source.invalid';
@@ -224,7 +225,7 @@ try {
   const slice=new Uint8Array([99,1,2,3,88]).subarray(1,4);assert.equal(await sha256Hex(slice),await sha256Hex(new Uint8Array([1,2,3])));
   pass('SHA-256 hashes only the requested typed-array view, not unrelated backing-buffer bytes');
   const incomplete=[{id:'one',auth_email:'fixture@example.invalid',password_display:btoa('fixture-only')},{id:'two',auth_email:'missing@example.invalid'},{id:'three',auth_email:'broken@example.invalid',password_display:'not base64!'}];
-  assert.deepEqual(auditLoginRecovery(incomplete),{profiles:3,recoverable:1,missingCredentials:2,browserImportCreatesAuthUsers:false,scope:'profile-credentials-only'});
+  assert.deepEqual(auditLoginRecovery(incomplete),{profiles:3,recoverable:0,missingCredentials:3,browserImportCreatesAuthUsers:false,scope:'reset-or-auth-backup-required'});
   pass('Login recovery audits missing/invalid profile credentials rather than claiming a full Auth backup');
   const generated = await generateBackupSql(progress, source as any, 'https://fixture-site.invalid', { readMedia: reader });
   const parsedService=parseBackupSql(generated.sql).find((row:any)=>row.table==='business_services')!;
@@ -462,9 +463,9 @@ try {
   const allSnapshot=await generateBackupSql(progress,whole as any,'https://fixture-site.invalid');
   assert.equal(Object.keys(allSnapshot.tableCounts).length,BACKUP_TABLES.length);
   const allTarget=new FakeDB('https://all-target.invalid');await restoreBackup(parseBackupSql(await decryptBackupText(await encryptBackupText(allSnapshot.sql,'fixture-password'),'fixture-password')),progress,{client:allTarget as any,tableCounts:allSnapshot.tableCounts});
-  for(const table of BACKUP_TABLES){if(['site_images_backup','system_settings','gallery_items'].includes(table.name))continue;assert.deepEqual(allTarget.tables.get(table.name),whole.tables.get(table.name),table.name+' payload changed/missing');}
+  for(const table of BACKUP_TABLES){if(['site_images_backup','system_settings','gallery_items'].includes(table.name))continue;assert.deepEqual(allTarget.tables.get(table.name),table.name==='profiles'?whole.tables.get(table.name)!.map(row=>({...row,password_display:''})):whole.tables.get(table.name),table.name+' payload changed/missing');}
   assert.equal(allTarget.tables.get('system_settings')!.find(row=>row.key==='fixture-settings')!.value,whole.tables.get('system_settings')![0].value);
-  assert.equal(allSnapshot.loginRecovery.recoverable,1);assert(allSnapshot.sql.includes('INSERT INTO auth.users'));
+  assert.equal(allSnapshot.loginRecovery.recoverable,0);assert(!allSnapshot.sql.includes('INSERT INTO auth.users'));assert(!allSnapshot.sql.includes(btoa('fixture-only')));assert(!allSnapshot.sql.includes('fixture-only'));
   pass('Entire generated table catalog traverses encrypted SQL export/import: accounts/roles/grants, settings, business, news, Excel metadata, F28, fuel, contacts, chat and logs (payload fixtures; not a production DB restore)');
   const zip = await JSZip.loadAsync(await (await generateBackupZip(progress, zipOptions)).arrayBuffer());
   assert.deepEqual(await zip.file(`media/${encodedKey}`)!.async('uint8array'), imageBytes);
@@ -485,6 +486,14 @@ try {
   assert(!Object.keys(zip.files).some(path=>/(^|\/)\.env(?:\.|$)/.test(path)));
   pass('Normal ZIP carries every actual release source byte plus canonical Gazette-v3/signup SQL, with no environment files');
   assert.equal(archivedSchema,combinedSchema);
+  for(const path of ['src/lib/password-policy.ts','src/lib/backup-whole-archive.ts','src/lib/supabase/client.ts','src/lib/supabase/server.ts','src/app/api/auth/session/route.ts','src/app/api/admin-reset-password/route.ts','src/components/session-guard.tsx','scripts/test-security-hardening.mts'])assert.equal(await zip.file('site-source/'+path)!.async('string'),readFileSync(path,'utf8'));
+  assert(archivedSchema.includes('-- PASSWORD PRIVACY HARDENING START'));assert(archivedSchema.includes('create trigger a_discard_profile_password_copy'));
+  pass('Actual ZIP includes exact current security/session/encryption source plus the canonical password-privacy owner-run SQL');
+  const legacyPasswordTarget=new FakeDB('https://legacy-password-target.invalid');
+  await restoreBackup([{table:'profiles',cols:['id','auth_email','password_display'],values:['legacy-password-fixture','fixture@example.invalid',btoa('legacy-only-fixture')]}],progress,{client:legacyPasswordTarget as any,onlyTables:['profiles']});
+  assert.equal(legacyPasswordTarget.tables.get('profiles')!.find(row=>row.id==='legacy-password-fixture')!.password_display,'');
+  assert(!legacyPasswordTarget.deletes.includes('profiles'));
+  pass('Actual Browser Import scrubs legacy reversible passwords before profile upsert, without deleting login profiles');
   assert(archivedSchema.includes('member_registration_email_required_ready'));
   assert(archivedSchema.includes("if not public.valid_registration_email(meta->>'notification_email')"));
   assert((await zip.file('site-source/src/app/register/page.tsx')!.async('string')).includes('Email address (required)'));
@@ -509,6 +518,8 @@ try {
         create table public.profiles(id uuid primary key references auth.users(id),full_name text,nic text unique,phone text,auth_email text,role text default 'member',status text default 'active',password_display text default '');`);
       const migration=schemaPayload.split('-- MEMBER REGISTRATION AREAS MIGRATION START')[1].split('-- MEMBER REGISTRATION AREAS MIGRATION END')[0];
       await pg.exec(migration);await pg.exec(migration);
+      const privacy=schemaPayload.split('-- PASSWORD PRIVACY HARDENING START')[1].split('-- PASSWORD PRIVACY HARDENING END')[0];
+      await pg.exec(privacy);await pg.exec(privacy);
       for(const id of ids)await pg.query('insert into auth.users(id,email) values($1,$2)',[id,id+'@members.mpcs.lk']);
       await pg.query('insert into public.profiles(id,notification_email) values($1,null)',[ids[1]]);
       const targetPg=new FakeDB('https://pg-email-restore.invalid');
@@ -526,6 +537,7 @@ try {
         const result=await restoreBackup(profileInserts,progress,{client:targetPg as any,onlyTables:['profiles']});assert.deepEqual(result.errors,[]);
         const rows=(await pg.query('select id,area,notification_email from public.profiles order by id')).rows;
         assert.equal(rows.length,2);assert.equal(rows[0].notification_email,'member@example.com');assert.equal(rows[0].area,REGISTRATION_AREAS[0]);assert.equal(rows[1].notification_email,null);assert.equal(rows[1].area,null);
+        assert((await pg.query("select password_display from public.profiles")).rows.every(row=>row.password_display===''));
       }
       const missing='99999999-9999-4999-8999-999999999999';
       await assert.rejects(pg.query('insert into auth.users(id,email,raw_user_meta_data) values($1,$2,$3::jsonb)',[missing,'123456789000@members.mpcs.lk',JSON.stringify({registration_source:'public-member-v2',nic:'123456789000',full_name:'Fixture signup',phone:'0771234567',area:REGISTRATION_AREAS[0]})]),/valid registration email is required/);
@@ -580,7 +592,11 @@ try {
   pass('Selected-table import checks only selected features; empty outbox restores still require readiness before deleting existing jobs');
   pass('Normal ZIP private Gazette PDF is extracted, imported and re-exported with exact bytes and counters');
 
-  const encryptedZip = await JSZip.loadAsync(await (await generateBackupZip(progress, { ...zipOptions, encryptPassword: 'fixture-password' })).arrayBuffer());
+  const sealedBytes = await (await generateBackupZip(progress, { ...zipOptions, encryptPassword: 'fixture-password' })).arrayBuffer();
+  const outerZip = await JSZip.loadAsync(sealedBytes);assert.deepEqual(Object.keys(outerZip.files),[WHOLE_ARCHIVE_PATH]);
+  await assert.rejects(openBackupArchive(sealedBytes,'wrong-password'),/password|corrupt/);
+  const encryptedZip = await openBackupArchive(sealedBytes,'fixture-password');
+  pass('Encrypted backup exposes only authenticated ciphertext: SQL/source, manifest, registers and images all require the password');
   assert(await verifyBackupArchive(encryptedZip,JSON.parse(await encryptedZip.file('manifest.json')!.async('string'))));pass('Real encrypted full ZIP passes strict inventory/path/hash checks without plaintext uploaded media');
   assert.equal(Object.keys(encryptedZip.files).filter((p) => p.startsWith('media/')).length, 0);
   const plain = await decryptBackupText(await encryptedZip.file('database.sql')!.async('string'), 'fixture-password');

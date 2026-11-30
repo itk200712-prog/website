@@ -10,6 +10,7 @@
 //   · තමන්ගේම password එක මෙයින් බෑ — Admin → Profile එකෙන් කරන්න
 // ============================================================================
 
+import { newPasswordError } from "@/lib/password-policy";
 import { NextRequest, NextResponse } from "next/server";
 import { canResetPassword, isAdminRole, pickRootAdminId, type AccountLike } from "@/lib/root-admin";
 
@@ -108,7 +109,7 @@ export async function POST(req: NextRequest) {
   const targetId = typeof body.targetId === "string" ? body.targetId.trim() : "";
   const newPassword = typeof body.newPassword === "string" ? body.newPassword : "";
   if (!UUID_RE.test(targetId)) return json({ ok: false, reason: "bad_request" }, 400);
-  if (newPassword.length < 8 || newPassword.length > 72 || /[\r\n]/.test(newPassword)) {
+  if (newPasswordError(newPassword)) {
     return json({ ok: false, reason: "weak_password" }, 400);
   }
 
@@ -191,8 +192,8 @@ export async function POST(req: NextRequest) {
   }
 
   // 2) Admin ලාට පේන password_display එකත් sync කරනවා (base64) + auth_email එකත් හරි කරනවා
-  const display = Buffer.from(newPassword, "utf8").toString("base64");
-  const profilePatch: Record<string, unknown> = { password_display: display };
+  // Never retain the original password outside Supabase Auth.
+  const profilePatch: Record<string, unknown> = { password_display: "" };
   if (loginEmail) profilePatch.auth_email = loginEmail;
   const profileUpdate = await fetchJson(`${base}/rest/v1/profiles?id=eq.${encodeURIComponent(targetId)}`, {
     method: "PATCH",

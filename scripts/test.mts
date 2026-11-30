@@ -111,7 +111,7 @@ console.log("\n── 4) Login logic (req #3 NIC login, #7 password display) ─
 ok("nicToEmail('931234567v')", auth.nicToEmail("931234567v") === "931234567v@members.mpcs.lk");
 ok("nicToEmail lowercases NIC", auth.nicToEmail("931234567V") === "931234567v@members.mpcs.lk");
 const b64 = Buffer.from("Kenula@123").toString("base64");
-ok("decodePw(base64) round-trips", auth.decodePw(b64) === "Kenula@123", `got ${auth.decodePw(b64)}`);
+ok("Password display/decoding helpers removed", !("decodePw" in auth) && !("encodePw" in auth));
 ok("NIC/phone formats (9+V or 12 · 0+9 more or +94+9)",
   auth.validateNic("123456789V") === null &&
   auth.validateNic("123456789v") === null &&
@@ -224,7 +224,7 @@ ok("Branch photo/Rural edit-delete settings + fast Admin business save",
   adminBusinessesSrc.includes("Promise.all([replaceContacts(), replaceBranches()])") &&
   adminBusinessesSrc.includes('editSaving ? "Saving..." : "Save Changes"') &&
   supabaseClientSrc.includes("let cachedClient") &&
-  supabaseClientSrc.includes("let authReady") &&
+  supabaseClientSrc.includes("let memory") &&
   businessDetailSrc.includes("export function RuralBankNetwork({ b }") &&
   businessDetailSrc.includes("br.photo") &&
   businessPageSrc.includes("<RuralBankNetwork b={b} />"));
@@ -601,8 +601,8 @@ ok("backup: includes settings + messages + notify emails (new mail features)",
 const genSqlFn = backupSrc.slice(backupSrc.indexOf("export async function generateBackupSql"), backupSrc.indexOf("/* --------------------------------------------------------------- PARSE --- */"));
 ok("backup: login accounts (auth.users+passwords) written BEFORE data rows (FK order)",
   genSqlFn.includes("buildLoginAccountsSql(profilesRows)") && genSqlFn.indexOf("buildLoginAccountsSql(profilesRows)") < genSqlFn.indexOf("Writing data rows"));
-ok("backup: login SQL uses crypt(pgcrypto) and creates auth.identities",
-  backupSrc.includes("crypt(${sqlVal(plain)}, gen_salt('bf'))") && backupSrc.includes("INSERT INTO auth.identities") && backupSrc.includes("set search_path = public, extensions;"));
+ok("backup: no reversible password or Auth password SQL is emitted",
+  !backupSrc.includes("crypt(${sqlVal(plain)}") && !backupSrc.includes("INSERT INTO auth.identities") && backupSrc.includes("No passwords are retained or exported"));
 ok("backup: ZIP embeds canonical schema.sql (live chat DB logic + RLS) — server route එකෙන්",
   backupSrc.includes('addFile("schema.sql"') &&
   backupSrc.includes("async function fetchSchemaSql") &&

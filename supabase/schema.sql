@@ -2038,3 +2038,24 @@ grant execute on function public.member_registration_email_required_ready() to a
 notify pgrst,'reload schema';
 commit;
 -- MEMBER REGISTRATION AREAS MIGRATION END
+
+
+-- PASSWORD PRIVACY HARDENING START
+-- Owner-run, idempotent. This removes only reversible profile copies, never
+-- auth.users/encrypted_password or accounts. Old ZIPs cannot reintroduce copies.
+begin;
+create or replace function public.discard_profile_password_copy()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+ new.password_display := '';
+ return new;
+end;
+$$;
+revoke all on function public.discard_profile_password_copy() from public;
+drop trigger if exists a_discard_profile_password_copy on public.profiles;
+create trigger a_discard_profile_password_copy before insert or update on public.profiles
+for each row execute function public.discard_profile_password_copy();
+update public.profiles set password_display='' where password_display is distinct from '';
+notify pgrst,'reload schema';
+commit;
+-- PASSWORD PRIVACY HARDENING END

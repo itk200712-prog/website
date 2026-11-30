@@ -117,7 +117,7 @@ export async function middleware(request: NextRequest) {
           response.headers.set("Content-Security-Policy", csp);
           response.headers.set("Permissions-Policy", permissionsPolicy);
           cookiesToSet.forEach(({ name, value, options }) =>
-            response.cookies.set(name, value, options)
+            response.cookies.set(name, value, { ...options, httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/" })
           );
         },
       },

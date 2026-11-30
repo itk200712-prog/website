@@ -1,3 +1,12 @@
+# ආරක්ෂක update — වත්මන් backup හැසිරීම
+
+- Encryption ON නම් මුළු ZIP අන්තර්ගතයම encrypt වේ: SQL/schema/source, register Excel/CSV, manifest සහ images. Outer ZIP එකේ `FULL-BACKUP.enc` පමණි. Browser Import එක password දී විවෘත කර අභ්‍යන්තර manifest පරීක්ෂා කරයි. පැරණි ZIPs තවම import කළ හැක; ඒවා retroactively encrypted නොවේ.
+- `profiles.password_display` export/import කිරීමේදී හිස් කරයි. Original passwords සහ ඒවායින් සෑදූ Auth recovery SQL නව backups වල නොමැත. Existing Auth users/password hashes වෙනස් නොවේ. Fresh project එකක matching Auth IDs වෙනම restore/provision කර පසුව profiles import කරන්න.
+- Canonical schema හි `PASSWORD PRIVACY HARDENING` block එක owner ලෙස run කළ විට පවතින reversible copies පමණක් ඉවත් වේ; accounts හෝ Auth hashes මකා නොදමයි. පැරණි offsite backups වෙනම ආරක්ෂා/ඉවත් කරන්න.
+- Browser Import uploaded SQL run නොකරයි. Safety backup encryption password අවශ්‍යය. Unencrypted export එකක් හිතාමතා තෝරාගත්තොත් ZIP එකේ සියලු දත්ත sensitive ලෙස සලකන්න.
+
+පහළ පැරණි inventory හි password recovery/partial-encryption විස්තර ඉහත වත්මන් හැසිරීමෙන් supersede වේ.
+
 # Backup / Import සම්පූර්ණතා පරීක්ෂාව
 
 ## SQL backup සහ run කිරීම

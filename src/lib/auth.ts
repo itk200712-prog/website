@@ -5,27 +5,12 @@
 
 "use client";
 
+import { newPasswordError } from "@/lib/password-policy";
 import { isRegistrationArea } from "@/lib/registration-areas";
 import { clearTokens, createClient, isSupabaseConfigured, storeTokens } from "@/lib/supabase/client";
 
 export function nicToEmail(nic: string): string {
   return `${nic.trim().toLowerCase()}@members.mpcs.lk`;
-}
-
-export function encodePw(pw: string): string {
-  try {
-    return btoa(unescape(encodeURIComponent(pw)));
-  } catch {
-    return "";
-  }
-}
-
-export function decodePw(enc: string): string {
-  try {
-    return decodeURIComponent(escape(atob(enc)));
-  } catch {
-    return "";
-  }
 }
 
 // ============================================================================
@@ -67,23 +52,7 @@ export function validatePhone(raw: string): string | null {
 }
 
 /** දුර්වල මුරපද — 123456, 111111, 654321, 11112222 වගේ */
-export function validatePassword(pw: string): string | null {
-  if (!pw) return "මුරපදය ඇතුළත් කරන්න / Password is required";
-  if (pw.length < 6) return "මුරපදය අවම අකුරු 6ක් විය යුතුය";
-  if (/^(\d)\1+$/.test(pw)) return "මේ මුරපදය දුර්වලයි — එකම ඉලක්කම් නැවත නැවත භාවිතා කර ඇත";
-  // ඉලක්කම් පමණක් නම්: අනුක්‍රමික (123456/654321) හෝ පුනරාවර්තන (11112222) බැ
-  if (/^\d+$/.test(pw)) {
-    const seq = "0123456789876543210";
-    if (seq.includes(pw)) return "මේ මුරපදය දුර්වලයි — අනුක්‍රමික ඉලක්කම් භාවිතා කර ඇත";
-    const uniq = new Set(pw.split("")).size;
-    if (uniq <= 2) return "මේ මුරපදය දුර්වලයි — ඉලක්කම් 2කට වඩා වැඩි විය යුතුය";
-    const half = pw.slice(0, Math.floor(pw.length / 2));
-    if (pw.startsWith(half + half)) return "මේ මුරපදය දුර්වලයි — එකම කොටස නැවත නැවත භාවිතා කර ඇත";
-  }
-  const common = ["password", "qwerty", "abc123", "admin123", "iloveyou", "123456789", "888888", "666666", "777777", "000000"];
-  if (common.includes(pw.toLowerCase())) return "මේ මුරපදය ඉතා පොදුයි — වෙනත් මුරපදයක් තෝරන්න";
-  return null;
-}
+export const validatePassword = newPasswordError;
 
 export async function registerMember(input: {
   full_name: string;
@@ -121,9 +90,9 @@ export async function registerMember(input: {
     if (!uid || data.user?.identities?.length === 0) return { error: "ගිණුම තහවුරු කළ නොහැක — ගිණුමක් තිබේ නම් Sign in භාවිත කරන්න. / Account could not be created; if already registered, please sign in." };
     // SQL trigger has already saved the member profile + area atomically with
     // the new auth user. Only authenticated sessions can save the legacy local
-    // password-display/recovery field; never put it in user metadata.
+    // profile verification; passwords belong exclusively to Supabase Auth.
     if (data.session) {
-      const saved = await sb.from("profiles").update({ password_display: encodePw(input.password) }).eq("id", uid).select("id,area").single();
+      const saved = await sb.from("profiles").select("id,area").eq("id", uid).single();
       if (saved.error || saved.data?.area !== input.area) return { error: "ගිණුම සෑදී ඇත, නමුත් profile verification අසාර්ථකයි. නැවත signup නොකර administrator අමතන්න. / Account created, but profile verification failed. Please contact the administrator instead of signing up again." };
       storeTokens(data.session);
     }
@@ -189,7 +158,7 @@ export async function loginWithNic(
   for (const email of candidates) {
     const { data, error } = await sb.auth.signInWithPassword({ email, password });
     if (!error) {
-      storeTokens(data.session); // ✅ localStorage එකට token
+      storeTokens(data.session); // Discard legacy persistent token copies; session stays in memory.
       const uid = data.user?.id ?? "";
       return { error: null, role: uid ? await roleOf(sb, uid) : "member" };
     }

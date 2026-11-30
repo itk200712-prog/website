@@ -38,20 +38,7 @@ export default function SignInPage() {
         const { data } = await sb.auth.getSession();
         let role = "";
         if (!data.session) {
-          // localStorage token (custom auth) එකක් තියෙනවද?
-          const at = localStorage.getItem("mpcs_at");
-          if (!at) {
-            if (alive) setChecking(false);
-            return;
-          }
-          const { data: u } = await sb.auth.getUser(at);
-          if (!u?.user) {
-            if (alive) setChecking(false);
-            return;
-          }
-          const { data: prof } = await sb.from("profiles").select("role").eq("id", u.user.id).maybeSingle();
-          role = (prof as { role?: string } | null)?.role ?? "";
-          if (alive) window.location.replace(role === "admin" || role === "superadmin" ? "/admin" : "/dashboard");
+          if (alive) setChecking(false);
           return;
         }
         const { data: prof } = await sb.from("profiles").select("role").eq("id", data.session.user.id).maybeSingle();

@@ -10,7 +10,7 @@ import { logActivity } from "@/lib/activity";
 import { AdminModal, AdminTopbar, dbDelete, dbUpdate, useNotice, SECTION_KEYS } from "@/components/admin";
 import { authedClient, createClient, isSupabaseConfigured, storeTokens } from "@/lib/supabase/client";
 import { nicToEmail } from "@/lib/auth";
-import { encodePw } from "@/lib/auth";
+import { newPasswordError } from "@/lib/password-policy";
 import {
   canChangeRole, canDeleteAccount, canEditAccount, isRootAdmin, pickRootAdminId,
 } from "@/lib/root-admin";
@@ -157,6 +157,7 @@ export default function AdminAdministratorsPage() {
     const roleValue = String(fd.get("role") ?? "admin");
     const newRole = roleValue === "superadmin" ? "superadmin" : "admin";
     // ✅ LOGIN FIX: account එක හැදිය යුත්තේ nic@members.mpcs.lk එකෙන් (loginWithNic එකට ගැලපෙන්න)
+    if (newPasswordError(password)) { show(newPasswordError(password)!); return; }
     const email = nicToEmail(nicRaw);
     const guardSb = await authedClient();
 
@@ -233,7 +234,7 @@ export default function AdminAdministratorsPage() {
       auth_email: email, // nic@members.mpcs.lk (login එක මේකෙන් වැඩ කරනවා)
       role: newRole,
       sections: csv,
-      password_display: encodePw(password),
+      password_display: "",
     }, { onConflict: "id" });
     if (upErr) {
       void logActivity("ERROR", `administrator profile save failed — ${email}: ${upErr.message}`);

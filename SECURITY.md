@@ -1,3 +1,15 @@
+# Security hardening — current behavior
+
+- Profile passwords are never stored/displayed. The canonical `PASSWORD PRIVACY HARDENING` SQL block clears old copies and scrubs future writes, including legacy restores; it does not change Auth password hashes or delete accounts. Apply that block as database owner after a safety backup. Existing offsite backups may still contain passwords: restrict/delete or re-encrypt them and consider owner-approved password rotation.
+- Auth refresh tokens persist only in HttpOnly/Secure (production)/SameSite=Lax server cookies. Legacy localStorage/JS-readable token copies are discarded, not silently trusted or migrated; users may need to sign in again. Browser REST/realtime access tokens exist only in memory. This is a hybrid SDK session: active XSS can still use/steal an in-memory access token, so it is NOT a complete HttpOnly-only BFF or proof of XSS immunity.
+- `/api/auth/session` verifies same-origin POST requests. New app passwords require 12 characters and at most 72 UTF-8 bytes; existing passwords are accepted at sign-in. Configure the same minimum in Supabase Auth to protect direct public Auth API calls. Endpoint rate limits are process-local, not durable distributed abuse protection.
+- Encrypted backups now seal the complete inner ZIP (SQL, source, registers, manifest, private/public media) under AES-GCM with PBKDF2. Outer ZIP exposes only `FULL-BACKUP.enc`. Import requires the password, authenticates ciphertext and verifies the inner manifest. Old plain/partially encrypted ZIPs remain supported; they do not gain confidentiality retroactively. Unencrypted exports remain an explicit option; handle them as sensitive.
+- Password-based automatic Auth reconstruction from profile backups is removed. Fresh-target restores require a separate trusted Supabase Auth backup/provisioning with matching user IDs, or administrator reset/provisioning. Browser Import never creates Auth users or executes SQL. Keep an owner recovery method before restoring onto a fresh project.
+- Admin MFA must be enrolled and tested with backup recovery factors by the account owner; this change does not silently require MFA and lock out existing administrators.
+- Revoke the exposed GitHub token in GitHub Settings. Never reuse it for another push. Revocation cannot be claimed from this code change.
+
+The older notes below are historical guidance; current code/live evidence takes precedence. Older password-display and partial-encryption descriptions are superseded above.
+
 # 🔐 Security Policy — Panduwasnuwara New MPCS
 
 මේ ලේඛනයේ තියෙන දේවල් **හැම අලුත් update එකකදීම රැකෙන්න ඕනේ**. `scripts/test.mts` එකේ

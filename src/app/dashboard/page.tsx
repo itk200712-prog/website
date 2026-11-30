@@ -12,7 +12,7 @@ import { Camera, Eye, EyeOff, FileSpreadsheet, Home, KeyRound, Lock, LogOut, Sav
 import { authedClient } from "@/lib/supabase/client";
 import { useLang } from "@/lib/i18n";
 import { logout } from "@/lib/auth";
-import { decodePw, encodePw } from "@/lib/auth";
+import { newPasswordError } from "@/lib/password-policy";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 
@@ -32,7 +32,6 @@ export default function DashboardPage() {
   const [me, setMe] = useState<Me | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const [currentPw, setCurrentPw] = useState("");
   const [newPw, setNewPw] = useState("");
   const [confirmPw, setConfirmPw] = useState("");
   const [showPw, setShowPw] = useState(false);
@@ -60,7 +59,6 @@ export default function DashboardPage() {
         f28: f28?.status === "active",
         avatar: (prof?.avatar_url as string) || "",
       });
-      setCurrentPw(decodePw(prof?.password_display ?? ""));
       setLoading(false);
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -116,7 +114,7 @@ export default function DashboardPage() {
 
   async function changePassword() {
     if (!me) return;
-    if (newPw.length < 8) return setMsg("⚠ අලුත් password එක අවම අකුරු 8ක් විය යුතුයි");
+    if (newPasswordError(newPw)) return setMsg(newPasswordError(newPw)!);
     if (newPw !== confirmPw) return setMsg("⚠ අලුත් password දෙක ගැලපෙන්නෙ නෑ");
     setBusy(true);
     setMsg("");
@@ -128,13 +126,6 @@ export default function DashboardPage() {
         setBusy(false);
         return;
       }
-      const { error: dbErr } = await sb.from("profiles").update({ password_display: encodePw(newPw) }).eq("id", me.id);
-      if (dbErr) {
-        setMsg(`⚠ ${dbErr.message}`);
-        setBusy(false);
-        return;
-      }
-      setCurrentPw(newPw);
       setNewPw("");
       setConfirmPw("");
       setMsg("✅ Password එක වෙනස් කළා — දැන් නව password එකෙන් login විය හැක!");
@@ -294,18 +285,10 @@ export default function DashboardPage() {
             </div>
             <div className="border-t border-slate-100 my-4" />
             <div className="space-y-3.5">
-              <div>
-                <label className="field-label">දැනට තියෙන Password එක</label>
-                <div className="relative">
-                  <input className="field !pr-11" type={showPw ? "text" : "password"} value={currentPw} readOnly />
-                  <button type="button" className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600" onClick={() => setShowPw(!showPw)}>
-                    {showPw ? <EyeOff size={17} /> : <Eye size={17} />}
-                  </button>
-                </div>
-              </div>
+              <p className="text-xs text-slate-500">Passwords are never displayed or stored in your profile. / මුරපද නැවත පෙන්වන්නේ නැත.</p>
               <div>
                 <label className="field-label">අලුත් Password එක *</label>
-                <input className="field" type={showPw ? "text" : "password"} placeholder="අවම අකුරු 8ක්" value={newPw} onChange={(e) => setNewPw(e.target.value)} />
+                <input className="field" type={showPw ? "text" : "password"} placeholder="අවම අකුරු 12ක්" value={newPw} onChange={(e) => setNewPw(e.target.value)} />
               </div>
               <div>
                 <label className="field-label">අලුත් Password එක ආයේ *</label>

@@ -4,11 +4,12 @@
 // Registered Members — All User & Admin Accounts (password display included)
 // ============================================================================
 
+import { newPasswordError } from "@/lib/password-policy";
 import { useEffect, useMemo, useState } from "react";
 import { Eye, EyeOff, Lock, Pencil, Search, Trash2, UsersRound, MapPin, RefreshCw, ChevronLeft, ChevronRight } from "lucide-react";
 import { AdminModal, AdminTopbar, dbDelete, dbUpdate, useNotice } from "@/components/admin";
 import { authedClient, isSupabaseConfigured } from "@/lib/supabase/client";
-import { decodePw } from "@/lib/auth";
+
 import { logActivity } from "@/lib/activity";
 import {
   canChangeRole, canDeleteAccount, canEditAccount, canResetPassword, canViewPassword, pickRootAdminId,
@@ -77,20 +78,7 @@ export default function AdminMembersPage() {
         const me = baseRows.find((r) => r.id === actorId);
         setActor(me ? { id: String(me.id), role: String(me.role) } : actorId ? { id: actorId, role: "" } : null);
 
-        const pwMap = new Map<string, string>();
-        try {
-          let pwQuery = sb.from("profiles").select("id,password_display");
-          const actorIsRoot = Boolean(actorId && actorId === rid);
-          if (!actorIsRoot) {
-            pwQuery = (actorId ? pwQuery.or(`role.eq.member,id.eq.${actorId}`) : pwQuery.eq("role", "member")) as typeof pwQuery;
-          }
-          const { data: pw } = await pwQuery;
-          for (const p of (pw ?? []) as { id: string; password_display?: string }[]) {
-            pwMap.set(String(p.id), p.password_display ?? "");
-          }
-        } catch { /* passwords නැතිව ලැයිස්තුව පෙන්වයි */ }
-
-        setRows(baseRows.map((r) => ({ ...r, password_display: pwMap.get(String(r.id)) ?? "" })));
+        setRows(baseRows);
       } else {
         setRows([]); setActor(null); setRootId("");
       }
@@ -180,29 +168,7 @@ export default function AdminMembersPage() {
                   <td className="tabular-nums text-slate-600">{r.nic}</td>
                   <td className="tabular-nums text-slate-600">{r.phone}</td>
                   <td><span className={`whitespace-nowrap rounded-lg px-2.5 py-1 text-xs ${r.area ? "bg-indigo-50 font-semibold text-indigo-800" : "text-slate-400"}`}>{r.area || "Not specified / තෝරා නැත"}</span></td>
-                  {/* 🔐 Password: member ලාගේ ඕන admin කෙනෙක්ට; admin ලාගේ root ට/තමන්ට විතරයි */}
-                  <td>
-                    {canViewPw ? (
-                      <div className="flex items-center gap-2">
-                        <code className="rounded-lg bg-slate-100 px-2.5 py-1 text-[12px] tabular-nums">
-                          {visible[r.id] ? decodePw(r.password_display) || "••••••" : "••••••••"}
-                        </code>
-                        <button
-                          className="text-slate-400 hover:text-indigo-700"
-                          onClick={() => setVisible((v) => ({ ...v, [r.id]: !v[r.id] }))}
-                          title="Show / hide password"
-                        >
-                          {visible[r.id] ? <EyeOff size={15} /> : <Eye size={15} />}
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-1.5 text-slate-400" title="Admin password එක බලන්න පුළුවන් Original Super Admin ට විතරයි">
-                        <code className="rounded-lg bg-slate-100 px-2.5 py-1 text-[12px]">••••••••</code>
-                        <Lock size={13} />
-                        <span className="text-[10px] font-semibold">Protected</span>
-                      </div>
-                    )}
-                  </td>
+                  <td className="text-xs text-slate-500">Not stored / ගබඩා නොකරයි</td>
                   <td>
                     {r.role === "superadmin" ? (
                       <span className="badge-amber rounded-full px-2.5 py-1 text-[10.5px] font-bold inline-flex items-center gap-1">
@@ -314,8 +280,8 @@ export default function AdminMembersPage() {
                 show("⚠ මේ ගිණුමේ password එක reset කරන්න ඔබට අවසර නෑ");
                 return;
               }
-              if (newPw && newPw.length < 8) {
-                show("⚠ අලුත් password එක අකුරු 8කටවත් වැඩි වෙන්න ඕනේ");
+              if (newPw && newPasswordError(newPw)) {
+                show(newPasswordError(newPw)!);
                 return;
               }
               const selectedArea = String(fd.get("area") ?? "");
