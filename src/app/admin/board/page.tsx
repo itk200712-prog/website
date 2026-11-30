@@ -1,4 +1,6 @@
 "use client";
+import { AdminText, useAdminLocale } from "@/lib/admin-locale";
+
 
 // ============================================================================
 // Board of Directors Management — add / edit / reorder / delete
@@ -32,6 +34,7 @@ const PILL: Record<BoardMember["category"], string> = {
 };
 
 export default function AdminBoardPage() {
+  const { text: adminText } = useAdminLocale();
   const { show, node } = useNotice();
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("all");
@@ -142,28 +145,25 @@ export default function AdminBoardPage() {
 
   return (
     <div>
-      <AdminTopbar title="Board of Directors Management" sub="Add, edit, reorder, and manage Board of Directors profiles, photos, and designations" />
+      <AdminTopbar title={adminText("Board of Directors Management")} sub={adminText("Add, edit, reorder, and manage Board of Directors profiles, photos, and designations")} />
       {node}
 
       <div className="card p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 className="text-xl font-extrabold text-slate-900 flex items-center gap-2.5">
-              <UsersRound size={20} className="text-indigo-700" /> Board of Directors Management
-            </h2>
+              <UsersRound size={20} className="text-indigo-700" /> <AdminText source={"Board of Directors Management"} /></h2>
             <p className="text-slate-500 text-[12px] mt-1">
-              Manage leadership profiles, qualifications, and designations displayed on the official website.
-            </p>
+              <AdminText source={"Manage leadership profiles, qualifications, and designations displayed on the official website."} /></p>
           </div>
           <button className="btn btn-primary" onClick={openAdd}>
-            <Plus size={16} /> Add Board Member
-          </button>
+            <Plus size={16} /> <AdminText source={"Add Board Member"} /></button>
         </div>
 
         <div className="flex flex-wrap items-center gap-3 mt-5">
           <div className="relative flex-1 min-w-[240px]">
             <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} className="field !pl-10" placeholder="Search by name, position, or email..." />
+            <input value={q} onChange={(e) => setQ(e.target.value)} className="field !pl-10" placeholder={adminText("Search by name, position, or email...")} />
           </div>
           <div className="flex flex-wrap gap-2">
             {CATS.map((c) => (
@@ -174,7 +174,7 @@ export default function AdminBoardPage() {
                   cat === c.key ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-600 border-slate-200"
                 }`}
               >
-                {c.label}
+                {adminText(c.label)}
               </button>
             ))}
           </div>
@@ -195,13 +195,13 @@ export default function AdminBoardPage() {
                   )}
                   <div>
                     <span className={`${PILL[m.category]} rounded-full px-2.5 py-0.5 text-[9.5px] font-bold`}>
-                      {m.category === "officer" ? "Administrative Officer" : m.category.replace("-", " ")}
+                      {m.category === "officer" ? adminText("Administrative Officer") : m.category.replace("-", " ")}
                     </span>
                     <div className="font-extrabold text-slate-900 text-[13.5px] mt-1 leading-snug">{m.name_en}</div>
                     <div className="text-slate-500 text-[11.5px]">{m.position_en}</div>
                   </div>
                 </div>
-                <div className="text-[10px] text-slate-400 font-semibold">Order: {m.order}</div>
+                <div className="text-[10px] text-slate-400 font-semibold"><AdminText source={"Order:"} />{m.order}</div>
               </div>
               <div className="mt-3 rounded-xl bg-slate-50 border border-slate-100 px-3 py-2 text-[11px] text-slate-600">
                 🎓 {m.qualification}
@@ -215,14 +215,14 @@ export default function AdminBoardPage() {
                 <div className="flex gap-1.5">
                   <button
                     className="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-500 hover:text-indigo-700"
-                    title="Edit member"
+                    title={adminText("Edit member")}
                     onClick={() => openEdit(m)}
                   >
                     <Pencil size={13} />
                   </button>
                   <button
                     className="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-500 hover:text-red-600"
-                    title="Delete member"
+                    title={adminText("Delete member")}
                     onClick={() => removeMember(m)}
                   >
                     <Trash2 size={13} />
@@ -233,84 +233,84 @@ export default function AdminBoardPage() {
           ))}
         </div>
         {loaded && filtered.length === 0 && (
-          <p className="text-center text-slate-400 text-[13px] mt-8">Members කෙනෙක් නැහැ — "Add Board Member" ඔබලා එකතු කරන්න.</p>
+          <p className="text-center text-slate-400 text-[13px] mt-8"><AdminText source={"Members කෙනෙක් නැහැ — \"Add Board Member\" ඔබලා එකතු කරන්න."} /></p>
         )}
       </div>
 
       {modal && (
         <AdminModal
-          title={editFor ? "Edit Board Member" : "Add Board Member"}
-          sub={editFor ? `${editFor.name_en} — details update කර Save ඔබන්න` : "Add one or more leaders to the official board page"}
+          title={editFor ? adminText("Edit Board Member") : adminText("Add Board Member")}
+          sub={editFor ? adminText(`${editFor.name_en} — details update කර Save ඔබන්න`) : adminText("Add one or more leaders to the official board page")}
           onClose={() => setModal(false)}
           wide
         >
           <form key={editFor ? `edit-${editFor.id ?? editFor.name_en}` : "add"} onSubmit={submitMember} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="field-label">Full Name (Sinhala) *</label>
-                <input name="name_si" required className="field" defaultValue={editFor?.name_si ?? ""} placeholder="උදා: H.H.D නිමල් පෙරේරා" />
+                <label className="field-label"><AdminText source={"Full Name (Sinhala) *"} /></label>
+                <input name="name_si" required className="field" defaultValue={editFor?.name_si ?? ""} placeholder={adminText("උදා: H.H.D නිමල් පෙරේරා")} />
               </div>
               <div>
-                <label className="field-label">Full Name (English) *</label>
-                <input name="name_en" required className="field" defaultValue={editFor?.name_en ?? ""} placeholder="e.g. Emal Priyantha Herath" />
+                <label className="field-label"><AdminText source={"Full Name (English) *"} /></label>
+                <input name="name_en" required className="field" defaultValue={editFor?.name_en ?? ""} placeholder={adminText("e.g. Emal Priyantha Herath")} />
               </div>
               <div>
-                <label className="field-label">Position (Sinhala) *</label>
-                <input name="position_si" required className="field" defaultValue={editFor?.position_si ?? ""} placeholder="උදා: සභාපති / අධ්‍යක්ෂ" />
+                <label className="field-label"><AdminText source={"Position (Sinhala) *"} /></label>
+                <input name="position_si" required className="field" defaultValue={editFor?.position_si ?? ""} placeholder={adminText("උදා: සභාපති / අධ්‍යක්ෂ")} />
               </div>
               <div>
-                <label className="field-label">Position (English) *</label>
-                <input name="position_en" required className="field" defaultValue={editFor?.position_en ?? ""} placeholder="e.g. Chairman / Director" />
+                <label className="field-label"><AdminText source={"Position (English) *"} /></label>
+                <input name="position_en" required className="field" defaultValue={editFor?.position_en ?? ""} placeholder={adminText("e.g. Chairman / Director")} />
               </div>
               <div>
-                <label className="field-label">Category / Role Tier</label>
+                <label className="field-label"><AdminText source={"Category / Role Tier"} /></label>
                 <select name="category" className="field" defaultValue={editFor?.category ?? "director"}>
-                  <option value="chairman">Chairman (සභාපති)</option>
-                  <option value="vice-chairman">Vice Chairman (උප සභාපති)</option>
-                  <option value="director">Board Director (අධ්‍යක්ෂ)</option>
-                  <option value="officer">Administrative Officer (නිලධාරී)</option>
+                  <option value="chairman"><AdminText source={"Chairman (සභාපති)"} /></option>
+                  <option value="vice-chairman"><AdminText source={"Vice Chairman (උප සභාපති)"} /></option>
+                  <option value="director"><AdminText source={"Board Director (අධ්‍යක්ෂ)"} /></option>
+                  <option value="officer"><AdminText source={"Administrative Officer (නිලධාරී)"} /></option>
                 </select>
               </div>
               <div>
-                <label className="field-label">Display Order (Rank)</label>
+                <label className="field-label"><AdminText source={"Display Order (Rank)"} /></label>
                 <input name="order" type="number" className="field" defaultValue={editFor?.order ?? members.length + 1} />
               </div>
             </div>
             <div>
-              <label className="field-label">Qualifications / Honors</label>
-              <input name="qualification" className="field" defaultValue={editFor?.qualification ?? ""} placeholder="e.g. B.Com. (Hons) — University of Kelaniya" />
+              <label className="field-label"><AdminText source={"Qualifications / Honors"} /></label>
+              <input name="qualification" className="field" defaultValue={editFor?.qualification ?? ""} placeholder={adminText("e.g. B.Com. (Hons) — University of Kelaniya")} />
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="field-label">Phone Number</label>
-                <input name="phone" className="field" defaultValue={editFor?.phone ?? ""} placeholder="e.g. 071 229 1011" />
+                <label className="field-label"><AdminText source={"Phone Number"} /></label>
+                <input name="phone" className="field" defaultValue={editFor?.phone ?? ""} placeholder={adminText("e.g. 071 229 1011")} />
               </div>
               <div>
-                <label className="field-label">Email Address</label>
-                <input name="email" className="field" defaultValue={editFor?.email ?? ""} placeholder="e.g. chairman@mpcs.lk" />
+                <label className="field-label"><AdminText source={"Email Address"} /></label>
+                <input name="email" className="field" defaultValue={editFor?.email ?? ""} placeholder={adminText("e.g. chairman@mpcs.lk")} />
               </div>
             </div>
             <div>
-              <label className="field-label">Address</label>
-              <input name="address" className="field" defaultValue={editFor?.address ?? ""} placeholder="e.g. කුරුණෑගල පාර, හෙට්ටිපොල, ශ්‍රී ලංකා" />
+              <label className="field-label"><AdminText source={"Address"} /></label>
+              <input name="address" className="field" defaultValue={editFor?.address ?? ""} placeholder={adminText("e.g. කුරුණෑගල පාර, හෙට්ටිපොල, ශ්‍රී ලංකා")} />
             </div>
             <div>
-              <label className="field-label">Profile Photo (Optional)</label>
+              <label className="field-label"><AdminText source={"Profile Photo (Optional)"} /></label>
               <div className="flex items-center gap-3">
                 {photo && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={photo} alt="preview" className="w-12 h-12 rounded-xl object-cover border border-slate-200" />
                 )}
                 <label className="btn btn-outline cursor-pointer">
-                  <Upload size={14} /> {uploading ? "Uploading…" : photo ? "Change Photo" : "Upload from Device"}
+                  <Upload size={14} /> {uploading ? adminText("Uploading…") : photo ? adminText("Change Photo") : adminText("Upload from Device")}
                   <input type="file" accept="image/*" className="hidden" onChange={onPhoto} />
                 </label>
               </div>
             </div>
             <div className="flex justify-end gap-2.5 pt-2">
-              <button type="button" className="btn btn-outline" onClick={() => setModal(false)}>Cancel</button>
+              <button type="button" className="btn btn-outline" onClick={() => setModal(false)}><AdminText source={"Cancel"} /></button>
               <button type="submit" className="btn btn-primary">
-                {editFor ? <><Pencil size={15} /> Save Changes</> : <><UserPlus size={16} /> Add Member</>}
+                {editFor ? <><Pencil size={15} /> <AdminText source={"Save Changes"} /></> : <><UserPlus size={16} /> <AdminText source={"Add Member"} /></>}
               </button>
             </div>
           </form>

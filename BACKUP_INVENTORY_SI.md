@@ -1,7 +1,60 @@
+# Site නැතිව offline recovery — වත්මන් update
+
+- සැබෑ extracted-source build rehearsal එකෙන් `/hub` සඳහා අවශ්‍ය `hub.html` සහ source SVG assets snapshot එකෙන් අඩුවූ බව හමු විය. Source discovery එක HTML/SVG සඳහා පුළුල් කර actual archive byte-comparison regression එක් කළා. පැරණි ZIP වලට එම files පසුකාලීනව එකතු නොවේ; අලුත් backup අවශ්‍යයි.
+
+- `public/recovery/recover-backup.mjs` Node.js 20+ built-ins පමණක් භාවිත කරන standalone tool එකකි. Backup/password සමඟ **වෙනම පිටපතක්** කලින් තබාගන්න. Admin Backup පිටුවේ download link ඇත. Encrypted ZIP එකේ ඇතුළේ ඇති පිටපත පමණක් මුලින් decrypt කිරීමට ප්‍රමාණවත් නොවේ.
+- පැරණි site/API/npm නොමැතිවත් whole ZIP AES-GCM/PBKDF2 decrypt කර central/local ZIP headers, CRC, paths, symlinks, expanded sizes සහ manifest hashes validate කරයි. Required source/schema files නැත්නම් නවත්වයි.
+- Empty/new destination එකකට පමණක් `project/`, `archive/`, `DATABASE-REVIEW.sql`, `RECOVERY-STATUS.json` ලියයි. සියලු files verify කිරීම සහ SQL decryption පසු පමණක් writes ආරම්භ කරයි. Existing project overwrite නොකරයි. Auth packets encrypted ලෙසම පවතී.
+- Tool එක SQL/JS/npm/shell execute හෝ provider API call නොකරයි. Output private decrypted data නිසා folder ආරක්ෂා කරන්න. Trusted source review පසු dependency install/build/deploy owner කරයි.
+- Backup එකේ `recovery/START-HERE-SI.txt`, `RESTORABILITY.json` සහ exact tool copy එක ඇත. Restorability JSON එක provider recovery complete යැයි නොකියයි; owner access/env/root/MFA/timer අවශ්‍යතා පැහැදිලි කරයි.
+- Source project reconstruction සහ managed data import වෙනම පරීක්ෂා වේ. මේවා live production disaster recovery rehearsal එකකට සමාන නොවේ. Hosting/provider/DNS/account access, missing legacy workbook bytes සහ root/bootstrap conflicts code එකෙන් මවා විසඳිය නොහැක.
+
+# මුල් Excel files සහ වෙන වෙනම SQL — වත්මන් update
+
+- ✅ නව manual member/voter imports සඳහා මුල් XLSX/XLS/XLSM/CSV bytes private `register-originals` bucket එකේ තබයි. `data_files` හි original filename, authenticated locator, size සහ SHA-256 ගබඩා වේ. 32 MiB/file සීමාව ඇත. මුල් bytes නොවෙනස් නිසා formatting/formulas/වෙනත් sheets වැනි workbook content එම bytes තුළම පවතී; backup එක macros execute නොකරයි.
+- ✅ සියලු තෝරාගත් files parse/preserve කර target columns check කිරීමෙන් පසුව පමණක් replace/delete ආරම්භ කරයි. Failed preparation එකක private orphan object ඉතිරි විය හැක; shared content-addressed objects ස්වයංක්‍රීයව delete නොකරයි. Import එක තවම transaction එකක් නොවේ.
+- ✅ Original metadata ඇති files actual bytes/hash සමඟ export/import preflight එකේ validate වේ. Missing/corrupt original එකක් තිබේ නම් backup/restore error වේ; legacy metadata-only uploads තවම support වේ. Target bucket/schema owner install කළ යුතුයි.
+- ✅ ZIP එකේ `sql/supabase/schema.sql` සහ එක් එක් supplemental repository SQL source වෙන වෙනම exact content/hash සමඟ ඇත. Root `schema.sql` combined එකත් පවතී. Owner review කර combined හෝ individual ක්‍රමයෙන් එකක් තෝරන්න; දෙකම නැවත run නොකරන්න. Browser Import SQL auto-run නොකරයි.
+- ✅ `recovery/EXTERNAL-SERVICES.json`, `MANUAL-SETUP-SI.txt`, `ENVIRONMENT-TEMPLATE.txt` ඇතුළත්. Template එක හිස්; actual hosting env/DNS/provider account configuration export කළා යැයි නොසලකන්න. ලබාගත නොහැකි දේ item-by-item flag වේ.
+- ⚠ කලින් upload කර මුල් bytes ගබඩා නොකළ Excel files මවාගත නොහැක. ඒ originals නැවත manual upload කළ යුතුයි. පහත පැරණි original-workbook සීමා එම legacy uploads සඳහා පමණි.
+- ⚠ Canonical schema හි PRIVATE REGISTER ORIGINALS columns/bucket/policies install කර code deploy කර අලුත් encrypted backup එකක් ගන්න. මෙය තවම local වෙනසක් පමණයි.
+
+# Users 100 / MEGA / settings අමතර පරීක්ෂාව — 2026-10-18
+
+පහත ප්‍රතිඵල isolated synthetic fixtures සඳහාය; production restore හෝ real MEGA/SMTP login පරීක්ෂාවක් නොවේ.
+
+- ✅ වෙනස් passwords 100ක් සහිත missing users 100ක් encrypted export → server restore endpoint → bcrypt verification හරහා පරීක්ෂා කළා. පැරණි password 100/100 ගැළපුණා; වැරදි password ප්‍රතික්ෂේප වුණා. නැවත import කිරීමේදී accounts 100ම preserve වුණා.
+- ✅ Existing account එකක newer password preserve වන බවත් backup-era password එයට නැවත බලෙන් නොයොදන බවත් වෙනම test ඇත. එබැවින් සියලුම 100ට සෑම අවස්ථාවකම old password login ලැබෙන බවට unconditional guarantee නැත.
+- ✅ `backup_secrets` අගයන් URL/JSON/inline image ලෙස පෙනුණත් opaque ලෙස තබයි: secret නිසා remote fetch, media rewrite හෝ audit exposure නොවේ. Existing target-only secret keys මකා නොදමයි.
+- ✅ Actual encrypted full ZIP import පසු MEGA email/password, SMTP fields, cron/encryption/import/download secrets සහ unknown future secret values exact ලෙස සැසඳුණා. Quotes, Sinhala, newlines, URL-like values සහ MEGA password outer whitespace ඇතුළත්ය.
+- ✅ Restored values actual SMTP loader හරහාත් server-used schedule credential parser හරහාත් කියවූවා; සැබෑ SMTP mail හෝ MEGA connection නැත.
+- ✅ Hourly interval, 350-copy retention, destination toggles, folder සහ Encryption ON schedule settings round-trip වුණා. මෙය database timer install හෝ සැබෑ පැයකට වරක් execution තහවුරුවක් නොවේ.
+- ✅ MEGA password save කිරීමේදී surrounding whitespace ඉවත් වීම නිවැරදි කළා. Import පසු Backup page එක saved credentials/schedule නැවත load කරයි.
+- ✅ Media suite එක actual ZIP decrypt/import/re-export, bytes/hash සහ values පරීක්ෂා කරයි: Board/bot/template images, Gazette/private PDFs, registers, typed arrays, relationships සහ generated table catalog.
+
+## තවම වෙනම අවශ්‍ය දේ
+
+- ⚠ මෙම update එකට පෙර upload කළ Excel workbook bytes app එක ගබඩා කර නැති නිසා byte-identical originals/macros/formatting restore කළ නොහැක. Stored register rows, metadata හා generated XLSX/CSV extracts පමණක් recover කළ හැක. මුල් uploads වෙනම රැකගන්න.
+- ⚠ Owner SQL, matching deployed code, target schema/storage policies, root/bootstrap access, environment keys සහ fresh-project timer install/host configuration වෙනම අවශ්‍යයි. Browser Import uploaded SQL/code ක්‍රියාත්මක නොකරයි.
+- ⚠ MEGA account password value restore වීම, provider එක account එක පිළිගන්නා බවට guarantee එකක් නොවේ: account validity/MFA/provider restrictions පවතී. Unconfirmed/banned/MFA/passwordless/provider users සඳහා සාමාන්‍ය password login කොන්දේසි වෙනස් වේ.
+- ⚠ Restore cross-service transaction එකක් නොවේ. Safety backup අවශ්‍යය. Runtime lock/outbox/history rows restore වුවත් ඒවා live running job එකක් හෝ delivered notification එකක් නැවත ඇති කරන්නේ නැත; schedule/outbox review කරන්න.
+- ⚠ මේ වෙනස්කම් local පමණයි; push/deploy/production owner SQL හෝ production data changes කර නැත.
+
+# අලුත් Auth/password backup සහ restore
+
+- Encryption ON full ZIP එකේ original Auth IDs + bcrypt password hashes `auth/ACCOUNTS-*.enc` ලෙසද, ID/index එක `auth/INDEX.json` ලෙසද ඇතුළත් වේ. මුළු ZIP එකත් encrypt වේ. Plaintext/Base64 password copies තවම තහනම්.
+- Database owner විසින් canonical `ENCRYPTED AUTH RECOVERY SETUP` SQL block එක run කළ යුතුයි. Hash-read RPC එක service_role සඳහා පමණයි.
+- Root superadmin ලෙස Admin Import කර profiles තෝරා confirm කළ විට **නැති Auth accounts පමණක්** original ID/hash සමඟ මුලින් සාදයි. පවතින accounts/passwords overwrite/delete නොකරයි. Hash සහ original password අතර සම්බන්ධය එලෙසම තිබෙන නිසා supported recovered accounts සඳහා පරණ password භාවිත කළ හැක; confirmation/ban restrictions තවම බලපායි.
+- Conflicting IDs/emails, missing hashes/unsupported algorithms තිබේ නම් error පෙන්වයි. Fresh target root/bootstrap identity conflicts owner විසින් විසඳිය යුතුයි. Missing MFA-enabled users සඳහා වෙනම owner-managed Auth/MFA recovery අවශ්‍යයි; MFA අහෝසි කර account සෑදෙන්නේ නැත.
+- Plain/පැරණි backups වලට නව hashes ස්වයංක්‍රීයව එකතු නොවේ. SQL uploaded code Browser Import එකෙන් run නොවේ; Auth recovery එක verified server Admin API එක හරහා පමණි. Sessions/provider/hosting settings restore නොවේ.
+- 500 users බැගින් encrypted export packets සහ 20 users බැගින් restore requests; repeat import idempotent. Auth/storage/data across-service transaction නොවන නිසා අසාර්ථක restore එකක partial new accounts ඉතිරි විය හැක; safety backup තබා error review කර retry කරන්න.
+
+පහළ older notes වල වෙනම Auth recovery අවශ්‍ය බව සඳහන් කොටස් packet නොමැති plain/legacy backups සඳහා තවම අදාළයි.
+
 # ආරක්ෂක update — වත්මන් backup හැසිරීම
 
 - Encryption ON නම් මුළු ZIP අන්තර්ගතයම encrypt වේ: SQL/schema/source, register Excel/CSV, manifest සහ images. Outer ZIP එකේ `FULL-BACKUP.enc` පමණි. Browser Import එක password දී විවෘත කර අභ්‍යන්තර manifest පරීක්ෂා කරයි. පැරණි ZIPs තවම import කළ හැක; ඒවා retroactively encrypted නොවේ.
-- `profiles.password_display` export/import කිරීමේදී හිස් කරයි. Original passwords සහ ඒවායින් සෑදූ Auth recovery SQL නව backups වල නොමැත. Existing Auth users/password hashes වෙනස් නොවේ. Fresh project එකක matching Auth IDs වෙනම restore/provision කර පසුව profiles import කරන්න.
+- `profiles.password_display` export/import කිරීමේදී හිස් කරයි. Original passwords සහ ඒවායින් සෑදූ Auth recovery SQL නව backups වල නොමැත. Existing Auth users/password hashes වෙනස් නොවේ. නව encrypted Auth packets ඇති විට missing accounts Admin Import එකෙන් original ID/hash සමඟ සාදයි; legacy/plain backups සඳහා matching Auth IDs වෙනම provision/recover කළ යුතුය.
 - Canonical schema හි `PASSWORD PRIVACY HARDENING` block එක owner ලෙස run කළ විට පවතින reversible copies පමණක් ඉවත් වේ; accounts හෝ Auth hashes මකා නොදමයි. පැරණි offsite backups වෙනම ආරක්ෂා/ඉවත් කරන්න.
 - Browser Import uploaded SQL run නොකරයි. Safety backup encryption password අවශ්‍යය. Unencrypted export එකක් හිතාමතා තෝරාගත්තොත් ZIP එකේ සියලු දත්ත sensitive ලෙස සලකන්න.
 
@@ -80,12 +133,12 @@
 
 ## වැදගත් සීමා — “මුළු Supabase/Vercel account එකේ clone එකක්” නොවේ
 
-1. **මුල් Excel workbook bytes:** මේ app එක සාමාන්‍ය import එකේ workbook එක නොව rows සහ file metadata ගබඩා කරයි. ඒ නිසා මුල් formatting, macros, formulas, hidden sheets නැවත සාදන්න බැහැ. Backup XLSX/CSV යනු ගබඩා කළ registers data වලින් නැවත සාදන files. වෙනම ගබඩා කළ referenced original workbook එකක් ඇත්නම් media capture යටතේ එය ලබාගැනීමට උත්සාහ කරයි.
-2. **Supabase Auth:** Profiles/permissions හා තිබෙන email/password recovery fields ඇතුළත් වේ. `auth.users` සම්පූර්ණ raw dump එකක්, existing password hashes, MFA secrets, OAuth identities/provider state හෝ sessions නොවේ. Fresh-project recovery SQL සඳහා `auth_email` සහ `password_display` තිබිය යුතුය. නැති ගිණුම් invite/reset/reconcile කළ යුතුය. සාමාන්‍ය browser Import එක auth accounts නැවත නිර්මාණය කරන්නේ හෝ existing accounts මකන්නේ නැත.
+1. **මුල් Excel workbook bytes:** වත්මන් update පසු private originals සහ metadata ඇති uploads සඳහා exact workbook bytes backup/restore වේ. ඊට පෙර bytes ගබඩා නොකළ uploads සඳහා rows/metadata සහ generated extracts පමණයි; original formatting/macros/formulas මවාගත නොහැක.
+2. **Supabase Auth:** Encryption ON නව backups වල original IDs සහ supported bcrypt hashes encrypted packets ලෙස ඇතුළත් වේ. Admin Import එක missing accounts පමණක් restore කරයි; existing accounts/passwords වෙනස් නොකරයි. `password_display` සෑම නව export/import එකකම හිස් කරයි. මෙය full `auth` schema dump එකක් නොවේ: MFA/provider identities/sessions වෙනම recover කළ යුතුයි. Plain/legacy ZIPs වල hash recovery නැත.
 3. **Hosting / external services:** Vercel environment values, Supabase service-role/anon keys, DNS/domain/SSL configuration, mail-provider account, GitHub credentials, provider-side config හා logs ස්වයංක්‍රීයව export/import නොවේ. App එකේ DB තුළ ගබඩා කළ configuration පමණක් table backup එකෙන් ආපසු ලැබේ.
 4. **අනෙකුත් buckets:** Referenced නොවන arbitrary buckets, old backup ZIP copies සහ MEGA ගබඩාව සම්පූර්ණයෙන් nested backup නොකරයි. එය recursive backup growth වැළැක්වීමටත් අවශ්‍යය.
 5. **Code / schema deploy:** Browser Import එක deployed source code, SQL schema/functions/policies හෝ environment settings ස්වයංක්‍රීයව apply නොකරයි. Fresh project එකකට canonical schema run කර source නැවත deploy කළ යුතුය. ZIP source එකෙන් repo එක ගොඩනගන්නේ නම් root `schema.sql` එක `supabase/schema.sql` ලෙසත් තබන්න; `site-source/` project root වෙතත් `site-assets/public/` public folder වෙතත් copy කර dependencies install/build කරන්න.
-6. **Encryption:** Checkbox එක encrypt කරන්නේ `database.sql` එකයි; uploaded media ද ඒ තුළ ආරක්ෂා වේ. Excel/CSV, canonical schema, source හා public assets එයින් encrypt නොවේ. **මුළු ZIP එකම රහසිගතව තබන්න**; transport/storage encryption ද භාවිත කරන්න.
+6. **Encryption:** වත්මන් Encryption ON backup එකේ මුළු inner ZIP එකම seal කරයි: SQL, Auth packets, Excel/CSV extracts, schema/source, images/files සහ manifest ඇතුළත්ය. Outer ZIP එකේ `FULL-BACKUP.enc` පමණි. Legacy partial-encrypted ZIPs සඳහා එම ආරක්ෂාව පසුකාලීනව ලැබෙන්නේ නැත.
 7. **Snapshot / rollback:** මෙය single database transaction/PITR snapshot එකක් හෝ atomic restore එකක් නොවේ. Export වෙලාවේ bulk edits/imports නවතා තැබීම හොඳය. Restore වෙලාවේ error එකක් ආවොත් සමහර storage writes හෝ කලින් tables වෙනස් වී තිබිය හැක. Safety ZIP එක තබාගන්න.
 8. **පැරණි backup:** ඒ ZIP එකට නොගත් photo bytes නව code එකෙන් මවාගත නොහැක. File එක තවම live storage එකේ තිබෙන විට **update පසු අලුත් backup එකක් ගන්න**. Missing old files නැවත upload කිරීමට සිදුවිය හැක.
 
@@ -180,10 +233,31 @@ A separate **PUBLIC MEDIA ONLY** recovery ZIP was created and read back to verif
 - **හමු වූ සැබෑ fix:** duplicate Gallery images merge කරන විට duplicate item ID එකේ comments/replies canonical item ID එකට remap වේ. Export සහ පරණ backup Import දෙකේම comments සහ reply-parent links රැකේ. Dangling Gallery item references upload/deletion පෙර reject වේ; comments-only partial import එක target item IDs වෙනස් නොකරයි. Real embedded PostgreSQL foreign-key checks ද සිදු කරයි.
 - **Hash fix:** Uint8Array subarray එකක් hash කරද්දී එයට අදාළ නොවන backing-buffer bytes ගණන් නොගනී.
 - Database catalog එකේ **31 tables** ම encrypted SQL export/import payload audit එකට යයි. Gazette PDF/metadata/events, Board/bot/templates සහ 52k+ register tests වෙනම පවතී. මෙය production archive හෝ live database restore පරීක්ෂාවක් නොවේ.
-- `LOGIN-RECOVERY.json` සහ manifest එකේ profiles ගණන / credentials මත recover කළ හැකි ගණන / credentials නැති ගණන පෙන්වයි (emails/passwords නොපෙන්වයි). **මෙය full Supabase Auth dump එකක් නොවේ.** Browser Import එක `auth.users` හදන්නේ නැහැ. Fresh database owner SQL restore සඳහා profiles හි email + password තිබිය යුතුයි; නැති අයට වෙනම account recovery/reset අවශ්‍යයි. Provider config, MFA, active sessions, Vercel env/secrets සහ hosting settings මේ app backup එකෙන් restore නොවේ. ඒවා provider-level backup/configuration ලෙස වෙනම රැකිය යුතුයි.
+- `LOGIN-RECOVERY.json` සහ manifest recovery coverage පෙන්වයි; නව encrypted packets ඇති විට missing-only Auth recovery Admin Import හරහා ලැබේ. Legacy/plain ZIPs සඳහා එය නැත. **මෙය full Supabase Auth dump එකක් නොවේ:** provider config, MFA, active sessions, Vercel env/secrets සහ hosting settings වෙනම රැකිය යුතුයි.
 
 ### AGENTS සහ security checks
 - Project `AGENTS.md` සහ runnable `scripts/test-backup-security.mts` දැන් `site-source/` snapshot එකට ඇතුළත් වේ. Workspace-level `AGENTS.md` එක project එකෙන් පිටත `/home/user/AGENTS.md` ලෙස ඇත; ඒ පෞද්ගලික workspace එකම app backup එකට එකතු නොකරයි.
 - `npm run test:security` මඟින් ZIP traversal/original paths, missing/changed/undeclared files, invalid manifest, size limits, encryption tampering සහ mocked source/schema/coverage authorization පරීක්ෂා කළ හැක. Normal `npm test` එකටත් එය ඇතුළත්ය.
 - Import එක manifest සඳහන් නොකළ payloads දැන් ප්‍රතික්ෂේප කරයි. Encrypted archive එකක plaintext `media/` files ප්‍රතික්ෂේප කරයි. Browser limits: entries 20,000; එක් file එකකට 256 MiB; total declared/known expanded size 1 GiB. මෙය signed authenticity proof එකක් හෝ සියලු decompression/DoS අවදානම් නැති බවට සහතිකයක් නොවේ.
 - Dependency findings දැන් remediate කළා: Next 15.5.29, Nodemailer 10.6.1, PostCSS 8.5.34 (transitive override ඇතුළුව), official SheetJS 0.20.3 සහ selector-parser 6.1.6. `npm audit` / production audit දෙකේම known findings 0 බව නැවත පරීක්ෂා කරයි. මෙය vulnerability-free සහතිකයක් නොවේ. Node.js 20+ අවශ්‍යයි. අවශ්‍ය package.json/package-lock.json දෙකම backup source එකේ ඇති අතර SheetJS download URL + SHA-512 integrity lock එකේ ඇත; Excel හෝ අවශ්‍ය files ඉවත් කර නැහැ.
+
+## නව Hub / Admin workspace / session upgrade
+
+උපස්ථයේ recovery වගකීම් වෙනම ගොනු තුනක ඇත:
+- `recovery/RESPONSIBILITIES.json`: machine-readable manual / automatic-after-user-action / never-automatic වෙන්කිරීම.
+- `recovery/AUTOMATIC-STEPS-SI.txt`: Export, decrypt/verify සහ explicit Restore confirmation පසු සිදුවන වැඩ.
+- `recovery/MANUAL-ADMIN-STEPS-SI.txt`: owner/admin විසින් provider/env/schema/root setup, source build/deploy, preview/confirmation සහ පසු පරීක්ෂාව කළ යුතු වැඩ.
+
+`site-source/src/app/hub/hub.html`, Hub route/nonce helper, admin dictionary/CSS, session guard සහ signed-window source එකම snapshot එකේ ඇතුළත් වේ. Source නැවත deploy කළ පසු `/hub`, `/en/hub`, `/si/hub` ලබාගත හැක. Browser Import එක source deploy කිරීමක් නොවේ. නව build එක deploy කළ පසු අලුත් backup එකක් ගන්න.
+
+Encryption ON: මුළු inner ZIP එකම `FULL-BACKUP.enc` තුළය; මෙම ලේඛන/source/Hub/media ද එහි ඇතුළත්ය. නිවැරදි encryption password අවශ්‍යයි; පසුව password වෙනස් කළත් පැරණි ZIP එකට පැරණි password එකම අවශ්‍යයි. Outer ZIP එකට plaintext media/source siblings එක් නොකරන්න. Encryption OFF: source/data/media plain ZIP එකේ ඇත; Auth password-hash recovery ඇතුළත් නොවේ. Download/Import authorization passwords සහ archive-decryption password වෙනම වගකීම් වේ.
+
+නව සාමාජික පිවිසුමට පැය 6ක absolute app session window එක තිබේ; admin/superadmin exempt වේ. Signing secret එක server env තුළ නැවත සැකසීම admin/owner වගකීමකි. Live sessions restore නොකරයි. App logout/refresh denial යනු කලින් නිකුත් කළ Supabase JWT එක provider මට්ටමින් වහාම අවලංගු කිරීමක් නොවේ.
+
+තත්ත්වය: Admin shared language switch සහ බොහෝ labels පරිවර්තනය කර ඇත; සියලු legacy help/alert/dynamic strings තවම සම්පූර්ණ නැත. උපස්ථය තබාගන්නේ ලබාදුන් source එකම මිස නොකළ පරිවර්තන නොවේ.
+
+## අනිවාර්ය පැය හයේ හිමිකරු සැකසුම
+
+නව canonical SQL හි `ABSOLUTE MEMBER SESSION POLICY` මුල් Auth session වේලාවෙන් පැය හයක් පසු member දත්ත ප්‍රවේශය ප්‍රතික්ෂේප කරයි. SQL ස්ථාපනයට අමතරව හිමිකරු Auth Custom Access Token hook ලෙස `public.member_access_token_hook` සක්‍රීය කළ යුතුයි. Push හෝ Browser Import මඟින් මෙය සිදු නොවේ. Hook claim නැති සාමාජික පිවිසුම fail closed වේ; admin/superadmin exempt වේ. පරණ sessions/tokens ඉවත් කර hosted initial-login/refresh/REST/RPC/storage/Realtime පරීක්ෂා කිරීම හිමිකරුගේ rollout වගකීමකි. SQL කේත හෝ uploaded source ස්වයංක්‍රීයව ධාවනය නොකරයි.
+
+Admin EN/SI උපදෙස්, alerts සහ progress සඳහා offline catalog එකද source snapshot එකේ ඇත. පුද්ගලික වාර්තා, SQL සහ තාක්ෂණික හඳුනාගැනීම් පරිවර්තනය නොකරයි.

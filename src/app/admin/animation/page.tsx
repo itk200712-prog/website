@@ -1,4 +1,6 @@
 "use client";
+import { AdminText, useAdminLocale } from "@/lib/admin-locale";
+
 
 // ============================================================================
 // Animation — business එකක් ගානේ page background/watermark image + brightness
@@ -37,6 +39,7 @@ const seedUnits: UnitOption[] = BUSINESSES.map((b) => ({
 }));
 
 export default function AdminAnimationPage() {
+  const { text: adminText } = useAdminLocale();
   const { show, node } = useNotice();
   const [units, setUnits] = useState<UnitOption[]>(seedUnits);
   const [selected, setSelected] = useState(seedUnits[0]?.slug ?? "ristbury-tiara");
@@ -151,8 +154,8 @@ export default function AdminAnimationPage() {
   return (
     <div className="w-full min-w-0 max-w-full pb-36">
       <AdminTopbar
-        title="Animation"
-        sub="Business පිටුවල උඩ background / watermark image එකයි, animate වෙලා පේන product images ටිකයි මෙතැනින් හදන්න."
+        title={adminText("Animation")}
+        sub={adminText("Business පිටුවල උඩ background / watermark image එකයි, animate වෙලා පේන product images ටිකයි මෙතැනින් හදන්න.")}
       />
       {node}
 
@@ -160,16 +163,13 @@ export default function AdminAnimationPage() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <h3 className="flex items-center gap-2 text-[15px] font-extrabold text-slate-900">
-              <Sparkles size={17} className="text-indigo-600" /> Business Page Animation Settings
-            </h3>
+              <Sparkles size={17} className="text-indigo-600" /> <AdminText source={"Business Page Animation Settings"} /></h3>
             <p className="mt-1 max-w-3xl text-[12px] leading-relaxed text-slate-500">
-              වම් පැත්තෙන් business එකක් තෝරන්න. දාන <b>image එක මුළු business පිටුවේම පසුබිමට (watermark)</b> වැටෙනවා —
-              logo එක පිටිපස්සේ නෙවෙයි. එහි <b>brightness</b> එක සහ පිටුවේ උඩින් <b>animate වෙලා යන product images</b>
-              මෙතැනින් වෙනස් කළ හැක. Save කළාම අදාළ business පිටුවේම පේනවා. මේ settings සහ images දෙකම Backup එකටත් ඇතුළත් වෙනවා.
-            </p>
+              <AdminText source={"වම් පැත්තෙන් business එකක් තෝරන්න. දාන"} /><b><AdminText source={"image එක මුළු business පිටුවේම පසුබිමට (watermark)"} /></b> <AdminText source={"වැටෙනවා — logo එක පිටිපස්සේ නෙවෙයි. එහි"} /><b><AdminText source={"brightness"} /></b> <AdminText source={"එක සහ පිටුවේ උඩින්"} /><b><AdminText source={"animate වෙලා යන product images"} /></b>
+              <AdminText source={"මෙතැනින් වෙනස් කළ හැක. Save කළාම අදාළ business පිටුවේම පේනවා. මේ settings සහ images දෙකම Backup එකටත් ඇතුළත් වෙනවා."} /></p>
           </div>
           <button className="btn btn-primary max-w-full shrink-0 whitespace-nowrap" onClick={save} disabled={saving || uploadingBg || uploadingProducts}>
-            <Save size={15} /> {saving ? "Saving..." : "Save Animation Settings"}
+            <Save size={15} /> {saving ? adminText("Saving...") : adminText("Save Animation Settings")}
           </button>
         </div>
       </div>
@@ -183,7 +183,7 @@ export default function AdminAnimationPage() {
               value={q}
               onChange={(e) => setQ(e.target.value)}
               className="field !pl-9"
-              placeholder="Search business..."
+              placeholder={adminText("Search business...")}
             />
           </div>
           <div className="mt-3 max-h-[560px] min-w-0 max-w-full space-y-1.5 overflow-y-auto pr-1">
@@ -213,19 +213,18 @@ export default function AdminAnimationPage() {
                   </span>
                   <span className="flex shrink-0 flex-col items-end gap-1">
                     {a?.bgImage && (
-                      <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[8.5px] font-black text-emerald-700">BG ✓</span>
+                      <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[8.5px] font-black text-emerald-700"><AdminText source={"BG ✓"} /></span>
                     )}
                     {(a?.products.length ?? 0) > 0 && (
                       <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[8.5px] font-black text-amber-700">
-                        {a!.products.length} products
-                      </span>
+                        {a!.products.length} <AdminText source={"products"} /></span>
                     )}
                   </span>
                 </button>
               );
             })}
             {filtered.length === 0 && (
-              <p className="py-6 text-center text-[12px] text-slate-400">ගැලපෙන business එකක් නෑ</p>
+              <p className="py-6 text-center text-[12px] text-slate-400"><AdminText source={"ගැලපෙන business එකක් නෑ"} /></p>
             )}
           </div>
         </div>
@@ -235,7 +234,7 @@ export default function AdminAnimationPage() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0 flex-1">
               <h4 className="break-words text-[15px] font-extrabold text-slate-900">{current?.name_en}</h4>
-              <p className="break-words text-[11px] text-slate-400">{current?.name_si} · /businesses/{selected}</p>
+              <p className="break-words text-[11px] text-slate-400">{current?.name_si} <AdminText source={"· /businesses/"} />{selected}</p>
             </div>
             <div className="flex shrink-0 flex-wrap gap-2">
               <a
@@ -244,15 +243,13 @@ export default function AdminAnimationPage() {
                 rel="noreferrer"
                 className="btn btn-outline shrink-0 whitespace-nowrap !px-3 !py-1.5 !text-[11.5px]"
               >
-                <ExternalLink size={13} /> View Page
-              </a>
+                <ExternalLink size={13} /> <AdminText source={"View Page"} /></a>
               <button
                 type="button"
                 className="btn btn-outline shrink-0 whitespace-nowrap !px-3 !py-1.5 !text-[11.5px] !text-rose-600"
                 onClick={() => patch(emptyBusinessAnimation())}
               >
-                <Trash2 size={13} /> Clear All
-              </button>
+                <Trash2 size={13} /> <AdminText source={"Clear All"} /></button>
             </div>
           </div>
 
@@ -260,7 +257,7 @@ export default function AdminAnimationPage() {
           <div className="mt-4 min-w-0 max-w-full overflow-hidden rounded-3xl border border-slate-200">
             <div className="hero-dark relative text-white">
               <div className="relative min-w-0 max-w-full px-5 py-6">
-                <div className="text-[10px] font-black uppercase tracking-[0.22em] text-amber-300">Preview</div>
+                <div className="text-[10px] font-black uppercase tracking-[0.22em] text-amber-300"><AdminText source={"Preview"} /></div>
                 <div className="mt-1.5 break-words text-xl font-black">{current?.name_en}</div>
                 {draft.products.length > 0 ? (
                   <div className="biz-products-marquee mt-4 w-full min-w-0 max-w-full">
@@ -282,7 +279,7 @@ export default function AdminAnimationPage() {
                     </div>
                   </div>
                 ) : (
-                  <p className="mt-3 text-[11.5px] text-slate-300">තවම product images නෑ — පහළින් එකතු කරන්න.</p>
+                  <p className="mt-3 text-[11.5px] text-slate-300"><AdminText source={"තවම product images නෑ — පහළින් එකතු කරන්න."} /></p>
                 )}
               </div>
             </div>
@@ -302,7 +299,7 @@ export default function AdminAnimationPage() {
                 />
               ) : null}
               <div className="relative min-w-0 max-w-full">
-                <div className="text-[13px] font-extrabold text-slate-900">Offered Services</div>
+                <div className="text-[13px] font-extrabold text-slate-900"><AdminText source={"Offered Services"} /></div>
                 <div className="mt-2.5 grid gap-2.5 sm:grid-cols-3">
                   {[0, 1, 2].map((i) => (
                     <div key={i} className="rounded-2xl border border-slate-200/80 bg-white/85 p-3 shadow-sm">
@@ -314,8 +311,8 @@ export default function AdminAnimationPage() {
                 </div>
                 <p className="mt-3 text-[10.5px] font-medium text-slate-500">
                   {draft.bgImage
-                    ? "↑ Image එක මේ විදිහට මුළු පිටුවේම පිටිපස්සේ watermark එකක් වගේ පේනවා (logo එක පිටිපස්සේ නෙවෙයි)."
-                    : "Background image එකක් දැම්මම ඒක මේ කොටසේ — මුළු පිටුවේම — පිටිපස්සේ watermark එකක් වගේ පේනවා."}
+                    ? adminText("↑ Image එක මේ විදිහට මුළු පිටුවේම පිටිපස්සේ watermark එකක් වගේ පේනවා (logo එක පිටිපස්සේ නෙවෙයි).")
+                    : adminText("Background image එකක් දැම්මම ඒක මේ කොටසේ — මුළු පිටුවේම — පිටිපස්සේ watermark එකක් වගේ පේනවා.")}
                 </p>
               </div>
             </div>
@@ -324,11 +321,10 @@ export default function AdminAnimationPage() {
           {/* Background image */}
           <div className="mt-6">
             <label className="field-label flex items-center gap-1.5">
-              <ImagePlus size={13} /> Background / Watermark Image
-            </label>
+              <ImagePlus size={13} /> <AdminText source={"Background / Watermark Image"} /></label>
             <div className="flex flex-wrap items-center gap-2.5">
               <label className="btn btn-outline cursor-pointer !py-2 !text-[12px]">
-                <Upload size={14} /> {uploadingBg ? "Uploading..." : draft.bgImage ? "Change Image" : "Upload Image"}
+                <Upload size={14} /> {uploadingBg ? adminText("Uploading...") : draft.bgImage ? adminText("Change Image") : adminText("Upload Image")}
                 <input type="file" accept="image/*" className="hidden" onChange={onBgFile} disabled={uploadingBg} />
               </label>
               {draft.bgImage && (
@@ -337,25 +333,24 @@ export default function AdminAnimationPage() {
                   className="btn btn-outline !py-2 !text-[12px] !text-rose-600"
                   onClick={() => patch({ bgImage: "" })}
                 >
-                  <X size={13} /> Remove
-                </button>
+                  <X size={13} /> <AdminText source={"Remove"} /></button>
               )}
             </div>
             <input
               className="field mt-2.5 min-w-0 max-w-full"
               value={draft.bgImage}
               onChange={(e) => patch({ bgImage: e.target.value })}
-              placeholder="or paste image URL / path"
+              placeholder={adminText("or paste image URL / path")}
             />
           </div>
 
           {/* Brightness */}
           <div className="mt-5">
             <label className="field-label flex items-center gap-1.5">
-              <SunMedium size={13} /> Watermark Brightness — {draft.brightness}%
+              <SunMedium size={13} /> <AdminText source={"Watermark Brightness —"} />{draft.brightness}%
             </label>
             <div className="flex min-w-0 max-w-full items-center gap-3">
-              <span className="text-[10.5px] font-bold text-slate-400">Faint</span>
+              <span className="text-[10.5px] font-bold text-slate-400"><AdminText source={"Faint"} /></span>
               <input
                 type="range"
                 min={MIN_ANIMATION_BRIGHTNESS}
@@ -365,7 +360,7 @@ export default function AdminAnimationPage() {
                 onChange={(e) => patch({ brightness: clampAnimationBrightness(Number(e.target.value)) })}
                 className="min-w-0 flex-1 accent-indigo-700"
               />
-              <span className="text-[10.5px] font-bold text-slate-400">Strong</span>
+              <span className="text-[10.5px] font-bold text-slate-400"><AdminText source={"Strong"} /></span>
               <input
                 type="number"
                 min={MIN_ANIMATION_BRIGHTNESS}
@@ -376,24 +371,23 @@ export default function AdminAnimationPage() {
               />
             </div>
             <p className="mt-1 text-[10.5px] text-slate-400">
-              අඩු අගයක් = watermark එක ලාවට පේනවා. වැඩි අගයක් = තදින් පේනවා. අකුරු කියවන්න බැරි තරමට තද වෙන්නේ නැති වෙන්න උපරිමය සීමා කරලා තියෙනවා.
-            </p>
+              <AdminText source={"අඩු අගයක් = watermark එක ලාවට පේනවා. වැඩි අගයක් = තදින් පේනවා. අකුරු කියවන්න බැරි තරමට තද වෙන්නේ නැති වෙන්න උපරිමය සීමා කරලා තියෙනවා."} /></p>
           </div>
 
           {/* Product images */}
           <div className="mt-6">
             <label className="field-label">
-              Animated Product Images ({draft.products.length})
+              <AdminText source={"Animated Product Images ("} />{draft.products.length})
             </label>
             {draft.products.length > 0 && (
               <div className="mb-3 grid min-w-0 max-w-full grid-cols-4 gap-2.5 sm:grid-cols-6">
                 {draft.products.map((src, i) => (
                   <div key={`${src}-${i}`} className="group relative min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white p-1">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={src} alt={`Product ${i + 1}`} className="h-16 w-full rounded-xl object-contain" />
+                    <img src={src} alt={adminText(`Product ${i + 1}`)} className="h-16 w-full rounded-xl object-contain" />
                     <button
                       type="button"
-                      title="Remove product image"
+                      title={adminText("Remove product image")}
                       className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-rose-600 text-white opacity-90 hover:bg-rose-700"
                       onClick={() => patch({ products: draft.products.filter((_, j) => j !== i) })}
                     >
@@ -406,7 +400,7 @@ export default function AdminAnimationPage() {
             )}
             <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2.5">
               <label className="btn btn-outline max-w-full shrink-0 cursor-pointer whitespace-nowrap !py-2 !text-[12px]">
-                <Upload size={14} /> {uploadingProducts ? "Uploading..." : "Upload Product Images"}
+                <Upload size={14} /> {uploadingProducts ? adminText("Uploading...") : adminText("Upload Product Images")}
                 <input
                   type="file"
                   accept="image/*"
@@ -427,25 +421,22 @@ export default function AdminAnimationPage() {
                       addProductUrl();
                     }
                   }}
-                  placeholder="or paste product image URL"
+                  placeholder={adminText("or paste product image URL")}
                 />
                 <button type="button" className="btn btn-outline shrink-0 whitespace-nowrap !py-2 !text-[12px]" onClick={addProductUrl}>
-                  <Plus size={13} /> Add
-                </button>
+                  <Plus size={13} /> <AdminText source={"Add"} /></button>
               </div>
             </div>
             <p className="mt-1.5 text-[10.5px] text-slate-400">
-              Product packshot images (PNG/JPG) හොඳයි — කැමති ගාණක් එකතු කළ හැක (සීමාවක් නෑ). පිටුවේ උඩින් මේවා
-              හිමීට scroll වෙලා යනවා; mouse එක ගෙනාවම නවතිනවා. Images වැඩි වුණත් scroll වෙන වේගය එකමයි.
-            </p>
+              <AdminText source={"Product packshot images (PNG/JPG) හොඳයි — කැමති ගාණක් එකතු කළ හැක (සීමාවක් නෑ). පිටුවේ උඩින් මේවා හිමීට scroll වෙලා යනවා; mouse එක ගෙනාවම නවතිනවා. Images වැඩි වුණත් scroll වෙන වේගය එකමයි."} /></p>
           </div>
 
           <div className="mt-6 flex min-w-0 max-w-full flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
             <p className="min-w-0 flex-1 text-[11px] text-slate-400">
-              {loaded ? "වෙනස්කම් Save කරන තෙක් site එකේ පේන්නේ නෑ." : "Settings load වෙමින්..."}
+              {loaded ? adminText("වෙනස්කම් Save කරන තෙක් site එකේ පේන්නේ නෑ.") : adminText("Settings load වෙමින්...")}
             </p>
             <button className="btn btn-primary max-w-full shrink-0 whitespace-nowrap" onClick={save} disabled={saving || uploadingBg || uploadingProducts}>
-              <Save size={15} /> {saving ? "Saving..." : "Save Animation Settings"}
+              <Save size={15} /> {saving ? adminText("Saving...") : adminText("Save Animation Settings")}
             </button>
           </div>
         </div>

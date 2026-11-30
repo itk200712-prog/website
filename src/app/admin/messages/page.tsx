@@ -1,4 +1,6 @@
 "use client";
+import { AdminText, useAdminLocale } from "@/lib/admin-locale";
+
 
 // ============================================================================
 // Messages & Inquiries — business categories + status + Reply option
@@ -54,6 +56,7 @@ const DEPTS = [
 const STATUS = ["all", "unread", "read", "replied"] as const;
 
 export default function AdminMessagesPage() {
+  const { text: adminText } = useAdminLocale();
   const { show, node } = useNotice();
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [loading, setLoading] = useState(true);
@@ -136,7 +139,7 @@ export default function AdminMessagesPage() {
   }
 
   async function deleteMessage(m: Msg) {
-    if (!confirm(`මේ පණිවිඩය (${m.name || "Unknown"} — ${m.department}) මකන්නද? මේක ආපසු ගන්න බෑ.`)) return;
+    if (!confirm(adminText(`මේ පණිවිඩය (${m.name || "Unknown"} — ${m.department}) මකන්නද? මේක ආපසු ගන්න බෑ.`))) return;
     setDeletingId(m.id);
     const err = await dbDelete("messages", { id: m.id });
     setDeletingId("");
@@ -148,22 +151,20 @@ export default function AdminMessagesPage() {
 
   return (
     <div>
-      <AdminTopbar title="Messages & Inquiries" sub="Review and manage member records, moderate gallery discussions, and configure communication preferences." />
+      <AdminTopbar title={adminText("Messages & Inquiries")} sub={adminText("Review and manage member records, moderate gallery discussions, and configure communication preferences.")} />
       {node}
 
       <div className="card p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 className="text-xl font-extrabold text-slate-900 flex items-center gap-2.5">
-              <Mail size={20} className="text-indigo-700" /> Customer Inquiries &amp; Messages
-            </h2>
+              <Mail size={20} className="text-indigo-700" /> <AdminText source={"Customer Inquiries & Messages"} /></h2>
             <p className="text-slate-500 text-[12px] mt-1">
-              Incoming messages from the website — contact form, business pages and the chat Message tab
-            </p>
+              <AdminText source={"Incoming messages from the website — contact form, business pages and the chat Message tab"} /></p>
           </div>
           <div className="relative w-full sm:w-80">
             <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} className="field !pl-10" placeholder="Search inquiries by sender, subject, or phone..." />
+            <input value={q} onChange={(e) => setQ(e.target.value)} className="field !pl-10" placeholder={adminText("Search inquiries by sender, subject, or phone...")} />
           </div>
         </div>
 
@@ -189,7 +190,7 @@ export default function AdminMessagesPage() {
 
         {/* status tabs */}
         <div className="flex flex-wrap items-center gap-2 mt-4">
-          <span className="text-[10.5px] font-bold tracking-[0.16em] text-slate-400">STATUS:</span>
+          <span className="text-[10.5px] font-bold tracking-[0.16em] text-slate-400"><AdminText source={"STATUS:"} /></span>
           {STATUS.map((s) => (
             <button
               key={s}
@@ -201,7 +202,7 @@ export default function AdminMessagesPage() {
               {s[0].toUpperCase() + s.slice(1)} {s === "all" ? msgs.length : msgs.filter((m) => m.status === s).length}
             </button>
           ))}
-          <button className="w-8 h-8 rounded-full border border-slate-200 flex items-center justify-center ml-1" onClick={() => void load()} disabled={loading} title="Refresh">
+          <button className="w-8 h-8 rounded-full border border-slate-200 flex items-center justify-center ml-1" onClick={() => void load()} disabled={loading} title={adminText("Refresh")}>
             <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
           </button>
         </div>
@@ -212,8 +213,8 @@ export default function AdminMessagesPage() {
         {filtered.length === 0 ? (
           <div className="card py-16 text-center">
             <Mail size={40} className="mx-auto text-slate-300" />
-            <div className="text-slate-600 font-bold text-[15px] mt-3">{loading ? "Loading messages…" : "No inquiries found for this category."}</div>
-            <div className="text-slate-400 text-[12px]">Messages from the contact form, business pages and the chat Message tab appear here automatically.</div>
+            <div className="text-slate-600 font-bold text-[15px] mt-3">{loading ? adminText("Loading messages…") : adminText("No inquiries found for this category.")}</div>
+            <div className="text-slate-400 text-[12px]"><AdminText source={"Messages from the contact form, business pages and the chat Message tab appear here automatically."} /></div>
           </div>
         ) : (
           filtered.map((m) => (
@@ -223,8 +224,8 @@ export default function AdminMessagesPage() {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-extrabold text-slate-900 text-[14px]">{m.name}</span>
                     <span className="badge-amber rounded-full px-2 py-0.5 text-[9.5px] font-bold">{m.department}</span>
-                    {m.status === "unread" && <span className="badge-red rounded-full px-2 py-0.5 text-[9.5px] font-bold">Unread</span>}
-                    {m.status === "replied" && <span className="badge-green rounded-full px-2 py-0.5 text-[9.5px] font-bold">Replied</span>}
+                    {m.status === "unread" && <span className="badge-red rounded-full px-2 py-0.5 text-[9.5px] font-bold"><AdminText source={"Unread"} /></span>}
+                    {m.status === "replied" && <span className="badge-green rounded-full px-2 py-0.5 text-[9.5px] font-bold"><AdminText source={"Replied"} /></span>}
                   </div>
                   <div className="text-slate-500 text-[11.5px] mt-1 flex flex-wrap items-center gap-1.5">
                     <PhoneImageIcon size={12} className="text-indigo-600" /> {m.phone} · ✉ {m.email || "—"}
@@ -233,7 +234,7 @@ export default function AdminMessagesPage() {
                   <div className="text-slate-700 text-[12.5px] mt-2">{m.message}</div>
                   {m.reply && (
                     <div className="mt-2.5 rounded-xl bg-emerald-50 border border-emerald-100 px-3.5 py-2.5 text-[12px] text-emerald-900">
-                      <strong>Reply:</strong> {m.reply}
+                      <strong><AdminText source={"Reply:"} /></strong> {m.reply}
                     </div>
                   )}
                 </div>
@@ -241,15 +242,14 @@ export default function AdminMessagesPage() {
                   <div className="text-slate-400 text-[10.5px]">{m.ago}</div>
                   <div className="mt-2 flex gap-1.5 justify-end">
                     <button className="btn btn-primary !py-1.5 !px-3.5 !text-[11.5px]" onClick={() => openReply(m)}>
-                      <Reply size={13} /> Reply
-                    </button>
+                      <Reply size={13} /> <AdminText source={"Reply"} /></button>
                     <button
                       className="btn btn-outline !py-1.5 !px-3 !text-[11.5px] !border-rose-200 !text-rose-600 hover:!bg-rose-50 disabled:opacity-50"
                       onClick={() => void deleteMessage(m)}
                       disabled={deletingId === m.id}
-                      title="මේ පණිවිඩය මකන්න"
+                      title={adminText("මේ පණිවිඩය මකන්න")}
                     >
-                      <Trash2 size={13} /> {deletingId === m.id ? "Deleting…" : "Delete"}
+                      <Trash2 size={13} /> {deletingId === m.id ? adminText("Deleting…") : adminText("Delete")}
                     </button>
                   </div>
                 </div>
@@ -263,10 +263,9 @@ export default function AdminMessagesPage() {
                     if (text.trim()) sendReply(m, text.trim());
                   }}
                 >
-                  <input name="reply" className="field" placeholder="Type your reply to the customer..." autoFocus />
+                  <input name="reply" className="field" placeholder={adminText("Type your reply to the customer...")} autoFocus />
                   <button type="submit" className="btn btn-primary shrink-0">
-                    <Send size={15} /> Send
-                  </button>
+                    <Send size={15} /> <AdminText source={"Send"} /></button>
                 </form>
               )}
             </div>
@@ -275,8 +274,7 @@ export default function AdminMessagesPage() {
       </div>
 
       <div className="mt-5 text-[11px] text-slate-400 flex items-center gap-1.5">
-        <Building2 size={12} /> Contact form, business "Send Inquiry" forms and the chat Message tab all route here. Notification email addresses are set in Admin → Emails.
-      </div>
+        <Building2 size={12} /> <AdminText source={"Contact form, business \"Send Inquiry\" forms and the chat Message tab all route here. Notification email addresses are set in Admin → Emails."} /></div>
     </div>
   );
 }

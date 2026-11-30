@@ -21,6 +21,7 @@ const SITE_PACKAGE_VERSION = "2026-11-07-full-coverage-v28";
 const FILES = [
   "AGENTS.md",
   "scripts/test-backup-security.mts",
+  "scripts/fixture-postgres-worker.cjs",
   "src/app/globals.css",
   "src/app/layout.tsx",
   "src/app/loading.tsx",
@@ -106,7 +107,7 @@ import { readdirSync, statSync } from "node:fs";
 import { relative } from "node:path";
 
 const AUTO_ROOTS = ["src", "."]; // src එකේ සියල්ල + root config files
-const AUTO_EXT = /\.(tsx?|mts|cts|css|md|json|mjs)$/;
+const AUTO_EXT = /\.(tsx?|mts|cts|css|md|json|mjs|html|svg)$/;
 const DENY = [
   /\.generated\.ts$/,
   /^\.env/,

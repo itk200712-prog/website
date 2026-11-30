@@ -72,6 +72,17 @@ export const SCHEDULE_SECRET_KEYS = {
   cronSecret: "backup_cron_secret",
 } as const;
 
+/** Parse stored credentials without modifying password bytes. Shared by the server and restore tests. */
+export function parseScheduleSecrets(rows: readonly { key: string; value: string }[]) {
+  const map = new Map(rows.map(row => [row.key, row.value]));
+  return {
+    cronSecret: (map.get(SCHEDULE_SECRET_KEYS.cronSecret) ?? "").trim(),
+    megaEmail: (map.get(SCHEDULE_SECRET_KEYS.megaEmail) ?? "").trim(),
+    megaPassword: map.get(SCHEDULE_SECRET_KEYS.megaPassword) ?? "",
+    encryptionPassword: map.get("backup_encryption_password") ?? "",
+  };
+}
+
 export const DEFAULT_SCHEDULE: BackupScheduleSettings = {
   enabled: false,
   intervalHours: 24,

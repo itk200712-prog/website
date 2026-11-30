@@ -1,3 +1,14 @@
+# Encrypted Auth credential recovery — current update
+
+- Original passwords/Base64 copies remain prohibited. Encrypted full ZIPs now additionally contain service-exported bcrypt hashes and original Auth IDs in `auth/ACCOUNTS-*.enc`, with a verified `auth/INDEX.json`. Auth packets are never added to unencrypted exports.
+- Install the canonical `ENCRYPTED AUTH RECOVERY SETUP` block as owner. Its read-only SECURITY DEFINER RPC is executable only by service_role, not anon/authenticated. It does not change accounts/passwords.
+- Auth export requires active root-superadmin (MFA AAL2 if enrolled) or exact server cron secret. Restore requires an active root-superadmin; cron cannot restore. Responses never return plaintext hashes or upstream credential errors.
+- Confirmed Browser Import restores missing Auth accounts first through the server Admin API, using original ID/hash. It never overwrites/deletes/updates existing Auth accounts/passwords. Identity/email conflicts fail visibly. Existing target root/bootstrap identity conflicts must be reconciled by the owner; no silent ID remapping.
+- Import is not transactional across Auth/storage/database: partial new-account creation can occur before a later failure. Retry is missing-only/idempotent. Keep safety backups. MFA-enabled missing accounts require separate owner-managed Auth/MFA recovery; do not silently remove MFA. Sessions, OAuth/provider settings, hosting/env are not restored.
+- Supported recovery scope: application-profile email/password accounts with valid bcrypt hashes (cost 4–14). Missing/passwordless/unsupported credentials stop encrypted export instead of claiming a full password backup. Plain/legacy archives without packets retain their previous limits.
+
+The following older hardening notes about separate Auth recovery are superseded for NEW encrypted ZIPs with these packets. Password privacy and other controls still apply.
+
 # Security hardening — current behavior
 
 - Profile passwords are never stored/displayed. The canonical `PASSWORD PRIVACY HARDENING` SQL block clears old copies and scrubs future writes, including legacy restores; it does not change Auth password hashes or delete accounts. Apply that block as database owner after a safety backup. Existing offsite backups may still contain passwords: restrict/delete or re-encrypt them and consider owner-approved password rotation.
@@ -111,3 +122,45 @@ npm run build               # tsc + lint + prerender
 - SHA-256 manifests detect corruption but are not signed and do not prove origin. Only import backups you trust. Legacy ZIPs without manifests remain unverified. Browser Import never executes uploaded source or schema SQL.
 - Dependency remediation: Next 15.5.29, Nodemailer 10.6.1, PostCSS 8.5.34 (including Next's transitive PostCSS via an explicit override), SheetJS 0.20.3 from its official HTTPS distribution, and postcss-selector-parser 6.1.6. The lockfile pins the SheetJS tarball integrity; do not revert to npm's old xlsx 0.18.5. Official install guidance: https://docs.sheetjs.com/docs/getting-started/installation/nodejs/ . Node.js 20+ is required by the upgraded mailer.
 - After remediation both `npm audit` (including development dependencies) and `npm audit --omit=dev` report zero known findings at verification time. This is an advisory-database result, not proof that no vulnerabilities exist. Rerun before deployment. Real library regression tests cover Excel read/write and SMTP MIME generation without sending real mail.
+
+## Opaque backup credentials and restore validation
+
+- Never discover/fetch/rewrite media inside `backup_secrets`; a URL-shaped password is still a password. Export scans, preview media audit and import rewrites exclude this table while preserving every stored value. Credentials remain sensitive in intentionally unencrypted exports.
+- The MEGA save form preserves entered password whitespace. After import, the backup form reloads persisted settings/credentials rather than offering stale pre-import values.
+- Isolated regressions cover 100 distinct original password hashes through encrypted server export/import, idempotent retry, exact encrypted-ZIP secret/settings restoration and actual SMTP configuration loading without sends. These are not hosted GoTrue sign-in, MEGA credential validation or production restore tests.
+
+## Private originals and individually archived SQL
+
+- New manual register uploads preserve original spreadsheet bytes (32 MiB maximum) in private `register-originals`, with content-addressed keys and authenticated locators, never public URLs or long-lived signed tokens. Canonical policies allow admins only. Existing legacy uploads cannot gain missing bytes retroactively.
+- Parse/preserve all chosen originals and check metadata columns before destructive replacement. Failed preparation can leave private unreferenced content-addressed objects; do not delete shared hashes automatically. Later register writes remain nontransactional.
+- Export and restore validate original metadata against exact size/SHA-256 before restore uploads/deletions. Byte preservation does not prove file safety; never execute workbook macros or imported SQL.
+- Separate SQL files in `sql/supabase/` are exact repository artifacts, not newly invented live database dumps. Keep combined schema canonical. External recovery inventory and empty environment template explicitly flag unavailable provider/env/DNS data; server environment secrets are not silently exposed.
+
+## Standalone disaster recovery
+
+- Public `recover-backup.mjs` contains no credentials and uses Node built-ins only. Save a trusted copy separately before losing access to the site. An encrypted archive cannot bootstrap a tool stored only inside itself.
+- Validate ZIP local/central headers, CRC, paths, no symlinks, declared sizes and every manifest hash before materializing a new protected directory. No overwrite and no archived code/SQL execution. Auth packets stay encrypted; decrypted SQL output is sensitive. Hashes/CRC do not authenticate archive origin.
+- Recovery tool tests include real full-archive and SQL crypto compatibility, wrong passwords, hash/CRC corruption, traversal/symlink/undeclared entries and overwrite refusal. Missing manifests fail closed in this standalone tool; legacy browser import remains separately reviewed.
+- Source reconstruction does not restore provider credentials/infrastructure or silently reconcile bootstrap/root identity conflicts. Dependencies require a registry or separately retained cache after source review.
+
+## Signed member login window and Hub CSP
+
+Ordinary members receive an HttpOnly HMAC-SHA256 `mpcs_member_window` cookie bound to the verified user ID and original login time. It expires at six hours without sliding on refresh; roles are read from `profiles`, never trusted from the request. Only exact admin/superadmin roles are exempt, and profile-lookup failure denies session issuance. Use a stable server-only `MEMBER_SESSION_SIGNING_KEY` or the service-role fallback. Missing legacy windows require sign-in. Rotation logs members out; it is not a password reset.
+
+The browser keeps only an in-memory deadline, uses monotonic timing and never extends a known same-login deadline. Browser suspension can delay the visual sign-out until resume; database authorization does not depend on that timer.
+
+Canonical `supabase/schema.sql` now adds an owner-run absolute member policy. `member_session_is_active()` uses the verified `session_id` and `auth.sessions.created_at`, not refreshed `iat` or editable metadata. Restrictive authenticated policies cover existing RLS-enabled public tables and private Storage; a PostgREST pre-request guard also covers SECURITY DEFINER RPCs. The Auth-only `member_access_token_hook` caps member JWT `exp` at the original session start + six hours and supplies a signed deadline claim. Staff remain exempt. The application refuses member login if those required signed claims are absent. The installer refuses to overwrite an existing different pre-request hook; the owner must compose it first. New tables must enable RLS and rerun/review the canonical installer.
+
+**Not activated by Git deployment:** the owner must review/apply canonical SQL and enable the Custom Access Token hook in hosted Auth. Test initial login and refresh against the real provider before acceptance; local PGlite cannot prove provider hook timing or a live Realtime connection closing. Drain/re-authenticate legacy member sessions and allow old issuer tokens to expire before declaring rollout complete. Existing public media/anonymous pages and already downloaded bytes are not revocable private sessions.
+
+Service-role review: member Gazette requests first perform an Auth check and user-JWT RPC authorization before any service-role PDF fetch; expiry rejection must stop GET/HEAD, iframe-cookie and session-exchange paths. Backup/source/Auth-recovery/password-reset/admin mail APIs require verified staff/root or the private worker secret, not merely any valid JWT. Public chatbot/contact/presence behavior intentionally remains anonymous. The only application `createSignedUrl` call is in admin restore; canonical private Gazette/register bucket SELECT policies require staff, so ordinary members cannot mint private signed URLs. Public site-images are intentionally public. Other owner-created buckets/policies, previously distributed private signed URLs and future private broadcast channels require a separate provider inventory; a public download cannot be recalled.
+
+Hub inline scripts receive the middleware per-request nonce; invalid/missing nonce fails closed, and response caching is disabled. No script unsafe-inline exception was added. Uploaded Hub URLs remain as supplied; absent social URLs remain inactive rather than guessed.
+
+Admin translations are explicit dictionaries; unknown/private records are not transmitted to a translation service or rewritten by DOM observers. All current Admin/shared visible JSX and inventoried literal/template controls use the locale layer, including help, confirmations and backup progress. Static coverage and runtime tests do not prove every external/provider error or every CRUD state has been visually reviewed. Technical code, filenames, brands and authored private records intentionally remain unchanged.
+
+## Bot observability and public grounding
+
+The new anonymous usage endpoint requires same-origin POST, a signed HttpOnly presence cookie, bounded metadata, UUID message IDs and an instance-local hashed-IP request limiter. It never accepts arbitrary table names, SQL, URLs, key labels or message text. Public clients cannot write analytics tables directly. Authenticated dashboard access verifies the current active role/section before service-role reads; key changes require active superadmin. No raw key is returned by the new endpoint. Summary execution is service-role-only and the tables have RLS with section-scoped read/root restore policies.
+
+Public website evidence is fetched only from configured Supabase anon REST paths with a strict source/column allowlist and active/published filters, never user URLs or private records. Evidence is bounded, stripped of HTML/control characters and explicitly treated as untrusted data, not instructions. No model tools can execute SQL/code or change accounts. Provider analytics capture actual status and optional usage metadata without storing prompts/keys. Missing/failed telemetry can undercount activity; these metrics are not authoritative billing. Presence is approximate and expires; restore never revives archived users as live sessions. Owner-approved retention and actual hosted provider checks remain operational responsibilities.

@@ -1,3 +1,9 @@
+# Backup එකෙන් පමණක් source නැවත ගොඩනැගීම
+
+පැරණි site/GitHub නැති විට කලින් වෙනම තබාගත් `recover-backup.mjs` සහ backup ZIP/password භාවිත කරන්න. Node.js 20+ මත `node recover-backup.mjs BACKUP.zip NEW_FOLDER` ධාවනය කරන්න. Tool එක built-ins පමණක් භාවිත කර decrypt/manifest verification කර source project එක materialize කරයි; archived SQL/code run නොකරයි. Tool එක Admin Backup පිටුවෙන් download කළ හැක; encrypted ZIP එක ඇතුළේ පමණක් තබාගෙන නොසිටින්න.
+
+ඉන් පසු target provider/env/root setup, source review, dependency install/build/deploy සහ Admin Import අවශ්‍යයි. `npm ci` සඳහා registry access හෝ වෙනම dependency cache අවශ්‍යයි. මෙය provider infrastructure/credentials restore කිරීමක් නොවේ. Bootstrap seed IDs සහ archived root identity වෙනස් විය හැක; owner review අනිවාර්යයි.
+
 # 🚀 Deploy මාර්ගෝපදේශය (සිංහලෙන් — පියවරෙන් පියවර)
 
 පඳුවස්නුවර නව බහු අරමුණු සමූපකාර සමිති වෙබ් අඩවිය — GitHub → Vercel + Supabase.
@@ -17,16 +23,11 @@
 
 ## පියවර 2 — පිවිසුම් පරීක්ෂා කිරීම
 
-සමිතියේ වෙබ් අඩවිය හරහා `/signin` පිටුවට ගොස්:
+Fresh recovery සඳහා `recovery/START-HERE-SI.txt` අනුගමනය කරන්න. Owner විසින් archived root ID/email සහ target bootstrap identities reconcile කර ප්‍රවේශය සූදානම් කළ යුතුයි. Canonical seed account එක archived root account එකට එකම ID යැයි නොසලකන්න; default/demo passwords production සඳහා භාවිත නොකරන්න.
 
-| භූමිකාව | NIC | Password |
-|---|---|---|
-| Superadmin | `SUPERADMIN` | `Admin@123` |
-| Admin | `ITKWEB` | `Kenula@123` |
-
-පිවිසුම් වීමෙන් පසු `/admin` පිටුවට යන්න.
-
-> **සටහන:** SQL Editor එකෙන් role වෙනස් කරන විට `ERROR P0001: Only administrators can change role or status` ආවොත් — protect_role_change() trigger එක නිසා. `update profiles set role='admin' where nic='ITKWEB';` වැනි වෙනස්කම් මුලින් SQL එකෙන් කර, ඊට පස්සේ Superadmin ලෙස ලොග් වී Admin Console එකෙන් වෙනස් කරන්න.
+- නව encrypted Auth packets මඟින් missing accounts original ID/hash සමඟ recover කළ හැක. Existing accounts/passwords overwrite නොවේ.
+- Identity/root conflicts, MFA/ban/confirmation restrictions owner විසින් විසඳිය යුතුයි. Auth recovery SQL/file import එකකට root login එකක් ස්වයංක්‍රීයව මැවෙන්නේ නැහැ.
+- Source/SQL review කර isolated restore rehearsal එකකට පසුව පමණක් production වෙත යන්න.
 
 ## පියවර 3 — GitHub එකට push කිරීම
 
@@ -45,9 +46,10 @@ git push -u origin main
 
 1. https://vercel.com → **Add New → Project**
 2. GitHub repo එක තෝරන්න → **Import**
-3. **Environment Variables** එකේ මේ දෙක එකතු කරන්න:
+3. **Environment Variables** එකේ target project values එකතු කරන්න:
    - `NEXT_PUBLIC_SUPABASE_URL` = Project URL (පියවර 1)
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY` = anon public key (පියවර 1)
+   - `SUPABASE_SERVICE_ROLE_KEY` = target project server-only key; කිසිවිටක NEXT_PUBLIC_ නමින් නොදාන්න.
 4. **Deploy** ඔබන්න
 5. Deploy වූ පසු https://ඔබේ-වෙබ්-අඩවිය.vercel.app ලිපිනයෙන් පිවිසෙන්න
 
@@ -243,7 +245,7 @@ Re-run the latest one-file `GAZETTE-INSTALL.sql` as database owner even if Gazet
 - Existing deployment: run **SIGNUP-AREAS-INSTALL.sql** once as DB owner in Supabase SQL Editor. It is the `MEMBER REGISTRATION AREAS MIGRATION START/END` block in the single canonical `supabase/schema.sql`, not a second repository SQL schema. Re-running is safe. Fresh projects use the full canonical schema.
 - Install alongside deployment: signup intentionally stops before Auth creation until `member_registration_ready()` is available. SQL creates nullable `profiles.area`, exact-name constraint/index, atomic marked-signup profile capture and area self-write validation. It does not modify existing account rows, roles, passwords, members/voters or deletion policies.
 - Admin → Registered Members has all-area/per-area/Not specified filters with complete paginated account loading, exact counts, combined search and area correction in the existing permission-controlled Edit dialog. Older accounts stay NULL/Not specified until explicitly assigned; no address/NIC guessing.
-- Signup metadata contains name/NIC/phone/area and a workflow marker, never the password or its display encoding. New Auth + area-profile capture is transactional. Existing email-confirmation configuration is not changed; pending accounts get an activation message, not an immediate-sign-in claim. The existing password-display/login-recovery field is saved/verified only when an authenticated signup session exists; pending accounts may still need the existing admin password-reset/recovery process.
+- Signup metadata contains name/NIC/phone/area and a workflow marker, never the password or its display encoding. New Auth + area-profile capture is transactional. Existing email-confirmation configuration is not changed; pending accounts get an activation message, not an immediate-sign-in claim. Reversible password-display copies are never stored; pending accounts may need the supported activation/password-reset process.
 - Browser import does not apply schema migrations. Install the area migration on the target before restoring area-bearing profile rows. Legacy login reconstruction/SQL restores without the public-signup marker are not intercepted by signup capture; old NULL areas are valid.
 - Production SQL is not applied by Git deployment. Test a real new signup + area-filtered admin view after the owner runs the migration; isolated SQL/browser tests are not production confirmation.
 
@@ -255,3 +257,27 @@ Re-run the latest one-file `GAZETTE-INSTALL.sql` as database owner even if Gazet
 - Source backup includes package.json and package-lock.json, including exact URL/integrity. No runtime CDN script is added; Excel remains bundled with the application.
 - Run `npm audit`, `npm run test:security`, `npm test`, `npm run build` and TypeScript checks before deploy. Passing audit results do not replace a production security review.
 - Keep archive inventory/path/hash safeguards. Required exported files are declared in manifest.json and are not removed by verification. Do not bypass checks for an unexplained added file; inspect/re-export a trusted backup instead.
+
+## Workspace / Hub / member-window upgrade (local acceptance checklist)
+
+- `/hub`, `/en/hub`, `/si/hub` serve the uploaded `src/app/hub/hub.html`. The route reads the middleware request nonce and binds inline scripts to it. Do not publish the source HTML as a parallel public route without this CSP integration. Route output is private/no-store/noindex; it has no navigation-menu entry.
+- Configure a stable server-only `MEMBER_SESSION_SIGNING_KEY` (random 32+ bytes recommended), or retain the server-only `SUPABASE_SERVICE_ROLE_KEY` fallback. Never prefix the signing secret with `NEXT_PUBLIC_`. Rotating the signing key invalidates member windows. Keep the same key on all instances; do not put real values in source or backups.
+- Verified ordinary-user login starts an absolute 21,600,000 ms window. Token refresh and activity do not extend it. Exact database roles `admin`/`superadmin` are exempt. Legacy member cookies without a signed window require a fresh login. Live sessions are not restored from backup.
+- **Required owner rollout:** review/apply canonical `supabase/schema.sql`, including ABSOLUTE MEMBER SESSION POLICY; enable `public.member_access_token_hook` in Authentication → Hooks → Custom Access Token (Postgres function). If another PostgREST pre-request hook exists, compose/review it with `public.enforce_member_session_window` before installation. Git push does not configure either service.
+- Database authorization uses original `auth.sessions.created_at` + six hours and stable `session_id`; restrictive RLS covers existing managed tables/storage and pre-request covers RPCs. The Auth hook caps member JWT expiry and refresh cannot extend the deadline. Member login fails closed without signed hook claims. Staff roles are read from the database, not user metadata. Keep SQL and application rollout coordinated in a maintenance window to avoid unexpected member login failure.
+- Before production acceptance verify hosted Auth initial login/refresh claims, direct REST SELECT/INSERT/UPDATE/DELETE, SECURITY DEFINER RPC denial, private storage, an already-open Realtime subscription and service-role-backed Gazette GET/HEAD at/after a short test deadline in an isolated provider project. Check staff access separately. PGlite fixtures do not prove hosted hook timing. Drain old member sessions/tokens and review old private signed URLs; public files/already-downloaded bytes cannot be revoked. See SECURITY.md for API/storage scope.
+- All current Admin/shared visible JSX controls and inventoried literal/template help, alerts and progress messages use the offline EN/SI catalog. Unknown/private authored records, SQL, filenames, brands and provider diagnostics remain data, not translation inputs. Static/runtime coverage is not a claim that every CRUD/error state has been manually visually checked.
+- Shared professional styles are scoped to `.admin-workspace` and `.member-workspace`; avoid moving these rules into global public/print selectors.
+- Regenerate source, run the full/security suites, build, typecheck and diff checks. Use `node scripts/build-workspace-harness.mjs` then `node scripts/verify-workspace-browser.mjs` against a local build on port 3090 for isolated UI evidence. Hub tests use the real local route; dashboard tests use an explicit synthetic component harness, not a live account or an authenticated-route security rehearsal. Browser binaries/system libraries are separate prerequisites.
+- After authorized deployment take a **new backup**. Older ZIPs do not retroactively acquire this source, Hub HTML, dictionary or recovery instructions.
+
+## Bot Usage & Api — owner rollout and truthful usage
+
+- Review/apply the **BOT USAGE AND API OBSERVABILITY** section in canonical `supabase/schema.sql`; do not create/run uploaded migration fragments. New source deployment alone does not install its three tables, RLS, indexes or summary RPC. Existing installs with all three tables absent are explicitly reported as `bot-usage-v1` uninstalled by backups; partial/unreadable installed data aborts backup rather than being omitted.
+- Admin → **Bot Usage & Api** (`/admin/bot-usage`) is section-scoped. Only an active superadmin may replace/clear keys. Keep fields blank to preserve old values. The five existing `gemini_api_key` slots remain compatible. The optional server `GEMINI_API_KEY` is a separate ENV source, not a sixth editable slot or an exported environment backup. AI enable/model selection remains in Live Chat settings. Secret configuration refresh is bounded by a 30-second cache.
+- A 429/invalid-key response rotates to the next distinct configured key immediately, within the total 32-second provider budget. Failed keys have bounded warm-instance cooldowns; these are not a distributed quota bypass. Separate keys in the same provider project may share quota. Hosted provider validity/quota/billing still requires owner verification; no real provider request was made in isolated tests.
+- The dashboard polls actual stored counters every five seconds while visible. Provider attempt/status/elapsed/token fields come from actual HTTP responses, not invented quotas, dollar costs or remaining credits. Retries/continuations count as attempts; distinct server request IDs count AI requests. A missing token report is unknown, not zero consumption. Telemetry writes are best effort with short timeouts so an unavailable analytics service does not break chat.
+- Live presence counts signed anonymous browser sessions with visible bot tabs and a heartbeat within 75 seconds (25-second heartbeat). It is approximate, not a count of verified humans. Hidden/closed tabs send close where possible; disconnected sessions age out. Multi-tab cookie sharing and network loss can affect this approximation. No message text, IP, name or raw key is written to the new analytics tables. Monitor metadata growth and define an owner-approved retention policy; no history is silently purged.
+- Site grounding reads only allowlisted public, published/active records, cached up to 30 seconds, with bounded context and strict untrusted-record instructions. It never reads member/voter rows, profiles, secrets or private PDFs for AI. A browser conversation is not model fine-tuning and cannot teach permanent facts. The map is the owner-supplied `https://maps.app.goo.gl/YTEjg9isUKuZNhjU9`.
+- New usage history, public-site grounding, five-key routing and CSS/scroll-reveal source travel in Encryption ON/OFF backups. Usage histories merge by primary ID during restore; restored presence is explicitly expired and never represented as current live users. Missing target Bot Usage SQL fails preflight before uploads/deletion. Browser Import never installs SQL or deploys source.
+- Verify real hosted key failover, summary permissions, token counts and heartbeat expiry after owner setup. Check that missing search results show **Try again**, never a raw PostgREST parser message. Homepage/quick-action/Gazette motion must respect reduced-motion preferences and leave content accessible without JavaScript.

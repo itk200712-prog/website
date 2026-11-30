@@ -1,4 +1,6 @@
 "use client";
+import { AdminText, useAdminLocale } from "@/lib/admin-locale";
+
 
 // ============================================================================
 // Member Update — වෙබ් අඩවියේ පෙන්වන සාමාජික / චන්ද හිමි විස්තර edit කරන section එක
@@ -92,6 +94,7 @@ async function findMatchingVoters(
 }
 
 export default function MemberUpdatePage() {
+  const { text: adminText } = useAdminLocale();
   const { show, node } = useNotice();
   const [kind, setKind] = useState<Kind>("member");
   const [rows, setRows] = useState<Row[]>([]);
@@ -227,7 +230,7 @@ export default function MemberUpdatePage() {
         );
       }
 
-      const label = isMember ? "සාමාජික" : "චන්ද හිමි";
+      const label = isMember ? adminText("සාමාජික") : adminText("චන්ද හිමි");
       void logActivity("MEMBER_UPDATE", `${label} ${cleanText(form.member_no)} updated${synced ? ` · voter rows synced: ${synced}` : ""}`);
       show(`✅ ${label} ${cleanText(form.member_no)} update වුණා${synced ? ` — චන්ද හිමි ${synced}ක් ත් sync` : ""}`);
       setEditFor(null);
@@ -241,11 +244,10 @@ export default function MemberUpdatePage() {
   return (
     <div className="p-4 sm:p-6">
       {node}
-      <AdminTopbar title="Member Update" sub="Search a member or voter and edit their details — changes appear on the website and in the generated PDFs (edit only, no delete)" />
+      <AdminTopbar title={adminText("Member Update")} sub={adminText("Search a member or voter and edit their details — changes appear on the website and in the generated PDFs (edit only, no delete)")} />
 
       <div className="card p-5 mb-5 border-l-4 border-indigo-600 text-[12.5px] text-slate-600 leading-relaxed">
-        නම · NIC · ලිපිනය · සාමාජික අංකයෙන් සොයාගෙන විස්තර නිවැරදි කරන්න. <b className="text-slate-900">සාමාජිකයෙක් update වුණාම ඒ පුද්ගලයාගේ චන්ද හිමි තොරතුරුත් ඉබේම update වෙනවා.</b> මෙතනින් කිසිම අයෙක්ව delete කරන්න බෑ.
-      </div>
+        <AdminText source={"නම · NIC · ලිපිනය · සාමාජික අංකයෙන් සොයාගෙන විස්තර නිවැරදි කරන්න."} /><b className="text-slate-900"><AdminText source={"සාමාජිකයෙක් update වුණාම ඒ පුද්ගලයාගේ චන්ද හිමි තොරතුරුත් ඉබේම update වෙනවා."} /></b> <AdminText source={"මෙතනින් කිසිම අයෙක්ව delete කරන්න බෑ."} /></div>
 
       {/* tabs */}
       <div className="flex flex-wrap items-center gap-2 mb-4">
@@ -257,14 +259,13 @@ export default function MemberUpdatePage() {
               kind === k ? "bg-indigo-700 text-white shadow-md shadow-indigo-700/20" : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50"
             }`}
           >
-            <Icon size={15} /> {label}
+            <Icon size={15} /> {adminText(label)}
           </button>
         ))}
         <div className="ml-auto flex items-center gap-2">
-          <span className="badge-blue rounded-full px-2.5 py-1 text-[11px] font-bold">{total.toLocaleString()} rows</span>
+          <span className="badge-blue rounded-full px-2.5 py-1 text-[11px] font-bold">{total.toLocaleString()} <AdminText source={"rows"} /></span>
           <button onClick={() => void fetchPage(kind, debounced, page)} className="inline-flex items-center gap-1.5 rounded-xl bg-white border border-slate-200 px-3 py-2 text-[12px] font-semibold text-slate-600 hover:bg-slate-50">
-            <RefreshCw size={14} /> Refresh
-          </button>
+            <RefreshCw size={14} /> <AdminText source={"Refresh"} /></button>
         </div>
       </div>
 
@@ -276,17 +277,15 @@ export default function MemberUpdatePage() {
             className="field !pl-10"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="නම, NIC, ලිපිනය, සාමාජික අංකය හෝ file නමින් සොයන්න…"
+            placeholder={adminText("නම, NIC, ලිපිනය, සාමාජික අංකය හෝ file නමින් සොයන්න…")}
           />
         </div>
         {debounced.trim() && !loading && (
           <div className="mt-2 text-[11.5px] text-slate-500">
-            {total.toLocaleString()} result(s) — “{debounced.trim()}”
+            {total.toLocaleString()} <AdminText source={"result(s) — “"} />{debounced.trim()}”
             {total === 0 && /[\u0D80-\u0DFF]/.test(debounced) && (
               <span className="ml-1 font-bold text-amber-600">
-                · සිංහල අකුරු වෙනස්කම් (ා ි ී ු ෙ ේ) නිසා වෙන්න පුළුවන් — public සාමාජික ලැයිස්තුවේ
-                එම නම සොයන්න (එතන අකුරු වෙනස්කම් නොසලකා සොයයි)
-              </span>
+                <AdminText source={"· සිංහල අකුරු වෙනස්කම් (ා ි ී ු ෙ ේ) නිසා වෙන්න පුළුවන් — public සාමාජික ලැයිස්තුවේ එම නම සොයන්න (එතන අකුරු වෙනස්කම් නොසලකා සොයයි)"} /></span>
             )}
           </div>
         )}
@@ -296,8 +295,8 @@ export default function MemberUpdatePage() {
         <div className="card p-4 mb-4 border-l-4 border-rose-500 text-[12px] text-rose-700 flex items-start gap-2">
           <ShieldAlert size={15} className="mt-0.5" />
           <div>
-            <b>දත්ත ගන්න බැරි වුණා:</b> {loadError}
-            <div className="text-slate-500 mt-1">Supabase login/permission හෝ internet connection පරීක්ෂා කරන්න.</div>
+            <b><AdminText source={"දත්ත ගන්න බැරි වුණා:"} /></b> {adminText(loadError)}
+            <div className="text-slate-500 mt-1"><AdminText source={"Supabase login/permission හෝ internet connection පරීක්ෂා කරන්න."} /></div>
           </div>
         </div>
       )}
@@ -309,17 +308,17 @@ export default function MemberUpdatePage() {
             <thead className="bg-slate-900 text-white">
               <tr>
                 {["#", isMember ? "සාමාජික අංකය" : "ඡන්ද අංකය", "NIC", "සම්පූර්ණ නම", "ලිපිනය", "තැපැල් ලිපිනය", "ස්ත්‍රී/පුරුෂ", "තත්ත්වය", ""].map((h, i) => (
-                  <th key={i} className="text-left font-bold px-3 py-2.5 whitespace-nowrap">{h}</th>
+                  <th key={i} className="text-left font-bold px-3 py-2.5 whitespace-nowrap">{adminText(h)}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {loading && (
-                <tr><td colSpan={9} className="px-4 py-10 text-center text-slate-500">Loading…</td></tr>
+                <tr><td colSpan={9} className="px-4 py-10 text-center text-slate-500"><AdminText source={"Loading…"} /></td></tr>
               )}
               {!loading && rows.length === 0 && (
                 <tr><td colSpan={9} className="px-4 py-10 text-center text-slate-500">
-                  {debounced.trim() ? "මේ සෙවුමට පේළි නෑ" : "දත්ත නෑ — Data & Live Metrics වලින් Excel එකක් upload කරලා තියෙනවද පරීක්ෂා කරන්න"}
+                  {debounced.trim() ? adminText("මේ සෙවුමට පේළි නෑ") : adminText("දත්ත නෑ — Data & Live Metrics වලින් Excel එකක් upload කරලා තියෙනවද පරීක්ෂා කරන්න")}
                 </td></tr>
               )}
               {!loading && rows.map((r, i) => {
@@ -331,31 +330,30 @@ export default function MemberUpdatePage() {
                     <td className="px-3 py-2 whitespace-nowrap">
                       {cleanText(r.nic) ? (
                         isRealNic(r.nic) ? cleanText(r.nic) : (
-                          <span className="text-amber-700" title="placeholder — ඇත්ත NIC එක දාන්න">
-                            {cleanText(r.nic)} <span className="text-[9.5px] font-bold uppercase">placeholder</span>
+                          <span className="text-amber-700" title={adminText("placeholder — ඇත්ත NIC එක දාන්න")}>
+                            {cleanText(r.nic)} <span className="text-[9.5px] font-bold uppercase"><AdminText source={"placeholder"} /></span>
                           </span>
                         )
                       ) : (
-                        <span className="text-rose-600 font-bold">හිස්</span>
+                        <span className="text-rose-600 font-bold"><AdminText source={"හිස්"} /></span>
                       )}
                     </td>
-                    <td className="px-3 py-2 font-semibold">{cleanText(r.full_name) || <span className="text-rose-600 font-bold">හිස්</span>}</td>
-                    <td className="px-3 py-2">{cleanText(r.address) || <span className="text-rose-600 font-bold">හිස්</span>}</td>
-                    <td className="px-3 py-2">{cleanText(r.postal_address) || <span className="text-rose-600 font-bold">හිස්</span>}</td>
-                    <td className="px-3 py-2 whitespace-nowrap">{cleanText(r.gender) || <span className="text-rose-600 font-bold">හිස්</span>}</td>
+                    <td className="px-3 py-2 font-semibold">{cleanText(r.full_name) || <span className="text-rose-600 font-bold"><AdminText source={"හිස්"} /></span>}</td>
+                    <td className="px-3 py-2">{cleanText(r.address) || <span className="text-rose-600 font-bold"><AdminText source={"හිස්"} /></span>}</td>
+                    <td className="px-3 py-2">{cleanText(r.postal_address) || <span className="text-rose-600 font-bold"><AdminText source={"හිස්"} /></span>}</td>
+                    <td className="px-3 py-2 whitespace-nowrap">{cleanText(r.gender) || <span className="text-rose-600 font-bold"><AdminText source={"හිස්"} /></span>}</td>
                     <td className="px-3 py-2 whitespace-nowrap">
                       {miss.length === 0 ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 text-emerald-700 px-2 py-0.5 text-[10.5px] font-bold"><CheckCircle2 size={11} /> සම්පූර්ණයි</span>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 text-emerald-700 px-2 py-0.5 text-[10.5px] font-bold"><CheckCircle2 size={11} /> <AdminText source={"සම්පූර්ණයි"} /></span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 text-amber-800 px-2 py-0.5 text-[10.5px] font-bold" title={`හිස්: ${miss.join(", ")}`}>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 text-amber-800 px-2 py-0.5 text-[10.5px] font-bold" title={adminText(`හිස්: ${miss.join(", ")}`)}>
                           <AlertCircle size={11} /> {miss.join(", ")}
                         </span>
                       )}
                     </td>
                     <td className="px-3 py-2 whitespace-nowrap">
                       <button onClick={() => openEdit(r)} className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-50 text-indigo-700 px-2.5 py-1.5 text-[11.5px] font-bold hover:bg-indigo-100">
-                        <Pencil size={12} /> Edit
-                      </button>
+                        <Pencil size={12} /> <AdminText source={"Edit"} /></button>
                     </td>
                   </tr>
                 );
@@ -378,50 +376,50 @@ export default function MemberUpdatePage() {
 
       {/* edit modal */}
       {editFor && (
-        <AdminModal title={`${isMember ? "සාමාජික" : "චන්ද හිමි"} විස්තර edit — ${cleanText(form.member_no)}`} sub="වෙබ් අඩවියේත් PDF එකේත් මේ වෙනස්කම් එහෙමම පේනවා" onClose={() => setEditFor(null)} wide>
+        <AdminModal title={adminText(`${isMember ? "සාමාජික" : "චන්ද හිමි"} විස්තර edit — ${cleanText(form.member_no)}`)} sub={adminText("වෙබ් අඩවියේත් PDF එකේත් මේ වෙනස්කම් එහෙමම පේනවා")} onClose={() => setEditFor(null)} wide>
           <div className="px-7 pb-7 pt-4 grid gap-3 sm:grid-cols-2">
             <label className="block">
-              <span className="text-[11.5px] font-bold text-slate-600">{isMember ? "සාමාජික අංකය" : "ඡන්ද අංකය"}</span>
+              <span className="text-[11.5px] font-bold text-slate-600">{isMember ? adminText("සාමාජික අංකය") : adminText("ඡන්ද අංකය")}</span>
               <input className="field mt-1" value={form.member_no} onChange={(e) => setForm({ ...form, member_no: e.target.value })} />
             </label>
             <label className="block">
-              <span className="text-[11.5px] font-bold text-slate-600">ජා.හැ.අංකය (NIC)</span>
-              <input className="field mt-1" value={form.nic} onChange={(e) => setForm({ ...form, nic: e.target.value })} placeholder="123456789V හෝ 123456789012" />
+              <span className="text-[11.5px] font-bold text-slate-600"><AdminText source={"ජා.හැ.අංකය (NIC)"} /></span>
+              <input className="field mt-1" value={form.nic} onChange={(e) => setForm({ ...form, nic: e.target.value })} placeholder={adminText("123456789V හෝ 123456789012")} />
             </label>
             <label className="block sm:col-span-2">
-              <span className="text-[11.5px] font-bold text-slate-600">සම්පූර්ණ නම</span>
+              <span className="text-[11.5px] font-bold text-slate-600"><AdminText source={"සම්පූර්ණ නම"} /></span>
               <input className="field mt-1" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} />
             </label>
             <label className="block">
-              <span className="text-[11.5px] font-bold text-slate-600">ලිපිනය</span>
+              <span className="text-[11.5px] font-bold text-slate-600"><AdminText source={"ලිපිනය"} /></span>
               <input className="field mt-1" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
             </label>
             <label className="block">
-              <span className="text-[11.5px] font-bold text-slate-600">තැපැල් ලිපිනය</span>
+              <span className="text-[11.5px] font-bold text-slate-600"><AdminText source={"තැපැල් ලිපිනය"} /></span>
               <input className="field mt-1" value={form.postal_address} onChange={(e) => setForm({ ...form, postal_address: e.target.value })} />
             </label>
             <label className="block">
-              <span className="text-[11.5px] font-bold text-slate-600">ස්ත්‍රී/පුරුෂ</span>
+              <span className="text-[11.5px] font-bold text-slate-600"><AdminText source={"ස්ත්‍රී/පුරුෂ"} /></span>
               <select className="field mt-1" value={form.gender} onChange={(e) => setForm({ ...form, gender: e.target.value })}>
                 <option value="">—</option>
-                <option value="පුරුෂ">පුරුෂ</option>
-                <option value="පිරිමි">පිරිමි</option>
-                <option value="කාන්තා">කාන්තා</option>
+                <option value="පුරුෂ"><AdminText source={"පුරුෂ"} /></option>
+                <option value="පිරිමි"><AdminText source={"පිරිමි"} /></option>
+                <option value="කාන්තා"><AdminText source={"කාන්තා"} /></option>
               </select>
             </label>
             <div className="sm:col-span-2 rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-[11.5px] text-slate-600">
               {missingColumns({ ...form, member_no: form.member_no }).length === 0
-                ? "✅ තීරු 6ම පිරිලා — මේ පේළිය සයිට් එකේත් PDF එකේත් පෙන්වයි"
-                : `⚠ හිස්: ${missingColumns({ ...form, member_no: form.member_no }).join(", ")} — පිරෙව්වම තමයි සයිට් එකේ පේන්නේ`}
+                ? adminText("✅ තීරු 6ම පිරිලා — මේ පේළිය සයිට් එකේත් PDF එකේත් පෙන්වයි")
+                : adminText(`⚠ හිස්: ${missingColumns({ ...form, member_no: form.member_no }).join(", ")} — පිරෙව්වම තමයි සයිට් එකේ පේන්නේ`)}
               {form.nic.trim() && !isRealNic(form.nic) && (
-                <div className="mt-1.5 font-semibold text-amber-700">⚠ මේ NIC එක placeholder එකක් — ඇත්ත ජා.හැ.අංකය දාන්න</div>
+                <div className="mt-1.5 font-semibold text-amber-700"><AdminText source={"⚠ මේ NIC එක placeholder එකක් — ඇත්ත ජා.හැ.අංකය දාන්න"} /></div>
               )}
-              {syncInfo && <div className="mt-1.5 font-semibold text-emerald-700">{syncInfo}</div>}
+              {syncInfo && <div className="mt-1.5 font-semibold text-emerald-700">{adminText(syncInfo)}</div>}
             </div>
             <div className="sm:col-span-2 flex items-center justify-end gap-2 pt-1">
-              <button onClick={() => setEditFor(null)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-[12.5px] font-bold text-slate-600 hover:bg-slate-50">Cancel</button>
+              <button onClick={() => setEditFor(null)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-[12.5px] font-bold text-slate-600 hover:bg-slate-50"><AdminText source={"Cancel"} /></button>
               <button onClick={() => void save()} disabled={saving} className="inline-flex items-center gap-2 rounded-xl bg-indigo-700 text-white px-5 py-2.5 text-[12.5px] font-bold hover:bg-indigo-600 disabled:opacity-60">
-                <Save size={14} /> {saving ? "Saving…" : "Save"}
+                <Save size={14} /> {saving ? adminText("Saving…") : adminText("Save")}
               </button>
             </div>
           </div>

@@ -42,18 +42,19 @@ pass('Tampered whole-archive ciphertext fails authentication before any restore'
 outer.file('Members-Register.csv','plaintext leak');await assert.rejects(openBackupArchive(await outer.generateAsync({type:'uint8array'}),'fixture-only-passphrase'),/plaintext/);
 pass('Unexpected plaintext siblings beside whole-archive ciphertext are rejected');
 const require=createRequire(import.meta.url);const {buildSync}=createRequire(require.resolve('tsx/package.json'))('esbuild');const dir=mkdtempSync(join(process.cwd(),'.hardening-test-'));
-const previousFetch=globalThis.fetch;const envKeys=['NEXT_PUBLIC_SUPABASE_URL','NEXT_PUBLIC_SUPABASE_ANON_KEY','NODE_ENV'];const saved=envKeys.map(key=>process.env[key]);
+const previousFetch=globalThis.fetch;const envKeys=['NEXT_PUBLIC_SUPABASE_URL','NEXT_PUBLIC_SUPABASE_ANON_KEY','NODE_ENV','SUPABASE_SERVICE_ROLE_KEY'];const saved=envKeys.map(key=>process.env[key]);
 try{
- process.env.NEXT_PUBLIC_SUPABASE_URL='https://auth-fixture.invalid';process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY='synthetic-anon';process.env.NODE_ENV='production';
+ process.env.NEXT_PUBLIC_SUPABASE_URL='https://auth-fixture.invalid';process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY='synthetic-anon';process.env.NODE_ENV='production';process.env.SUPABASE_SERVICE_ROLE_KEY='synthetic-session-signing-key';
  buildSync({entryPoints:['src/app/api/auth/session/route.ts'],bundle:true,platform:'node',format:'cjs',packages:'external',outfile:join(dir,'route.cjs'),logLevel:'silent'});
  const {POST}=require(join(dir,'route.cjs'));
  const id='77777777-7777-4777-8777-777777777777';const b64=(v:unknown)=>Buffer.from(JSON.stringify(v)).toString('base64url');
- const token=b64({alg:'HS256',typ:'JWT'})+'.'+b64({sub:id,exp:Math.floor(Date.now()/1000)+3600,role:'authenticated'})+'.fixture-signature';
+ const token=b64({alg:'HS256',typ:'JWT'})+'.'+b64({sub:id,exp:Math.floor(Date.now()/1000)+3600,mpcs_member_expires_at:Math.floor(Date.now()/1000)+21600,session_id:'44444444-4444-4444-8444-444444444444',role:'authenticated'})+'.fixture-signature';
  const realRefresh=['fixture','refresh','secret'].join('-');const user={id,email:'fixture@members.mpcs.lk',aud:'authenticated',role:'authenticated',created_at:'2026-01-01T00:00:00Z',identities:[]};
  let calls=0,seenPassword='';globalThis.fetch=(async(input:any,init?:RequestInit)=>{
   const url=new URL(String(input));assert.equal(url.origin,'https://auth-fixture.invalid','Unexpected outbound network');calls++;
   if(url.pathname==='/auth/v1/token'){const body=JSON.parse(String(init?.body));if(body.password)seenPassword=body.password;return Response.json({access_token:token,refresh_token:realRefresh,expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,token_type:'bearer',user});}
   if(url.pathname==='/auth/v1/user'){if(init?.method==='PUT')return Response.json(user);return Response.json(user);}
+  if(url.pathname==='/rest/v1/profiles')return Response.json({role:'member'});
   if(url.pathname==='/auth/v1/logout')return new Response(null,{status:204});
   throw new Error('Unexpected fixture URL '+url.pathname);
  }) as typeof fetch;

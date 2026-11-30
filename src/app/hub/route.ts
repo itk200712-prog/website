@@ -1,12 +1,17 @@
 import hubHtml from "./hub.html";
+import { headers } from "next/headers";
+import { renderHubDocument } from "@/lib/hub-document";
 
-// Direct-URL-only standalone page. It is intentionally not linked from the
-// public site or the admin panel; /hub, /si/hub and /en/hub all reach it.
-export function GET() {
-  return new Response(hubHtml, {
+export const dynamic = "force-dynamic";
+// Direct URL only: /hub, /si/hub and /en/hub rewrite here. Never link in navigation.
+export async function GET() {
+  const requestHeaders = await headers();
+  const nonce = requestHeaders.get("x-nonce") ?? "";
+  return new Response(renderHubDocument(hubHtml, nonce), {
     headers: {
       "content-type": "text/html; charset=utf-8",
-      "cache-control": "public, max-age=0, s-maxage=86400, stale-while-revalidate=604800",
+      // Nonced documents must never be shared between requests by CDN caches.
+      "cache-control": "no-store, private",
       "x-robots-tag": "noindex, nofollow",
     },
   });

@@ -1,4 +1,6 @@
 "use client";
+import { AdminText, useAdminLocale } from "@/lib/admin-locale";
+
 
 // ============================================================================
 // Data & Live Metrics — REAL Excel/CSV import + per-file PDF/CSV download
@@ -13,6 +15,7 @@ import { AdminTopbar, dbInsert, useNotice } from "@/components/admin";
 import { logActivity } from "@/lib/activity";
 import { authedClient } from "@/lib/supabase/client";
 import { MEMBER_FILES, SETTINGS, VOTER_FILES } from "@/lib/seed";
+import { preserveRegisterOriginal, validateRegisterOriginalFile } from "@/lib/register-originals";
 import { isCompleteRegisterRow } from "@/lib/register-rows";
 import { PdfProgressOverlay, type PdfProgressState } from "@/components/pdf-progress";
 import type { RegisterPdfProgress } from "@/lib/pdf-register";
@@ -153,6 +156,7 @@ function downloadCsv(label: string, rows: ParsedRow[]) {
 
 /* ------------------------------------------------------------- panels ---- */
 function ImportPanel({ kind, title }: { kind: "member" | "voter"; title: string }) {
+  const { text: adminText } = useAdminLocale();
   const { show, node } = useNotice();
   const [mode, setMode] = useState("append");
   const [chosen, setChosen] = useState<File[]>([]);
@@ -226,34 +230,46 @@ function ImportPanel({ kind, title }: { kind: "member" | "voter"; title: string 
         mode === "replace-all"
           ? `⚠ මුළු ${kind === "member" ? "සාමාජික" : "ඡන්ද දායක"} ලැයිස්තුවම මකා අලුත් file එකෙන් පුරවන්නද?`
           : "⚠ එකම නම තියෙන file(s) මකා අලුත් ඒවා දාන්නද?";
-      if (typeof window !== "undefined" && !window.confirm(msg)) return;
+      if (typeof window !== "undefined" && !window.confirm(adminText(msg))) return;
     }
     setBusy(true);
     try {
       const sb = await authedClient();
       const names = chosen.map((f) => stripExt(f.name));
 
+      // Validate schema, parse ALL files and preserve original bytes BEFORE any
+      // destructive replace. Old uploads without bytes cannot be reconstructed.
+      const readiness = await sb.from("data_files").select("original_file_url,original_file_name,original_file_size,original_sha256").limit(0);
+      if (readiness.error) throw new Error("Original-file SQL setup අවශ්‍යයි. canonical schema.sql update එක run කර නැවත උත්සාහ කරන්න; දත්ත වෙනස් කර නැහැ.");
+      const prepared = [];
+      for (const file of chosen) {
+        validateRegisterOriginalFile(file);
+        setProg(`Validating and preserving ${file.name}…`);
+        const rows = await parseSpreadsheet(file);
+        if (!rows.length) throw new Error(`${file.name} — හිස් හෝ අවශ්‍ය columns නැහැ; දත්ත වෙනස් කර නැහැ.`);
+        const original = await preserveRegisterOriginal(sb, file, kind);
+        prepared.push({ file, rows, original });
+      }
+
       if (mode === "replace-all") {
         setProg("Clearing existing list…");
-        await sb.from(table).delete().neq("id", "00000000-0000-0000-0000-000000000000");
-        await sb.from("data_files").delete().eq("kind", kind);
+        const cleared = await sb.from(table).delete().neq("id", "00000000-0000-0000-0000-000000000000");
+        if (cleared.error) throw new Error(cleared.error.message);
+        const clearedFiles = await sb.from("data_files").delete().eq("kind", kind);
+        if (clearedFiles.error) throw new Error(clearedFiles.error.message);
       } else if (mode === "replace-file") {
         setProg("Replacing matching files…");
         for (const n of names) {
-          await sb.from(table).delete().eq("file_name", n);
-          await sb.from("data_files").delete().eq("kind", kind).eq("file_name", n);
+          const cleared = await sb.from(table).delete().eq("file_name", n);
+          if (cleared.error) throw new Error(cleared.error.message);
+          const clearedFiles = await sb.from("data_files").delete().eq("kind", kind).eq("file_name", n);
+          if (clearedFiles.error) throw new Error(clearedFiles.error.message);
         }
       }
 
       for (let fi = 0; fi < chosen.length; fi++) {
-        const file = chosen[fi];
+        const { file, rows, original } = prepared[fi];
         const label = stripExt(file.name);
-        setProg(`Parsing ${file.name}…`);
-        const rows = await parseSpreadsheet(file);
-        if (!rows.length) {
-          show(`⚠ ${file.name} — හිස් (columns බලන්න: Member Number, NIC, FULL NAME, ADDRESS, POSTAL ADDRESS, GENDER)`);
-          continue;
-        }
         for (let i = 0; i < rows.length; i += BATCH) {
           // ✅ voter_rows එකේ voter_no column — member_no නොවෙන විදිහට map වෙනවා
           const batch = rows.slice(i, i + BATCH).map((r) => {
@@ -264,8 +280,10 @@ function ImportPanel({ kind, title }: { kind: "member" | "voter"; title: string 
           if (error) throw new Error(error.message);
           setProg(`Uploading ${label} — ${Math.min(i + BATCH, rows.length).toLocaleString()} / ${rows.length.toLocaleString()} rows`);
         }
-        await sb.from("data_files").delete().eq("kind", kind).eq("file_name", label);
-        await sb.from("data_files").insert({ kind, file_name: label, rows: rows.length });
+        const removedMetadata = await sb.from("data_files").delete().eq("kind", kind).eq("file_name", label);
+        if (removedMetadata.error) throw new Error(removedMetadata.error.message);
+        const metadataWrite = await sb.from("data_files").insert({ kind, file_name: label, rows: rows.length, ...original });
+        if (metadataWrite.error) throw new Error(metadataWrite.error.message);
       }
 
       // live totals -> main site counters
@@ -283,8 +301,8 @@ function ImportPanel({ kind, title }: { kind: "member" | "voter"; title: string 
 
   async function deleteSheet(f: { file_name: string; rows: number }) {
     const label = stripExt(f.file_name);
-    const listName = kind === "member" ? "Members" : "Eligible Voters";
-    if (!confirm(`"${label}" sheet එක මකන්නද?\nඑහි rows ${f.rows.toLocaleString()}ම ${listName} live ලැයිස්තුවෙන් අයින් වෙනවා. මේක ආපසු ගන්න බෑ.`)) return;
+    const listName = kind === "member" ? adminText("Members") : adminText("Eligible Voters");
+    if (!confirm(adminText(`"${label}" sheet එක මකන්නද?\nඑහි rows ${f.rows.toLocaleString()}ම ${listName} live ලැයිස්තුවෙන් අයින් වෙනවා. මේක ආපසු ගන්න බෑ.`))) return;
     setDeleting(label);
     setProg(`Deleting ${label}…`);
     try {
@@ -307,8 +325,8 @@ function ImportPanel({ kind, title }: { kind: "member" | "voter"; title: string 
 
   async function deleteAllSheets() {
     if (!files.length) return;
-    const listName = kind === "member" ? "Members" : "Eligible Voters";
-    if (!confirm(`${listName} එකට upload කරපු sheets ${files.length}ම මකන්නද?\nRows ${total.toLocaleString()}ම live ලැයිස්තුවෙන් අයින් වෙනවා. මේක ආපසු ගන්න බෑ.`)) return;
+    const listName = kind === "member" ? adminText("Members") : adminText("Eligible Voters");
+    if (!confirm(adminText(`${listName} එකට upload කරපු sheets ${files.length}ම මකන්නද?\nRows ${total.toLocaleString()}ම live ලැයිස්තුවෙන් අයින් වෙනවා. මේක ආපසු ගන්න බෑ.`))) return;
     setDeleting("__all__");
     setProg(`Deleting all ${listName} sheets…`);
     try {
@@ -399,19 +417,18 @@ function ImportPanel({ kind, title }: { kind: "member" | "voter"; title: string 
           <Database size={19} className="text-indigo-700" /> {title}
         </h3>
         <span className="badge-blue rounded-full px-3 py-1 text-[11px] font-bold tabular-nums">
-          {total.toLocaleString()} {kind === "member" ? "Members" : "Voters"}
+          {total.toLocaleString()} {kind === "member" ? adminText("Members") : adminText("Voters")}
         </span>
       </div>
       <p className="text-slate-500 text-[12px] mt-1.5">
         {kind === "member"
-          ? "Upload member spreadsheet files (.xlsx / .xls / .csv) — rows are parsed and counted automatically (කාරක සභා 52)."
-          : "Upload verified voter records from the electoral register file to update the live eligible voters count."}
+          ? adminText("Upload member spreadsheet files (.xlsx / .xls / .csv) — rows are parsed and counted automatically (කාරක සභා 52).")
+          : adminText("Upload verified voter records from the electoral register file to update the live eligible voters count.")}
       </p>
 
       <div className="mt-5">
         <label className="field-label">
-          Select {kind === "member" ? "Member Register" : "Electoral Register"} File(s) (Excel .xlsx, .xls or CSV):
-        </label>
+          <AdminText source={"Select"} />{kind === "member" ? adminText("Member Register") : adminText("Electoral Register")} <AdminText source={"File(s) (Excel .xlsx, .xls or CSV):"} /></label>
         <label className="flex items-center gap-3 rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/60 p-5 cursor-pointer hover:border-indigo-400">
           <input
             type="file"
@@ -420,27 +437,26 @@ function ImportPanel({ kind, title }: { kind: "member" | "voter"; title: string 
             className="hidden"
             onChange={(e) => setChosen(Array.from(e.target.files ?? []))}
           />
-          <span className="btn btn-outline !py-2 !px-4 !text-[12px]">Choose Files</span>
+          <span className="btn btn-outline !py-2 !px-4 !text-[12px]"><AdminText source={"Choose Files"} /></span>
           <span className="text-slate-500 text-[12.5px]">
-            {chosen.length ? chosen.map((f) => f.name).join(", ") : "No file chosen"}
+            {chosen.length ? chosen.map((f) => f.name).join(", ") : adminText("No file chosen")}
           </span>
         </label>
         <div className="mt-2.5 rounded-xl bg-indigo-50 border border-indigo-100 px-4 py-2.5 text-[11px] text-indigo-900 leading-relaxed">
-          💡 Tip: To ensure Sinhala text renders without question marks (??), upload Excel (.xlsx) directly or save as &quot;CSV UTF-8&quot;.
-        </div>
+          <AdminText source={"💡 Tip: To ensure Sinhala text renders without question marks (??), upload Excel (.xlsx) directly or save as \"CSV UTF-8\"."} /></div>
       </div>
 
       <div className="mt-4 flex flex-wrap gap-4">
         {MODES.map((m) => (
           <label key={m.key} className="flex items-center gap-2 text-[12.5px] text-slate-700 font-semibold cursor-pointer">
             <input type="radio" name={`mode-${kind}`} checked={mode === m.key} onChange={() => setMode(m.key)} className="accent-indigo-700" />
-            {m.label}
+            {adminText(m.label)}
           </label>
         ))}
       </div>
 
       <button className="btn btn-primary w-full mt-4 disabled:opacity-60" disabled={busy || !!deleting} onClick={upload}>
-        <UploadCloud size={16} /> {busy || deleting ? (prog || "Processing…") : "Upload & Process File"}
+        <UploadCloud size={16} /> {busy || deleting ? (prog || adminText("Processing…")) : adminText("Upload & Process File")}
       </button>
       {(busy || deleting) && (
         <div className="mt-2.5 h-1.5 rounded-full bg-indigo-100 overflow-hidden">
@@ -452,24 +468,22 @@ function ImportPanel({ kind, title }: { kind: "member" | "voter"; title: string 
       <div className="border-t border-slate-100 mt-6 pt-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div className="field-label !mb-1">Uploaded sheets ({files.length})</div>
+            <div className="field-label !mb-1"><AdminText source={"Uploaded sheets ("} />{files.length})</div>
             <p className="text-[11px] text-slate-400">
-              Sheet එකක් මැකුවම එහි rows සියල්ලම live {kind === "member" ? "Members" : "Eligible Voters"} ලැයිස්තුවෙන් සහ counters වලින් අයින් වේ.
-            </p>
+              <AdminText source={"Sheet එකක් මැකුවම එහි rows සියල්ලම live"} />{kind === "member" ? adminText("Members") : adminText("Eligible Voters")} <AdminText source={"ලැයිස්තුවෙන් සහ counters වලින් අයින් වේ."} /></p>
           </div>
           <button
             className="btn btn-outline !py-1.5 !px-3 !text-[11px] !border-rose-200 !text-rose-600 hover:!bg-rose-50 disabled:opacity-50"
             onClick={() => void deleteAllSheets()}
             disabled={!files.length || busy || !!deleting}
-            title="Upload කරපු sheets සියල්ල මකන්න"
+            title={adminText("Upload කරපු sheets සියල්ල මකන්න")}
           >
-            <Trash2 size={13} /> {deleting === "__all__" ? "Deleting…" : "Delete all sheets"}
+            <Trash2 size={13} /> {deleting === "__all__" ? adminText("Deleting…") : adminText("Delete all sheets")}
           </button>
         </div>
         {files.length === 0 ? (
           <div className="mt-3 rounded-xl border border-dashed border-slate-200 px-4 py-4 text-center text-[11.5px] text-slate-400">
-            Upload කරපු sheets නෑ
-          </div>
+            <AdminText source={"Upload කරපු sheets නෑ"} /></div>
         ) : (
           <div className="mt-3 max-h-48 overflow-y-auto rounded-xl border border-slate-200 divide-y divide-slate-100">
             {files.map((f) => {
@@ -477,13 +491,13 @@ function ImportPanel({ kind, title }: { kind: "member" | "voter"; title: string 
               return (
                 <div key={`${f.file_name}-${f.rows}`} className="flex items-center gap-2.5 px-3 py-2">
                   <FileSpreadsheet size={14} className="shrink-0 text-emerald-600" />
-                  <span className="min-w-0 flex-1 truncate text-[12px] font-bold text-slate-800">{label}</span>
-                  <span className="shrink-0 text-[11px] tabular-nums text-slate-400">{f.rows.toLocaleString()} rows</span>
+                  <span className="min-w-0 flex-1 truncate text-[12px] font-bold text-slate-800">{adminText(label)}</span>
+                  <span className="shrink-0 text-[11px] tabular-nums text-slate-400">{f.rows.toLocaleString()} <AdminText source={"rows"} /></span>
                   <button
                     className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 disabled:opacity-50"
                     onClick={() => void deleteSheet(f)}
                     disabled={busy || !!deleting}
-                    title={`"${label}" sheet එක මකන්න`}
+                    title={adminText(`"${label}" sheet එක මකන්න`)}
                   >
                     <Trash2 size={12} />
                   </button>
@@ -497,14 +511,13 @@ function ImportPanel({ kind, title }: { kind: "member" | "voter"; title: string 
       {/* download */}
       <div className="border-t border-slate-100 mt-6 pt-5">
         <div className="field-label">
-          Download {kind === "member" ? "Registered" : "Elective"} Members by File:
-        </div>
+          <AdminText source={"Download"} />{kind === "member" ? adminText("Registered") : adminText("Elective")} <AdminText source={"Members by File:"} /></div>
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="relative">
             <button className="field !w-auto min-w-[200px] flex items-center justify-between gap-3 font-semibold" onClick={() => setFileOpen(!fileOpen)}>
               <span className="flex items-center gap-2">
                 <FileSpreadsheet size={15} className="text-slate-400" />
-                {selected || `All Files (${total.toLocaleString()})`}
+                {selected || adminText(`All Files (${total.toLocaleString()})`)}
               </span>
               <span className="text-slate-400">⌄</span>
             </button>
@@ -527,8 +540,7 @@ function ImportPanel({ kind, title }: { kind: "member" | "voter"; title: string 
             )}
           </div>
           <button className="btn btn-amber !py-2 !px-4 !text-[12px]" onClick={downloadPdf}>
-            <Printer size={14} /> Download (PDF)
-          </button>
+            <Printer size={14} /> <AdminText source={"Download (PDF)"} /></button>
           <button
             className="btn btn-primary !py-2 !px-4 !text-[12px]"
             onClick={async () => {
@@ -543,29 +555,24 @@ function ImportPanel({ kind, title }: { kind: "member" | "voter"; title: string 
               downloadCsv(label, rows);
             }}
           >
-            <Download size={14} /> Download (CSV)
-          </button>
+            <Download size={14} /> <AdminText source={"Download (CSV)"} /></button>
         </div>
       </div>
 
       <div className="border-t border-slate-100 mt-5 pt-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="text-[12px] font-bold text-slate-700">Expected Columns Format:</div>
+          <div className="text-[12px] font-bold text-slate-700"><AdminText source={"Expected Columns Format:"} /></div>
           <div className="flex gap-2">
             <button className="btn btn-outline !py-1.5 !px-3 !text-[11px]" onClick={() => downloadSample(true)}>
-              📋 Sample (.xlsx)
-            </button>
+              <AdminText source={"📋 Sample (.xlsx)"} /></button>
             <button className="btn btn-outline !py-1.5 !px-3 !text-[11px]" onClick={() => downloadSample(false)}>
-              ⬇ Sample CSV
-            </button>
+              <AdminText source={"⬇ Sample CSV"} /></button>
           </div>
         </div>
         <code className="mt-2 block rounded-xl bg-slate-900 text-emerald-300 px-4 py-2.5 text-[11.5px]">
-          Member Number, NIC, FULL NAME, ADDRESS, POSTAL ADDRESS, GENDER
-        </code>
+          <AdminText source={"Member Number, NIC, FULL NAME, ADDRESS, POSTAL ADDRESS, GENDER"} /></code>
         <p className="text-slate-400 text-[10.5px] mt-2">
-          RFC-4180 standard CSV supported. Quotes around commas are handled automatically.
-          {kind === "voter" && " Verified voters count automatically syncs."}
+          <AdminText source={"RFC-4180 standard CSV supported. Quotes around commas are handled automatically."} />{kind === "voter" && adminText(" Verified voters count automatically syncs.")}
         </p>
       </div>
 
@@ -576,19 +583,19 @@ function ImportPanel({ kind, title }: { kind: "member" | "voter"; title: string 
 }
 
 export default function AdminDataPage() {
+  const { text: adminText } = useAdminLocale();
   return (
     <div>
-      <AdminTopbar title="Data & Live Metrics" sub="Manage operational data registries — member spreadsheets & electoral register files" />
+      <AdminTopbar title={adminText("Data & Live Metrics")} sub={adminText("Manage operational data registries — member spreadsheets & electoral register files")} />
 
       <div className="card p-5 mb-6 border-l-4 border-indigo-600 text-[12.5px] text-slate-600 leading-relaxed">
-        <b className="text-slate-900">කාරක සභා 52 · සාමාජිකයන් {SETTINGS.members_total.toLocaleString()} · චන්ද හිමියන් {SETTINGS.voters_total.toLocaleString()}</b>
+        <b className="text-slate-900"><AdminText source={"කාරක සභා 52 · සාමාජිකයන්"} />{SETTINGS.members_total.toLocaleString()} <AdminText source={"· චන්ද හිමියන්"} />{SETTINGS.voters_total.toLocaleString()}</b>
         <br />
-        එක් එක් කාරක සභාවේ සාමාජික ලැයිස්තුව Excel ගොනුවක් ලෙස උඩුගත කරන්න. එය Member Number, NIC, FULL NAME, ADDRESS, POSTAL ADDRESS, GENDER යන කොලම වලින් සමන්විත විය යුතුයි. උඩුගත කළ පසු සැබෑ සාමාජික ගණන ස්වයංක්‍රීයව ගණනය වී ප්‍රධාන වෙබ් අඩවියේ පෙන්වයි. Download වලින් එක් එක් ගොනුවේ සාමාජිකයන්ගේ දත්ත සහිත PDF එකක් ලබා ගත හැක.
-      </div>
+        <AdminText source={"එක් එක් කාරක සභාවේ සාමාජික ලැයිස්තුව Excel ගොනුවක් ලෙස උඩුගත කරන්න. එය Member Number, NIC, FULL NAME, ADDRESS, POSTAL ADDRESS, GENDER යන කොලම වලින් සමන්විත විය යුතුයි. උඩුගත කළ පසු සැබෑ සාමාජික ගණන ස්වයංක්‍රීයව ගණනය වී ප්‍රධාන වෙබ් අඩවියේ පෙන්වයි. Download වලින් එක් එක් ගොනුවේ සාමාජිකයන්ගේ දත්ත සහිත PDF එකක් ලබා ගත හැක."} /></div>
 
       <div className="grid gap-6 xl:grid-cols-2">
-        <ImportPanel kind="member" title="Members Directory Registry (කාරක සභා 52)" />
-        <ImportPanel kind="voter" title="Electoral Register / චන්ද හිමි ලැයිස්තුව" />
+        <ImportPanel kind="member" title={adminText("Members Directory Registry (කාරක සභා 52)")} />
+        <ImportPanel kind="voter" title={adminText("Electoral Register / චන්ද හිමි ලැයිස්තුව")} />
       </div>
 
       {/* 🔐 Download With Special — අවසර දෙන පැනලය (F28 වගේ) */}

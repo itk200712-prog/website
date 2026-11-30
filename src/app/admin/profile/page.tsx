@@ -1,4 +1,6 @@
 "use client";
+import { AdminText, useAdminLocale } from "@/lib/admin-locale";
+
 
 // ============================================================================
 // My Profile — Profile & Security Management
@@ -13,6 +15,7 @@ import { newPasswordError } from "@/lib/password-policy";
 import { logActivity } from "@/lib/activity";
 
 export default function AdminProfilePage() {
+  const { text: adminText } = useAdminLocale();
   const { show, node } = useNotice();
   const [showPw, setShowPw] = useState(false);
 
@@ -124,7 +127,7 @@ export default function AdminProfilePage() {
 
   return (
     <div>
-      <AdminTopbar title="Profile & Security Management" sub="Update your personal credentials, contact information, and account security password" />
+      <AdminTopbar title={adminText("Profile & Security Management")} sub={adminText("Update your personal credentials, contact information, and account security password")} />
       {node}
 
       {/* header card */}
@@ -143,7 +146,7 @@ export default function AdminProfilePage() {
               </div>
               <label
                 className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center cursor-pointer shadow-md"
-                title="Profile photo එකක් දාන්න"
+                title={adminText("Profile photo එකක් දාන්න")}
               >
                 <Camera size={13} />
                 <input
@@ -161,13 +164,13 @@ export default function AdminProfilePage() {
             </div>
             <div>
               <div className="flex items-center gap-2.5 flex-wrap">
-                <span className="text-2xl font-extrabold text-slate-900">{fullName || "Administrator"}</span>
-                <span className="badge-amber rounded-full px-3 py-1 text-[10px] font-black tracking-wider uppercase">{role}</span>
+                <span className="text-2xl font-extrabold text-slate-900">{fullName || adminText("Administrator")}</span>
+                <span className="badge-amber rounded-full px-3 py-1 text-[10px] font-black tracking-wider uppercase">{adminText(role)}</span>
               </div>
               <div className="text-slate-500 text-[13px] mt-0.5">{email || "—"}</div>
               <div className="flex items-center gap-2 mt-2">
                 <label className="text-[11px] font-bold text-indigo-700 hover:underline cursor-pointer">
-                  {avatarBusy ? "Uploading…" : avatar ? "Photo වෙනස් කරන්න" : "Profile Photo එකක් දාන්න"}
+                  {avatarBusy ? adminText("Uploading…") : avatar ? adminText("Photo වෙනස් කරන්න") : adminText("Profile Photo එකක් දාන්න")}
                   <input
                     type="file"
                     accept="image/*"
@@ -182,14 +185,13 @@ export default function AdminProfilePage() {
                 </label>
                 {avatar && (
                   <button type="button" className="text-[11px] font-bold text-rose-600 hover:underline flex items-center gap-1" onClick={removeAvatar}>
-                    <Trash2 size={11} /> ඉවත් කරන්න
-                  </button>
+                    <Trash2 size={11} /> <AdminText source={"ඉවත් කරන්න"} /></button>
                 )}
               </div>
-              {avatarMsg && <div className={`mt-1.5 text-[11px] font-semibold ${avatarMsg.startsWith("✅") ? "text-emerald-600" : "text-rose-600"}`}>{avatarMsg}</div>}
+              {avatarMsg && <div className={`mt-1.5 text-[11px] font-semibold ${avatarMsg.startsWith("✅") ? "text-emerald-600" : "text-rose-600"}`}>{adminText(avatarMsg)}</div>}
             </div>
           </div>
-          <span className="badge-green rounded-full px-4 py-2 text-[12px] font-bold">● Active Authenticated Session</span>
+          <span className="badge-green rounded-full px-4 py-2 text-[12px] font-bold"><AdminText source={"● Active Authenticated Session"} /></span>
         </div>
       </div>
 
@@ -197,30 +199,28 @@ export default function AdminProfilePage() {
         {/* personal info */}
         <div className="card p-6">
           <div className="flex items-center gap-2.5 text-slate-900 font-extrabold text-[16px]">
-            <UserRound size={19} className="text-indigo-700" /> Personal &amp; Contact Information
-          </div>
-          <p className="text-slate-400 text-[11.5px] mt-1">Update your administrator profile attributes</p>
+            <UserRound size={19} className="text-indigo-700" /> <AdminText source={"Personal & Contact Information"} /></div>
+          <p className="text-slate-400 text-[11.5px] mt-1"><AdminText source={"Update your administrator profile attributes"} /></p>
           <div className="border-t border-slate-100 my-5" />
           <div className="space-y-4">
             <div>
-              <label className="field-label">Full Name *</label>
+              <label className="field-label"><AdminText source={"Full Name *"} /></label>
               <input className="field" value={fullName} onChange={(e) => setFullName(e.target.value)} />
             </div>
             <div>
-              <label className="field-label">National Identity Card (NIC)</label>
+              <label className="field-label"><AdminText source={"National Identity Card (NIC)"} /></label>
               <input className="field" value={nic} onChange={(e) => setNic(e.target.value)} />
             </div>
             <div>
-              <label className="field-label">Phone Number</label>
+              <label className="field-label"><AdminText source={"Phone Number"} /></label>
               <input className="field" value={phone} onChange={(e) => setPhone(e.target.value)} />
             </div>
             <div>
-              <label className="field-label">Official Email Address</label>
+              <label className="field-label"><AdminText source={"Official Email Address"} /></label>
               <input className="field" value={email} onChange={(e) => setEmail(e.target.value)} />
             </div>
             <button className="btn btn-primary w-full" onClick={saveProfile}>
-              <Save size={16} /> Save Profile Changes
-            </button>
+              <Save size={16} /> <AdminText source={"Save Profile Changes"} /></button>
           </div>
         </div>
 
@@ -228,30 +228,27 @@ export default function AdminProfilePage() {
         <div className="card p-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5 text-slate-900 font-extrabold text-[16px]">
-              <KeyRound size={19} className="text-amber-600" /> Security &amp; Password Management
-            </div>
+              <KeyRound size={19} className="text-amber-600" /> <AdminText source={"Security & Password Management"} /></div>
             <button className="btn btn-amber !py-1.5 !px-3.5 !text-[11.5px]" onClick={generatePw}>
-              ✨ Generate
-            </button>
+              <AdminText source={"✨ Generate"} /></button>
           </div>
-          <p className="text-slate-400 text-[11.5px] mt-1">Update your administrator login password</p>
+          <p className="text-slate-400 text-[11.5px] mt-1"><AdminText source={"Update your administrator login password"} /></p>
           <div className="border-t border-slate-100 my-5" />
           <div className="space-y-4">
-            <p className="text-xs text-slate-500">Passwords are never displayed or stored in your profile. / මුරපද නැවත පෙන්වන්නේ නැත.</p>
+            <p className="text-xs text-slate-500"><AdminText source={"Passwords are never displayed or stored in your profile. / මුරපද නැවත පෙන්වන්නේ නැත."} /></p>
             <div>
-              <label className="field-label">New Password *</label>
-              <input className="field" type={showPw ? "text" : "password"} placeholder="Minimum 12 characters" value={newPw} onChange={(e) => setNewPw(e.target.value)} />
+              <label className="field-label"><AdminText source={"New Password *"} /></label>
+              <input className="field" type={showPw ? "text" : "password"} placeholder={adminText("Minimum 12 characters")} value={newPw} onChange={(e) => setNewPw(e.target.value)} />
             </div>
             <div>
-              <label className="field-label">Confirm New Password *</label>
+              <label className="field-label"><AdminText source={"Confirm New Password *"} /></label>
               <input className="field" type={showPw ? "text" : "password"} value={confirmPw} onChange={(e) => setConfirmPw(e.target.value)} />
             </div>
             <button className="btn btn-amber w-full disabled:opacity-60" disabled={busy} onClick={updatePassword}>
-              <Lock size={16} /> {busy ? "Updating…" : "Update Password"}
+              <Lock size={16} /> {busy ? adminText("Updating…") : adminText("Update Password")}
             </button>
             <div className="rounded-xl bg-emerald-50 border border-emerald-100 px-4 py-2.5 text-[11px] text-emerald-800 leading-relaxed">
-              ✅ Update කළාම <b>login password එකත්</b> මෙතන පේන <b>Current Password එකත්</b> දෙකම සැබෑ ලෙස වෙනස් වේ — refresh කළත් නව password එක ම තමයි පේන්නෙ.
-            </div>
+              <AdminText source={"Your login password changes; the application never displays or stores a reversible copy."} /></div>
           </div>
         </div>
       </div>

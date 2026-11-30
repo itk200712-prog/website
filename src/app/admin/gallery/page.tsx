@@ -1,4 +1,6 @@
 "use client";
+import { AdminText, useAdminLocale } from "@/lib/admin-locale";
+
 
 // ============================================================================
 // Gallery Moderation — add / edit / delete + photo upload (save වෙන විදියට)
@@ -17,6 +19,7 @@ import { GALLERY } from "@/lib/seed";
 import type { GalleryComment, GalleryItem } from "@/lib/types";
 
 export default function AdminGalleryPage() {
+  const { text: adminText } = useAdminLocale();
   const { show, node } = useNotice();
   const [modal, setModal] = useState(false);
   const [editFor, setEditFor] = useState<GalleryItem | null>(null);
@@ -316,8 +319,7 @@ export default function AdminGalleryPage() {
         <div className="text-[12px] text-slate-600 flex-1">
           {isReply && (
             <span className="mr-1.5 inline-flex items-center gap-1 rounded-full bg-indigo-50 border border-indigo-100 px-2 py-px text-[9px] font-bold text-indigo-600 align-middle">
-              <Reply size={9} /> Reply
-            </span>
+              <Reply size={9} /> <AdminText source={"Reply"} /></span>
           )}
           <strong>{c.author}:</strong> {c.text}
           <span className="ml-2 inline-flex items-center gap-1 text-[10.5px] font-semibold text-rose-500">
@@ -326,7 +328,7 @@ export default function AdminGalleryPage() {
         </div>
         <button
           className="shrink-0 w-6 h-6 rounded-full bg-red-50 text-red-600 hover:bg-red-100 flex items-center justify-center transition-colors"
-          title={isReply ? "Delete reply" : "Delete comment (replies ද මැකේ)"}
+          title={isReply ? adminText("Delete reply") : adminText("Delete comment (replies ද මැකේ)")}
           onClick={async () => {
             await createClient().from("gallery_comments").delete().eq("id", c.id);
             await load();
@@ -356,7 +358,7 @@ export default function AdminGalleryPage() {
 
   return (
     <div>
-      <AdminTopbar title="Gallery Moderation" sub="Albums විදිහට බලන්න — album එක open කරලා ඇතුළේ photos edit/delete සහ comments moderate කරන්න." />
+      <AdminTopbar title={adminText("Gallery Moderation")} sub={adminText("Albums විදිහට බලන්න — album එක open කරලා ඇතුළේ photos edit/delete සහ comments moderate කරන්න.")} />
       {node}
 
       <div className="card p-5 flex flex-wrap items-center justify-between gap-4">
@@ -364,14 +366,13 @@ export default function AdminGalleryPage() {
           <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             className="field !pl-10"
-            placeholder="Search albums, taglines or comments..."
+            placeholder={adminText("Search albums, taglines or comments...")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
         <button className="btn btn-primary" onClick={openAdd}>
-          <Plus size={16} /> Add Gallery Item
-        </button>
+          <Plus size={16} /> <AdminText source={"Add Gallery Item"} /></button>
       </div>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-2">
@@ -390,7 +391,7 @@ export default function AdminGalleryPage() {
                   className="relative block min-h-[220px] w-full bg-slate-900 text-left"
                   onClick={() => setOpenAlbumKey(isOpen ? "" : album.key)}
                   aria-expanded={isOpen}
-                  aria-label={`${isOpen ? "Close" : "Open"} album ${cover.title}`}
+                  aria-label={adminText(`${isOpen ? "Close" : "Open"} album ${cover.title}`)}
                 >
                   {cover.image ? (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -402,33 +403,33 @@ export default function AdminGalleryPage() {
                   )}
                   <span className="absolute inset-0 bg-gradient-to-t from-slate-950/65 via-transparent to-slate-950/10" />
                   <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-slate-950/75 px-3 py-1 text-[10.5px] font-extrabold text-white backdrop-blur-sm">
-                    <Images size={12} /> {album.photos.length} {album.photos.length === 1 ? "Photo" : "Photos"}
+                    <Images size={12} /> {album.photos.length} {album.photos.length === 1 ? adminText("Photo") : adminText("Photos")}
                   </span>
                   <MediaSizeBadge src={cover.image} aspect={cover.aspect} showName className="absolute right-3 top-3" />
                   <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-[10.5px] font-extrabold text-slate-800">
                     {isOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-                    {isOpen ? "Close Album" : "Open Album"}
+                    {isOpen ? adminText("Close Album") : adminText("Open Album")}
                   </span>
                 </button>
 
                 <div className="flex min-w-0 flex-col p-5 sm:p-6">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-[10px] font-black uppercase tracking-[0.18em] text-indigo-700">
-                      {multi ? "Photo Album" : "Gallery Photo"}
+                      {multi ? adminText("Photo Album") : adminText("Gallery Photo")}
                     </span>
                     <span className="h-px flex-1 bg-gradient-to-r from-indigo-200 to-transparent" />
                     <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-[10px] font-extrabold text-indigo-700">
-                      {album.photos.length} {album.photos.length === 1 ? "Photo" : "Photos"}
+                      {album.photos.length} {album.photos.length === 1 ? adminText("Photo") : adminText("Photos")}
                     </span>
                   </div>
 
                   <button type="button" className="mt-2 text-left" onClick={() => setOpenAlbumKey(isOpen ? "" : album.key)}>
                     <h3 className="text-[20px] font-black leading-snug text-slate-950">
-                      {cover.title?.trim() || "Untitled Album"}
+                      {cover.title?.trim() || adminText("Untitled Album")}
                     </h3>
                   </button>
                   <p className="mt-2 line-clamp-3 text-[13px] leading-relaxed text-slate-500">
-                    {cover.description?.trim() || "No description added yet. Edit Album එකෙන් professional description එකක් එකතු කරන්න."}
+                    {cover.description?.trim() || adminText("No description added yet. Edit Album එකෙන් professional description එකක් එකතු කරන්න.")}
                   </p>
 
                   <div className="mt-5 grid grid-cols-3 divide-x divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 text-center">
@@ -436,19 +437,19 @@ export default function AdminGalleryPage() {
                       <div className="flex items-center justify-center gap-1 text-[13px] font-black text-slate-800">
                         <Heart size={13} className="fill-rose-500 text-rose-500" /> {album.totalLikes.toLocaleString()}
                       </div>
-                      <div className="mt-0.5 text-[9.5px] font-bold uppercase tracking-wider text-slate-400">Likes</div>
+                      <div className="mt-0.5 text-[9.5px] font-bold uppercase tracking-wider text-slate-400"><AdminText source={"Likes"} /></div>
                     </div>
                     <div className="px-2 py-3">
                       <div className="flex items-center justify-center gap-1 text-[13px] font-black text-slate-800">
                         <Eye size={13} className="text-indigo-600" /> {album.totalViews.toLocaleString()}
                       </div>
-                      <div className="mt-0.5 text-[9.5px] font-bold uppercase tracking-wider text-slate-400">Views</div>
+                      <div className="mt-0.5 text-[9.5px] font-bold uppercase tracking-wider text-slate-400"><AdminText source={"Views"} /></div>
                     </div>
                     <div className="px-2 py-3">
                       <div className="flex items-center justify-center gap-1 text-[13px] font-black text-slate-800">
                         <MessageSquare size={13} className="text-emerald-600" /> {album.totalComments.toLocaleString()}
                       </div>
-                      <div className="mt-0.5 text-[9.5px] font-bold uppercase tracking-wider text-slate-400">Comments</div>
+                      <div className="mt-0.5 text-[9.5px] font-bold uppercase tracking-wider text-slate-400"><AdminText source={"Comments"} /></div>
                     </div>
                   </div>
 
@@ -474,15 +475,13 @@ export default function AdminGalleryPage() {
                   <div className="mt-auto flex flex-wrap gap-2 pt-5">
                     <button type="button" className="btn btn-primary !px-4 !py-2 !text-[12px]" onClick={() => setOpenAlbumKey(isOpen ? "" : album.key)}>
                       {isOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-                      {isOpen ? "Close Album" : multi ? "Open Album" : "Manage Photo"}
+                      {isOpen ? adminText("Close Album") : multi ? adminText("Open Album") : adminText("Manage Photo")}
                     </button>
                     <button type="button" className="btn btn-outline !px-4 !py-2 !text-[12px]" onClick={() => openEditAlbum(album)}>
-                      <Pencil size={14} /> Edit Album
-                    </button>
+                      <Pencil size={14} /> <AdminText source={"Edit Album"} /></button>
                   </div>
                   <p className="mt-2 text-[10.5px] leading-relaxed text-slate-400">
-                    Album එක open කළාම ඇතුළේ තියෙන හැම photo එකක්ම වෙන වෙනම Edit / Delete කරන්න පුළුවන්.
-                  </p>
+                    <AdminText source={"Album එක open කළාම ඇතුළේ තියෙන හැම photo එකක්ම වෙන වෙනම Edit / Delete කරන්න පුළුවන්."} /></p>
                 </div>
               </div>
 
@@ -491,16 +490,14 @@ export default function AdminGalleryPage() {
                   <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0 max-w-3xl">
                       <div className="text-[10px] font-black uppercase tracking-[0.18em] text-indigo-700">
-                        Album Content · Manage Photos
-                      </div>
-                      <h4 className="mt-1 text-[18px] font-black text-slate-950">{cover.title?.trim() || "Untitled Album"}</h4>
+                        <AdminText source={"Album Content · Manage Photos"} /></div>
+                      <h4 className="mt-1 text-[18px] font-black text-slate-950">{cover.title?.trim() || adminText("Untitled Album")}</h4>
                       <p className="mt-1 text-[12.5px] leading-relaxed text-slate-500">
-                        {cover.description?.trim() || "මේ album එකට තවම description එකක් දාලා නෑ."}
+                        {cover.description?.trim() || adminText("මේ album එකට තවම description එකක් දාලා නෑ.")}
                       </p>
                     </div>
                     <button type="button" className="btn btn-outline !px-3.5 !py-2 !text-[11.5px]" onClick={() => setOpenAlbumKey("")}>
-                      <ChevronUp size={14} /> Close
-                    </button>
+                      <ChevronUp size={14} /> <AdminText source={"Close"} /></button>
                   </div>
 
                   <div className="grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
@@ -516,7 +513,7 @@ export default function AdminGalleryPage() {
                             </span>
                           )}
                           <span className="absolute left-3 top-3 rounded-full bg-slate-950/75 px-2.5 py-1 text-[10px] font-extrabold text-white">
-                            Photo {photoIdx + 1}{multi ? ` / ${album.photos.length}` : ""}
+                            <AdminText source={"Photo"} />{photoIdx + 1}{multi ? adminText(` / ${album.photos.length}`) : ""}
                           </span>
                           <MediaSizeBadge src={g.image} aspect={g.aspect} className="absolute right-3 top-3" />
                         </div>
@@ -533,36 +530,32 @@ export default function AdminGalleryPage() {
 
                           <div className="flex flex-wrap items-center gap-3.5 text-[11px] font-semibold text-slate-500">
                             <span className="flex items-center gap-1">
-                              <ThumbsUp size={12} className="text-rose-500" /> {normalizeGalleryCount(g.likes).toLocaleString()} Likes
-                            </span>
+                              <ThumbsUp size={12} className="text-rose-500" /> {normalizeGalleryCount(g.likes).toLocaleString()} <AdminText source={"Likes"} /></span>
                             <span className="flex items-center gap-1">
-                              <Eye size={12} className="text-indigo-500" /> {normalizeGalleryCount(g.views).toLocaleString()} Views
-                            </span>
+                              <Eye size={12} className="text-indigo-500" /> {normalizeGalleryCount(g.views).toLocaleString()} <AdminText source={"Views"} /></span>
                             <span className="flex items-center gap-1">
-                              <MessageSquare size={12} className="text-emerald-500" /> {(g.comments?.length ?? 0).toLocaleString()} Comments
-                            </span>
+                              <MessageSquare size={12} className="text-emerald-500" /> {(g.comments?.length ?? 0).toLocaleString()} <AdminText source={"Comments"} /></span>
                           </div>
 
                           <div className="mt-4 flex gap-2">
                             <button type="button" className="btn btn-outline flex-1 !py-2 !text-[11.5px]" onClick={() => openEdit(g)}>
-                              <Pencil size={13} /> Edit Photo
-                            </button>
+                              <Pencil size={13} /> <AdminText source={"Edit Photo"} /></button>
                             <button
                               type="button"
                               className="btn btn-outline flex-1 !border-red-200 !py-2 !text-[11.5px] !text-red-600 disabled:opacity-50"
                               disabled={deletingId === g.id}
                               onClick={() => void removeItem(g)}
                             >
-                              <Trash2 size={13} /> {deletingId === g.id ? "Deleting…" : "Delete Photo"}
+                              <Trash2 size={13} /> {deletingId === g.id ? adminText("Deleting…") : adminText("Delete Photo")}
                             </button>
                           </div>
 
                           <div className="mt-4 border-t border-slate-100 pt-3">
                             <div className="text-[10.5px] font-black uppercase tracking-[0.14em] text-slate-400">
-                              Comments ({g.comments?.length ?? 0})
+                              <AdminText source={"Comments ("} />{g.comments?.length ?? 0})
                             </div>
                             {(g.comments?.length ?? 0) === 0 ? (
-                              <div className="mt-1.5 text-[11.5px] italic text-slate-400">No comments on this photo.</div>
+                              <div className="mt-1.5 text-[11.5px] italic text-slate-400"><AdminText source={"No comments on this photo."} /></div>
                             ) : (
                               <div className="mt-2 max-h-64 space-y-1.5 overflow-y-auto pr-1">
                                 {buildGalleryCommentTree(g.comments ?? []).map((commentNode) => (
@@ -584,22 +577,22 @@ export default function AdminGalleryPage() {
           );
         })}
         {loaded && items.length === 0 && (
-          <p className="text-center text-slate-400 text-[13px] lg:col-span-2">Gallery එක හිස් — "Add Gallery Item" ඔබලා ඡායාරූප එකතු කරන්න.</p>
+          <p className="text-center text-slate-400 text-[13px] lg:col-span-2"><AdminText source={"Gallery එක හිස් — \"Add Gallery Item\" ඔබලා ඡායාරූප එකතු කරන්න."} /></p>
         )}
         {loaded && items.length > 0 && albums.length === 0 && (
-          <p className="text-center text-slate-400 text-[13px] lg:col-span-2">Search එකට ගැලපෙන album එකක් හමු නොවුණා.</p>
+          <p className="text-center text-slate-400 text-[13px] lg:col-span-2"><AdminText source={"Search එකට ගැලපෙන album එකක් හමු නොවුණා."} /></p>
         )}
       </div>
 
       {modal && (
         <AdminModal
-          title={editAlbumFor ? "Edit Album Details" : editFor ? "Edit Gallery Item" : "Add New Gallery Item"}
+          title={editAlbumFor ? adminText("Edit Album Details") : editFor ? adminText("Edit Gallery Item") : adminText("Add New Gallery Item")}
           sub={
             editAlbumFor
-              ? `Photos ${editAlbumFor.photos.length}ටම එකම tagline & description එක apply වෙනවා`
+              ? adminText(`Photos ${editAlbumFor.photos.length}ටම එකම tagline & description එක apply වෙනවා`)
               : editFor
-                ? `${editFor.title} — update කර Save ඔබන්න`
-                : "Photo එකක් — හෝ කැමති ගණනක් photos එකම Album එකක් විදිහට — upload කරලා save කරන්න"
+                ? adminText(`${editFor.title} — update කර Save ඔබන්න`)
+                : adminText("Photo එකක් — හෝ කැමති ගණනක් photos එකම Album එකක් විදිහට — upload කරලා save කරන්න")
           }
           onClose={closeModal}
         >
@@ -610,22 +603,22 @@ export default function AdminGalleryPage() {
           >
             <div>
               <label className="field-label">
-                {editAlbumFor ? "Album Title / Tagline" : editFor ? "Photo Title / Tagline (Optional)" : "Album Title / Tagline (Optional)"}
+                {editAlbumFor ? adminText("Album Title / Tagline") : editFor ? adminText("Photo Title / Tagline (Optional)") : adminText("Album Title / Tagline (Optional)")}
               </label>
               <input
                 name="title"
                 className="field"
                 defaultValue={editAlbumFor?.cover.title ?? editFor?.title ?? ""}
-                placeholder="e.g. 50th Anniversary Celebration"
+                placeholder={adminText("e.g. 50th Anniversary Celebration")}
               />
               <p className="mt-1 text-[10.5px] text-slate-400">
                 {editAlbumFor
-                  ? "මේ tagline එක album එකේ photos ඔක්කෝටම පාවිච්චි වෙනවා."
-                  : "කෙටි, පැහැදිලි tagline එකක් දාන්න — public card එකේ පේන්නේ මේකයි."}
+                  ? adminText("මේ tagline එක album එකේ photos ඔක්කෝටම පාවිච්චි වෙනවා.")
+                  : adminText("කෙටි, පැහැදිලි tagline එකක් දාන්න — public card එකේ පේන්නේ මේකයි.")}
               </p>
             </div>
             <div>
-              <label className="field-label">Aspect Ratio · පින්තූර හැඩය</label>
+              <label className="field-label"><AdminText source={"Aspect Ratio · පින්තූර හැඩය"} /></label>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {GALLERY_ASPECT_OPTIONS.map((option, i) => (
                   <label key={option.value} className="cursor-pointer">
@@ -645,31 +638,29 @@ export default function AdminGalleryPage() {
                     <span className="flex h-full flex-col items-center justify-center gap-1 rounded-2xl border border-slate-200 bg-white px-2.5 py-3 text-center text-slate-600 shadow-sm transition hover:border-indigo-300 hover:bg-indigo-50 peer-checked:border-indigo-700 peer-checked:bg-indigo-700 peer-checked:text-white peer-checked:shadow-lg peer-checked:shadow-indigo-600/20 peer-focus-visible:ring-4 peer-focus-visible:ring-indigo-200">
                       <AspectShape aspect={option.value} />
                       <span className="text-[12px] font-black leading-tight">
-                        {option.value} · {option.nameEn}
+                        {option.value} · {adminText(option.nameEn)}
                       </span>
-                      <span className="text-[9.5px] font-semibold leading-tight opacity-70">{option.hintSi}</span>
+                      <span className="text-[9.5px] font-semibold leading-tight opacity-70">{adminText(option.hintSi)}</span>
                     </span>
                   </label>
                 ))}
               </div>
               <p className="mt-1.5 text-[10.5px] leading-relaxed text-slate-400">
-                Card එකේ පෙන්වන හැඩය මෙතනින් තෝරන්න. Photo එකේ ඇත්ත pixel size එක card එකෙයි View එකෙයි වෙනම professional විදිහට පේනවා.
-              </p>
+                <AdminText source={"Card එකේ පෙන්වන හැඩය මෙතනින් තෝරන්න. Photo එකේ ඇත්ත pixel size එක card එකෙයි View එකෙයි වෙනම professional විදිහට පේනවා."} /></p>
             </div>
             <div>
               <label className="field-label">
-                {editAlbumFor ? "Album Description" : editFor ? "Description (Optional)" : "Album Description (Optional)"}
+                {editAlbumFor ? adminText("Album Description") : editFor ? adminText("Description (Optional)") : adminText("Album Description (Optional)")}
               </label>
               <textarea
                 name="description"
                 rows={4}
                 className="field"
                 defaultValue={editAlbumFor?.cover.description ?? editFor?.description ?? ""}
-                placeholder="Album එක ගැන කෙටි, වැදගත් විස්තරයක් ලියන්න..."
+                placeholder={adminText("Album එක ගැන කෙටි, වැදගත් විස්තරයක් ලියන්න...")}
               />
               <p className="mt-1 text-[10.5px] text-slate-400">
-                Public album card එකේ සහ View More popup එකේ මේ description එක පේනවා.
-              </p>
+                <AdminText source={"Public album card එකේ සහ View More popup එකේ මේ description එක පේනවා."} /></p>
             </div>
             {editAlbumFor && (
               <div className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-3.5">
@@ -683,10 +674,9 @@ export default function AdminGalleryPage() {
                     </span>
                   )}
                   <div className="min-w-0">
-                    <div className="text-[12px] font-extrabold text-slate-800">Photos {editAlbumFor.photos.length}ක්ම update වෙනවා</div>
+                    <div className="text-[12px] font-extrabold text-slate-800"><AdminText source={"Photos"} />{editAlbumFor.photos.length}<AdminText source={"ක්ම update වෙනවා"} /></div>
                     <div className="mt-0.5 text-[10.5px] leading-relaxed text-slate-500">
-                      එක එක photo එක වෙනම වෙනස් කරන්න ඕන නම් album එක open කරලා ඒ photo එකේ Edit Photo ඔබන්න.
-                    </div>
+                      <AdminText source={"එක එක photo එක වෙනම වෙනස් කරන්න ඕන නම් album එක open කරලා ඒ photo එකේ Edit Photo ඔබන්න."} /></div>
                     <div className="mt-2">
                       <MediaSizeBadge src={editAlbumFor.cover.image} aspect={editAlbumFor.cover.aspect} variant="light" showName />
                     </div>
@@ -696,7 +686,7 @@ export default function AdminGalleryPage() {
             )}
             {!editAlbumFor && (
             <div>
-              <label className="field-label">Gallery Photo *</label>
+              <label className="field-label"><AdminText source={"Gallery Photo *"} /></label>
               <div className="flex items-center gap-3">
                 {photo && (
                   <span className="flex shrink-0 flex-col items-center gap-1.5">
@@ -706,29 +696,27 @@ export default function AdminGalleryPage() {
                   </span>
                 )}
                 <label className={`btn btn-outline ${uploading || saving ? "pointer-events-none opacity-60" : "cursor-pointer"}`}>
-                  <Upload size={14} /> {uploading ? "Uploading…" : photo ? "Change Photo" : "Upload from Device"}
+                  <Upload size={14} /> {uploading ? adminText("Uploading…") : photo ? adminText("Change Photo") : adminText("Upload from Device")}
                   <input type="file" accept="image/*" className="hidden" disabled={uploading || saving} onChange={onPhoto} />
                 </label>
               </div>
-              <input name="image" className="field mt-2.5" defaultValue={editFor?.image ?? ""} placeholder="or enter image path / URL" />
+              <input name="image" className="field mt-2.5" defaultValue={editFor?.image ?? ""} placeholder={adminText("or enter image path / URL")} />
               {!editFor && (
                 <div className="mt-3 rounded-2xl border border-dashed border-indigo-200 bg-indigo-50/60 p-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2.5">
                     <div className="text-[12px] font-extrabold text-slate-800">
-                      එකවර Photos ඕනෑම ගණනක් — එකම Tagline එකෙන්
-                      <span className="block text-[10.5px] font-medium text-slate-500">
-                        උඩ Title එකම මේ photos ඔක්කෝටම වැටෙනවා. Public පැත්තේ වෙන් වෙන්ව නෙවෙයි — ප්‍රධාන photo එකයි “View More” එකයි එක්ක එක Album card එකක් විදිහට පේනවා. ගණනට සීමාවක් නෑ.
-                      </span>
+                      <AdminText source={"එකවර Photos ඕනෑම ගණනක් — එකම Tagline එකෙන්"} /><span className="block text-[10.5px] font-medium text-slate-500">
+                        <AdminText source={"උඩ Title එකම මේ photos ඔක්කෝටම වැටෙනවා. Public පැත්තේ වෙන් වෙන්ව නෙවෙයි — ප්‍රධාන photo එකයි “View More” එකයි එක්ක එක Album card එකක් විදිහට පේනවා. ගණනට සීමාවක් නෑ."} /></span>
                     </div>
                     <label className={`btn btn-outline !py-2 !text-[12px] ${uploading || saving ? "pointer-events-none opacity-60" : "cursor-pointer"}`}>
                       <Upload size={14} />{" "}
                       {batchProgress
-                        ? `Uploading ${batchProgress.done}/${batchProgress.total}…`
+                        ? adminText(`Uploading ${batchProgress.done}/${batchProgress.total}…`)
                         : uploading
-                          ? "Uploading…"
+                          ? adminText("Uploading…")
                           : batchPhotos.length
-                            ? "Add More Photos"
-                            : "Upload Photos (Any Number)"}
+                            ? adminText("Add More Photos")
+                            : adminText("Upload Photos (Any Number)")}
                       <input type="file" accept="image/*" multiple className="hidden" disabled={uploading || saving} onChange={onBatchPhotos} />
                     </label>
                   </div>
@@ -741,11 +729,11 @@ export default function AdminGalleryPage() {
                             className="relative inline-flex w-[7.25rem] shrink-0 flex-col gap-1.5 rounded-2xl border border-white bg-white/85 p-1.5 shadow-sm"
                           >
                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={src} alt={`batch ${i + 1}`} className="h-20 w-full rounded-xl border border-slate-200 object-cover" />
+                            <img src={src} alt={adminText(`batch ${i + 1}`)} className="h-20 w-full rounded-xl border border-slate-200 object-cover" />
                             <MediaSizeBadge src={src} variant="light" className="self-center" />
                             <button
                               type="button"
-                              title="Remove"
+                              title={adminText("Remove")}
                               disabled={uploading || saving}
                               className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-rose-600 text-white disabled:opacity-50"
                               onClick={() => setBatchPhotos((xs) => xs.filter((_, j) => j !== i))}
@@ -756,8 +744,7 @@ export default function AdminGalleryPage() {
                         ))}
                       </div>
                       <div className="mt-2 text-[11px] font-bold text-indigo-700">
-                        Photos {batchPhotos.length}ක් — Save කළාම එකම Title එකෙන් එක Album එකක් විදිහට add වෙනවා
-                      </div>
+                        <AdminText source={"Photos"} />{batchPhotos.length}<AdminText source={"ක් — Save කළාම එකම Title එකෙන් එක Album එකක් විදිහට add වෙනවා"} /></div>
                     </div>
                   )}
                 </div>
@@ -765,9 +752,9 @@ export default function AdminGalleryPage() {
             </div>
             )}
             <div className="flex justify-end gap-2.5 pt-2">
-              <button type="button" className="btn btn-outline" disabled={uploading || saving} onClick={closeModal}>Cancel</button>
+              <button type="button" className="btn btn-outline" disabled={uploading || saving} onClick={closeModal}><AdminText source={"Cancel"} /></button>
               <button type="submit" className="btn btn-primary disabled:opacity-60" disabled={uploading || saving}>
-                {saving ? "Saving…" : editAlbumFor ? <><Pencil size={15} /> Save Album Details</> : editFor ? <><Pencil size={15} /> Save Changes</> : batchPhotos.length > 1 ? `✓ Add ${batchPhotos.length} Gallery Items` : "✓ Add Gallery Item"}
+                {saving ? adminText("Saving…") : editAlbumFor ? <><Pencil size={15} /> <AdminText source={"Save Album Details"} /></> : editFor ? <><Pencil size={15} /> <AdminText source={"Save Changes"} /></> : batchPhotos.length > 1 ? adminText(`✓ Add ${batchPhotos.length} Gallery Items`) : adminText("✓ Add Gallery Item")}
               </button>
             </div>
           </form>

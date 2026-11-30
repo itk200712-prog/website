@@ -15,8 +15,11 @@ Work in this Next.js application. Preserve existing Sinhala/English behavior and
 - Keep `supabase/schema.sql` canonical; no new migration fragments or README.md. The existing scheduled timer SQL remains a build dependency.
 - New app tables, fields, source and public assets must enter the backup catalog/snapshot. Verify export AND import; do not equate a count/inventory check with a successful restore.
 - Preserve encrypted bytes, media links, all register rows, order, signup area names/order, roles/grants, Gallery comment/reply relationships and Gazette metadata/private PDFs.
+- New register uploads must preserve exact workbook bytes in private register-originals, record name/size/SHA-256 and validate actual bytes before destructive restore. Never claim missing legacy workbook bytes can be reconstructed.
+- Source recovery must include imported HTML and source SVG assets, not only TypeScript/CSS. Verify an independently materialized ZIP project builds; regeneration/count checks alone are not proof of rebuildability.
+- Individual SQL copies belong only inside backup ZIPs; keep repository schema canonical. External recovery templates must truthfully distinguish placeholders/checklists from exported provider data.
 - Keep typed SQL values typed: PostgreSQL arrays are not JSON text; JSON-looking TEXT settings must stay TEXT.
-- Never store/display/export reversible profile passwords. Scrub password_display in new exports and legacy imports. Auth password hashes/accounts stay intact; fresh-target recovery requires separate trusted Auth restore/provisioning with matching IDs.
+- Never store/display/export reversible profile passwords. Scrub password_display in new exports and legacy imports. Auth hashes may be exported only via the service-role-only canonical RPC into encrypted Auth packets; only verified root-superadmin may restore missing accounts server-side with matching IDs. Never overwrite existing Auth users/passwords; fail visibly on identity conflicts.
 - Browser Import does not deploy source, apply schema, recreate complete Supabase Auth or restore hosting/environment configuration; do not promise otherwise.
 - Restore is not a cross-service transaction. Validate before uploads/deletion and preserve safety backups. Protected profile/secret/history tables merge; never silently delete login accounts.
 

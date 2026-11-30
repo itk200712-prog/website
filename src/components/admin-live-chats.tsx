@@ -1,4 +1,5 @@
 "use client";
+import { AdminText,  useAdminLocale } from "@/lib/admin-locale";
 
 // ============================================================================
 // Admin → Live Chat console (⑳)
@@ -50,6 +51,7 @@ const clock = (iso: string) =>
   new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 
 export function AdminLiveChats() {
+  const { text: adminText } = useAdminLocale();
   const [sessions, setSessions] = useState<Session[]>([]);
   const [active, setActive] = useState<Session | null>(null);
   const [msgs, setMsgs] = useState<ChatMsg[]>([]);
@@ -224,7 +226,7 @@ export function AdminLiveChats() {
   async function deleteChat() {
     if (!active) return;
     if (!window.confirm(
-      `මේ චැට් එක සහ ${active.visitor_name || "visitor"} ගේ chat option එක සම්පූර්ණයෙන්ම delete කරන්නද? මේක ආපසු හරවන්න බෑ.`
+      adminText(`මේ චැට් එක සහ ${active.visitor_name || "visitor"} ගේ chat option එක සම්පූර්ණයෙන්ම delete කරන්නද? මේක ආපසු හරවන්න බෑ.`)
     )) return;
     try {
       const sb = await authedClient();
@@ -255,24 +257,22 @@ export function AdminLiveChats() {
     <div className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
       <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3">
         <div className="flex items-center gap-2 text-[13px] font-extrabold text-slate-900">
-          <MessageCircle size={15} className="text-indigo-600" /> Live Chats
-          <span className="rounded-full bg-emerald-100 text-emerald-700 text-[9.5px] font-black px-1.5 py-0.5">{liveCount} active</span>
-          {totalUnread > 0 && <span className="rounded-full bg-rose-100 text-rose-700 text-[9.5px] font-black px-1.5 py-0.5">{totalUnread} new</span>}
+          <MessageCircle size={15} className="text-indigo-600" /> <AdminText source={"Live Chats"} /><span className="rounded-full bg-emerald-100 text-emerald-700 text-[9.5px] font-black px-1.5 py-0.5">{liveCount} <AdminText source={"active"} /></span>
+          {totalUnread > 0 && <span className="rounded-full bg-rose-100 text-rose-700 text-[9.5px] font-black px-1.5 py-0.5">{totalUnread} <AdminText source={"new"} /></span>}
         </div>
-        {notice && <span className="text-[10.5px] font-bold text-emerald-600">{notice}</span>}
+        {notice && <span className="text-[10.5px] font-bold text-emerald-600">{adminText(notice)}</span>}
       </div>
 
       <div className="grid md:grid-cols-[290px_1fr] h-[560px]">
         {/* ── session list ── */}
         <div className="border-r border-slate-100 overflow-y-auto bg-slate-50/60">
-          {loading && <div className="p-4 text-[11.5px] text-slate-400"><Loader2 size={13} className="inline animate-spin" /> loading…</div>}
+          {loading && <div className="p-4 text-[11.5px] text-slate-400"><Loader2 size={13} className="inline animate-spin" /> <AdminText source={"loading…"} /></div>}
           {!loading && sessions.length === 0 && (
             <div className="p-6 text-center">
               <MessageCircle size={22} className="mx-auto text-slate-300" />
-              <div className="mt-2 text-[11.5px] font-semibold text-slate-500">තවම live chats නෑ</div>
+              <div className="mt-2 text-[11.5px] font-semibold text-slate-500"><AdminText source={"තවම live chats නෑ"} /></div>
               <div className="mt-1 text-[10.5px] text-slate-400">
-                Visitor කෙනෙක් site එකේ chat එකේ <b>Live Chat</b> tab එකෙන් ලියන විට මෙතන පේනවා.
-              </div>
+                <AdminText source={"Visitor කෙනෙක් site එකේ chat එකේ"} /><b><AdminText source={"Live Chat"} /></b> <AdminText source={"tab එකෙන් ලියන විට මෙතන පේනවා."} /></div>
             </div>
           )}
           {sessions.map((s) => {
@@ -287,7 +287,7 @@ export function AdminLiveChats() {
                 <div className="flex items-center gap-2">
                   <span className={`w-2 h-2 rounded-full shrink-0 ${isLive ? "bg-emerald-500" : "bg-slate-300"}`} />
                   <span className="text-[11.5px] font-extrabold text-slate-800 truncate flex-1">
-                    {s.visitor_name || "Guest visitor"}
+                    {s.visitor_name || adminText("Guest visitor")}
                   </span>
                   <span className="text-[9px] text-slate-400">{ago(s.last_at)}</span>
                   {s.unread_admin > 0 && (
@@ -301,7 +301,7 @@ export function AdminLiveChats() {
                       s.status === "joined" ? "bg-emerald-100 text-emerald-700" : s.status === "closed" ? "bg-slate-200 text-slate-600" : "bg-amber-100 text-amber-700"
                     }`}
                   >
-                    {s.status === "joined" ? "JOINED" : s.status === "closed" ? "CLOSED" : "WAITING"}
+                    {s.status === "joined" ? adminText("JOINED") : s.status === "closed" ? adminText("CLOSED") : adminText("WAITING")}
                   </span>
                   {s.agent_name && <span className="text-[9px] text-slate-400 truncate">{s.agent_name}</span>}
                 </div>
@@ -316,8 +316,8 @@ export function AdminLiveChats() {
             <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
               <MessageCircle size={22} />
             </div>
-            <div className="mt-3 text-[12.5px] font-extrabold text-slate-700">Chat එකක් තෝරන්න</div>
-            <p className="mt-1 max-w-[300px] text-[11px] text-slate-400">වම් පැත්තේ list එකෙන් visitor කෙනෙක් තෝරන්න. ඔබ join වුණාම visitor ට “officer connected” පේනවා.</p>
+            <div className="mt-3 text-[12.5px] font-extrabold text-slate-700"><AdminText source={"Chat එකක් තෝරන්න"} /></div>
+            <p className="mt-1 max-w-[300px] text-[11px] text-slate-400"><AdminText source={"වම් පැත්තේ list එකෙන් visitor කෙනෙක් තෝරන්න. ඔබ join වුණාම visitor ට “officer connected” පේනවා."} /></p>
           </div>
         ) : (
           <div className="flex flex-col min-h-0">
@@ -327,10 +327,10 @@ export function AdminLiveChats() {
                 <UserRound size={15} />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-[12px] font-extrabold text-slate-900 truncate">{current?.visitor_name || "Guest visitor"}</div>
+                <div className="text-[12px] font-extrabold text-slate-900 truncate">{current?.visitor_name || adminText("Guest visitor")}</div>
                 <div className="text-[10px] text-slate-400 flex items-center gap-1.5">
                   <Circle size={6} className={current?.status === "joined" ? "fill-emerald-500 text-emerald-500" : "fill-amber-500 text-amber-500"} />
-                  {current?.status === "joined" ? `Connected · ${current.agent_name || me.name}` : current?.status === "closed" ? "Closed" : "Waiting"}
+                  {current?.status === "joined" ? adminText(`Connected · ${current.agent_name || me.name}`) : current?.status === "closed" ? adminText("Closed") : adminText("Waiting")}
                   {" · "}
                   {new Date(current?.created_at ?? Date.now()).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}
                 </div>
@@ -346,8 +346,7 @@ export function AdminLiveChats() {
                   className="flex h-7 items-center gap-1 rounded-lg bg-rose-600 px-2.5 text-[10px] font-bold text-white hover:bg-rose-700"
                   title="Delete chat completely"
                 >
-                  <Trash2 size={12} /> Delete chat
-                </button>
+                  <Trash2 size={12} /> <AdminText source={"Delete chat"} /></button>
               ) : (
                 <button onClick={() => void closeChat()} className="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center hover:bg-rose-50 hover:text-rose-600" title="Close chat">
                   <X size={13} />
@@ -365,7 +364,7 @@ export function AdminLiveChats() {
               }}
               className="flex-1 overflow-y-auto px-4 py-3 space-y-2 bg-slate-50 min-h-0"
             >
-              {msgs.length === 0 && <div className="text-center text-[11px] text-slate-400 py-6">messages නෑ</div>}
+              {msgs.length === 0 && <div className="text-center text-[11px] text-slate-400 py-6"><AdminText source={"messages නෑ"} /></div>}
               {visitorTyping && (
                 <div className="flex items-center gap-1.5">
                   <div className="flex gap-1 rounded-2xl rounded-bl-md border border-slate-200 bg-white px-3 py-2">
@@ -373,7 +372,7 @@ export function AdminLiveChats() {
                       <span key={d} className="w-1.5 h-1.5 rounded-full bg-slate-400 animate-bounce" style={{ animationDelay: `${d}ms` }} />
                     ))}
                   </div>
-                  <span className="text-[9.5px] font-semibold text-slate-400">Visitor is typing…</span>
+                  <span className="text-[9.5px] font-semibold text-slate-400"><AdminText source={"Visitor is typing…"} /></span>
                 </div>
               )}
               {msgs.map((m) =>
@@ -385,7 +384,7 @@ export function AdminLiveChats() {
                   <div key={m.id} className={`flex ${m.sender === "agent" ? "justify-end" : "justify-start"}`}>
                     <div className={`max-w-[78%]`}>
                       <div className="text-[9px] text-slate-400 mb-0.5 px-1">
-                        {m.sender === "agent" ? `${m.sender_name || "Officer"} · ${clock(m.created_at)}` : `${m.sender_name || "Visitor"} · ${clock(m.created_at)}`}
+                        {m.sender === "agent" ? adminText(`${m.sender_name || "Officer"} · ${clock(m.created_at)}`) : adminText(`${m.sender_name || "Visitor"} · ${clock(m.created_at)}`)}
                       </div>
                       <div
                         className={`rounded-2xl px-3 py-2 text-[12px] leading-relaxed whitespace-pre-line ${
@@ -406,8 +405,7 @@ export function AdminLiveChats() {
             {current?.status === "closed" ? (
               <div className="border-t border-amber-100 bg-amber-50 p-2.5">
                 <div className="text-center text-[10.5px] font-bold text-amber-800">
-                  🔒 මේ chat එක close කරලා. Visitor නැවත message එකක් එවූ පසු reply කරන්න පුළුවන්.
-                </div>
+                  <AdminText source={"🔒 මේ chat එක close කරලා. Visitor නැවත message එකක් එවූ පසු reply කරන්න පුළුවන්."} /></div>
               </div>
             ) : (
             <div className="border-t border-slate-100 p-2.5">
@@ -442,12 +440,10 @@ export function AdminLiveChats() {
                   disabled={!text.trim() || sending}
                   className="h-10 px-3.5 rounded-xl bg-indigo-600 text-white flex items-center gap-1.5 text-[11.5px] font-extrabold disabled:opacity-40 hover:bg-indigo-700 transition"
                 >
-                  {sending ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />} Send
-                </button>
+                  {sending ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />} <AdminText source={"Send"} /></button>
               </div>
               <div className="mt-1 text-[9px] text-slate-400 flex items-center gap-1">
-                <CheckCheck size={10} /> ඔබ යවන පණිවිඩය visitor ගේ chat එකේ 2 තත්පරයක් ඇතුළත පේනවා
-              </div>
+                <CheckCheck size={10} /> <AdminText source={"ඔබ යවන පණිවිඩය visitor ගේ chat එකේ 2 තත්පරයක් ඇතුළත පේනවා"} /></div>
             </div>
             )}
           </div>

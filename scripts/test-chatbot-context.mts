@@ -122,8 +122,9 @@ assert.equal(searchKnowledge('samajikayek wenne kohomada',index)?.entry.id,'memb
 assert.equal(searchKnowledge('how many members are there',index)?.entry.id,'society-counts');
 pass('Joining and counting members stay separate even after stopword removal: raw question grammar preserves the intended task');
 for(const question of ['Good morning, මගේ මුරපදේ අමතක වෙලා තියෙන්නෙ','සුබ උදෑසනක්! මගේ මුරපදේ අමතක වෙලා තියෙන්නෙ'])assert.equal(searchKnowledge(question,index)?.entry.id,'account-help');
-for(const question of ['Thanks!','thank you so much','hi','can you explain more']){assert(replyIsSi(question,false,true),question);assert(!replyIsSi(question,true,false),question);}
-pass('Daypart greetings do not swallow questions and neutral thanks/greetings/explanation follow-ups retain the reply language');
+for(const question of ['Thanks!','thank you so much','hi']){assert(!replyIsSi(question,false,true),question);assert(!replyIsSi(question,true,false),question);}
+assert(replyIsSi('can you explain more',false,true));assert(!replyIsSi('can you explain more',true,false));
+pass('Daypart greetings do not swallow questions and clear English greetings switch to English while contextual explanation follow-ups retain the reply language');
 for(const question of ['ඉංග්‍රීසියෙන් කියන්න','english වලින් කියන්න','english walin kiyanna']){assert(!replyIsSi(question,true,true),question);assert.equal(knowledgeFollowUp(question),'language');}
 for(const question of ['please reply in Sinhala','reply in sinhala']){assert(replyIsSi(question,false,false));assert.equal(knowledgeFollowUp(question),'language');}
 pass('Sinhala-script requests for English and English requests for Sinhala explicitly switch language without being mistaken for new questions');

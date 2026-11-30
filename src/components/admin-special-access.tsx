@@ -1,4 +1,6 @@
 "use client";
+import { AdminText, useAdminLocale } from "@/lib/admin-locale";
+
 
 // ============================================================================
 // Admin → Data & Live Metrics → "Download With Special" අවසර පැනලය
@@ -18,6 +20,7 @@ import {
 type ProfileRow = { id: string; full_name: string; nic: string; role: string };
 
 export function AdminSpecialAccessPanel() {
+  const { text: adminText } = useAdminLocale();
   const { show, node } = useNotice();
   const [users, setUsers] = useState<ProfileRow[]>([]);
   const [rows, setRows] = useState<SpecialAccessRow[]>([]);
@@ -105,28 +108,23 @@ export function AdminSpecialAccessPanel() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-[15px] font-extrabold text-slate-900 flex items-center gap-2">
-            <ShieldCheck size={18} className="text-emerald-600" /> Download With Special — අවසර
-          </h2>
+            <ShieldCheck size={18} className="text-emerald-600" /> <AdminText source={"Download With Special — අවසර"} /></h2>
           <p className="text-[12px] text-slate-500 mt-1 max-w-2xl leading-relaxed">
-            මෙතනින් authenticate කරන users ලට විතරයි සාමාජික/චන්ද හිමි පිටුවල{" "}
-            <b className="text-slate-700">Download With Special</b> button එක පේන්නේ. එයාලා sign in වෙලා ඉන්නත් ඕනෑ.
-            Sign in වෙලා අවසර නැති අයට button එක පේන්නෙම නෑ.
-          </p>
+            <AdminText source={"මෙතනින් authenticate කරන users ලට විතරයි සාමාජික/චන්ද හිමි පිටුවල"} />{" "}
+            <b className="text-slate-700"><AdminText source={"Download With Special"} /></b> <AdminText source={"button එක පේන්නේ. එයාලා sign in වෙලා ඉන්නත් ඕනෑ. Sign in වෙලා අවසර නැති අයට button එක පේන්නෙම නෑ."} /></p>
         </div>
         <div className="flex items-center gap-2">
           <span className="rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1 text-[11px] font-bold">
-            {granted.length} active
-          </span>
+            {granted.length} <AdminText source={"active"} /></span>
           <span className="rounded-full bg-slate-100 text-slate-600 border border-slate-200 px-3 py-1 text-[11px] font-bold">
-            {rows.length} total
-          </span>
+            {rows.length} <AdminText source={"total"} /></span>
         </div>
       </div>
 
       {dbError && (
         <div className="mt-3 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-[11.5px] text-rose-700">
-          <b>Table එක හමු වුණේ නෑ:</b> {dbError}
-          <div className="text-rose-600/80 mt-1">Supabase → SQL Editor එකේ <code>special-download-access.sql</code> run කරන්න.</div>
+          <b><AdminText source={"Table එක හමු වුණේ නෑ:"} /></b> {adminText(dbError)}
+          <div className="text-rose-600/80 mt-1"><AdminText source={"Supabase → SQL Editor එකේ"} /><code><AdminText source={"special-download-access.sql"} /></code> <AdminText source={"run කරන්න."} /></div>
         </div>
       )}
 
@@ -134,8 +132,7 @@ export function AdminSpecialAccessPanel() {
       {rows.length > 0 && (
         <div className="mt-4 rounded-2xl border border-slate-200 overflow-hidden">
           <div className="bg-slate-50 px-4 py-2 text-[10.5px] font-bold uppercase tracking-[0.14em] text-slate-500">
-            Authenticated users
-          </div>
+            <AdminText source={"Authenticated users"} /></div>
           <div className="divide-y divide-slate-100 max-h-[240px] overflow-y-auto">
             {rows.map((r) => (
               <div key={r.id} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
@@ -150,22 +147,21 @@ export function AdminSpecialAccessPanel() {
                       : "bg-amber-100 text-amber-800"
                   }`}
                 >
-                  {r.status === "active" ? "Active" : "Disabled"}
+                  {r.status === "active" ? adminText("Active") : adminText("Disabled")}
                 </span>
                 <button
                   onClick={() => void setEnabled(r, r.status !== "active")}
                   disabled={busy === r.user_id}
                   className="rounded-xl border border-slate-200 px-2.5 py-1.5 text-[11px] font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50"
                 >
-                  {r.status === "active" ? "Disable" : "Enable"}
+                  {r.status === "active" ? adminText("Disable") : adminText("Enable")}
                 </button>
                 <button
                   onClick={() => void remove(r)}
                   disabled={busy === r.user_id}
                   className="rounded-xl border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-bold text-rose-600 hover:bg-rose-100 disabled:opacity-50 inline-flex items-center gap-1"
                 >
-                  <Trash2 size={11} /> Remove
-                </button>
+                  <Trash2 size={11} /> <AdminText source={"Remove"} /></button>
               </div>
             ))}
           </div>
@@ -180,22 +176,21 @@ export function AdminSpecialAccessPanel() {
             className="field !pl-9"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Sign in වී ඇති user කෙනෙක් නම හෝ NIC අනුව සොයන්න…"
+            placeholder={adminText("Sign in වී ඇති user කෙනෙක් නම හෝ NIC අනුව සොයන්න…")}
           />
         </div>
 
         <div className="mt-3 rounded-2xl border border-slate-200 overflow-hidden">
           <div className="bg-slate-50 px-4 py-2 text-[10.5px] font-bold uppercase tracking-[0.14em] text-slate-500">
-            Sign in වූ users ({filtered.length})
+            <AdminText source={"Sign in වූ users ("} />{filtered.length})
           </div>
           <div className="divide-y divide-slate-100 max-h-[300px] overflow-y-auto">
             {loading && (
               <div className="px-4 py-8 text-center text-[12px] text-slate-500">
-                <Loader2 size={16} className="inline animate-spin mr-1.5" /> Loading…
-              </div>
+                <Loader2 size={16} className="inline animate-spin mr-1.5" /> <AdminText source={"Loading…"} /></div>
             )}
             {!loading && filtered.length === 0 && (
-              <div className="px-4 py-8 text-center text-[12px] text-slate-500">කිසිම user කෙනෙක් හමු වුණේ නෑ</div>
+              <div className="px-4 py-8 text-center text-[12px] text-slate-500"><AdminText source={"කිසිම user කෙනෙක් හමු වුණේ නෑ"} /></div>
             )}
             {!loading &&
               filtered.map((u) => {
@@ -206,21 +201,19 @@ export function AdminSpecialAccessPanel() {
                     <div className="min-w-0 flex-1">
                       <div className="text-[12.5px] font-bold text-slate-800 truncate">{u.full_name || "—"}</div>
                       <div className="text-[11px] text-slate-500 tabular-nums">
-                        {u.nic || "—"} · {u.role || "member"}
+                        {u.nic || "—"} · {adminText(u.role) || adminText("member")}
                       </div>
                     </div>
                     {active ? (
                       <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 text-emerald-700 px-2.5 py-0.5 text-[10.5px] font-bold">
-                        <CheckCircle2 size={11} /> Authenticated
-                      </span>
+                        <CheckCircle2 size={11} /> <AdminText source={"Authenticated"} /></span>
                     ) : (
                       <button
                         onClick={() => setConfirmUser(u)}
                         disabled={busy === u.id}
                         className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 text-white px-3 py-1.5 text-[11px] font-bold hover:bg-indigo-500 disabled:opacity-50"
                       >
-                        <UserPlus size={12} /> Add User
-                      </button>
+                        <UserPlus size={12} /> <AdminText source={"Add User"} /></button>
                     )}
                   </div>
                 );
@@ -232,35 +225,31 @@ export function AdminSpecialAccessPanel() {
       {/* F28 වගේම confirm modal */}
       {confirmUser && (
         <AdminModal
-          title="Do You Want to Authenticate?"
-          sub="මේ user ට Download With Special අවසර දෙන්නද?"
+          title={adminText("Do You Want to Authenticate?")}
+          sub={adminText("මේ user ට Download With Special අවසර දෙන්නද?")}
           onClose={() => setConfirmUser(null)}
         >
           <div className="px-7 pb-7 pt-3">
             <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">
               <div className="text-[13px] font-extrabold text-slate-900">{confirmUser.full_name || "—"}</div>
               <div className="text-[11.5px] text-slate-500 tabular-nums mt-0.5">
-                {confirmUser.nic || "—"} · {confirmUser.role || "member"}
+                {confirmUser.nic || "—"} · {adminText(confirmUser.role) || adminText("member")}
               </div>
             </div>
             <p className="mt-3 text-[11.5px] text-slate-500 leading-relaxed flex items-start gap-2">
               <Lock size={13} className="mt-0.5 shrink-0" />
-              Authenticate කළාම මේ user sign in වෙලා ඉද්දී සාමාජික/චන්ද හිමි පිටුවල “Download With Special” button එක පේනවා.
-              එයාට වෙන්නේ සර්ච් කරපු ප්‍රතිඵල විතරක් PDF එකක් විදිහට බාගන්න පමණයි.
-            </p>
+              <AdminText source={"Authenticate කළාම මේ user sign in වෙලා ඉද්දී සාමාජික/චන්ද හිමි පිටුවල “Download With Special” button එක පේනවා. එයාට වෙන්නේ සර්ච් කරපු ප්‍රතිඵල විතරක් PDF එකක් විදිහට බාගන්න පමණයි."} /></p>
             <div className="mt-5 flex items-center justify-end gap-2">
               <button
                 onClick={() => setConfirmUser(null)}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-4 py-2.5 text-[12.5px] font-bold text-slate-600 hover:bg-slate-50"
               >
-                <X size={13} /> No
-              </button>
+                <X size={13} /> <AdminText source={"No"} /></button>
               <button
                 onClick={() => void authenticate(confirmUser)}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-5 py-2.5 text-[12.5px] font-bold text-white hover:bg-emerald-500"
               >
-                <CheckCircle2 size={13} /> Yes, Authenticate
-              </button>
+                <CheckCircle2 size={13} /> <AdminText source={"Yes, Authenticate"} /></button>
             </div>
           </div>
         </AdminModal>

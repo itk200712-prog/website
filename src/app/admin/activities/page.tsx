@@ -1,4 +1,6 @@
 "use client";
+import { AdminText, useAdminLocale } from "@/lib/admin-locale";
+
 
 // ============================================================================
 // Activities — See Log: සියලුම admin ක්‍රියා සටහන් (all admins can view;
@@ -25,6 +27,7 @@ const ACTION_COLORS: Record<string, string> = {
 };
 
 export default function AdminActivitiesPage() {
+  const { text: adminText } = useAdminLocale();
   const { show, node } = useNotice();
   const [logs, setLogs] = useState<ActivityLog[]>([]);
   const [q, setQ] = useState("");
@@ -70,7 +73,7 @@ export default function AdminActivitiesPage() {
       show("⚠ Log මකන්න පුළුවන් superadmin ලාට විතරයි");
       return;
     }
-    if (!confirm(`මේ log entry එක (${l.action} — ${l.actor || "—"}) මකන්නද?`)) return;
+    if (!confirm(adminText(`මේ log entry එක (${l.action} — ${l.actor || "—"}) මකන්නද?`))) return;
     setDeletingId(l.id);
     try {
       const sb = await authedClient();
@@ -91,7 +94,7 @@ export default function AdminActivitiesPage() {
 
   async function deleteShown() {
     if (!canDeleteLogs || filtered.length === 0) return;
-    if (!confirm(`දැනට පෙන්වමින් තියෙන log entries ${filtered.length}ම මකන්නද? මේක ආපසු ගන්න බෑ.`)) return;
+    if (!confirm(adminText(`දැනට පෙන්වමින් තියෙන log entries ${filtered.length}ම මකන්නද? මේක ආපසු ගන්න බෑ.`))) return;
     setClearing(true);
     try {
       const sb = await authedClient();
@@ -125,41 +128,37 @@ export default function AdminActivitiesPage() {
 
   return (
     <div>
-      <AdminTopbar title="Activities" sub="See Log — every action performed by site administrators, with date & time" />
+      <AdminTopbar title={adminText("Activities")} sub={adminText("See Log — every action performed by site administrators, with date & time")} />
       {node}
 
       <div className="card p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-extrabold text-slate-900 flex items-center gap-2.5">
-            <ListOrdered size={19} className="text-indigo-700" /> See Log
-            <span className="badge-blue rounded-full px-2.5 py-0.5 text-[10.5px] font-bold">{logs.length} entries</span>
+            <ListOrdered size={19} className="text-indigo-700" /> <AdminText source={"See Log"} /><span className="badge-blue rounded-full px-2.5 py-0.5 text-[10.5px] font-bold">{logs.length} <AdminText source={"entries"} /></span>
           </h2>
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative">
               <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input className="field !pl-9 !w-auto min-w-[220px]" placeholder="Search actions / admins…" value={q} onChange={(e) => setQ(e.target.value)} />
+              <input className="field !pl-9 !w-auto min-w-[220px]" placeholder={adminText("Search actions / admins…")} value={q} onChange={(e) => setQ(e.target.value)} />
             </div>
             <button className="btn btn-outline !py-2 !px-3.5 !text-[12px]" onClick={load}>
-              <RefreshCw size={13} /> Refresh
-            </button>
+              <RefreshCw size={13} /> <AdminText source={"Refresh"} /></button>
             {canDeleteLogs ? (
               <>
                 <button className="btn btn-primary !py-2 !px-3.5 !text-[12px]" onClick={() => downloadLogsTxt(filtered)}>
-                  <Download size={13} /> Download Log (.txt)
-                </button>
+                  <Download size={13} /> <AdminText source={"Download Log (.txt)"} /></button>
                 <button
                   className="btn !py-2 !px-3.5 !text-[12px] !bg-rose-600 !text-white hover:!bg-rose-700 disabled:opacity-50"
                   onClick={deleteShown}
                   disabled={clearing || filtered.length === 0}
-                  title="දැනට පෙන්වන entries මකනවා"
+                  title={adminText("දැනට පෙන්වන entries මකනවා")}
                 >
-                  <Trash2 size={13} /> {clearing ? "Deleting…" : `Delete shown (${filtered.length})`}
+                  <Trash2 size={13} /> {clearing ? adminText("Deleting…") : adminText(`Delete shown (${filtered.length})`)}
                 </button>
               </>
             ) : (
               <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-400 font-semibold">
-                <ShieldCheck size={13} /> .txt download + log delete — superadmin පමණි
-              </span>
+                <ShieldCheck size={13} /> <AdminText source={".txt download + log delete — superadmin පමණි"} /></span>
             )}
           </div>
         </div>
@@ -168,8 +167,8 @@ export default function AdminActivitiesPage() {
           {filtered.length === 0 && (
             <div className="text-center py-10">
               <ListOrdered size={34} className="mx-auto text-slate-300" />
-              <div className="text-slate-500 font-semibold text-[13px] mt-2">Log entries නෑ</div>
-              <div className="text-slate-400 text-[11.5px]">admins ලා දේවල් කරන විට මෙතන සටහන් වේ</div>
+              <div className="text-slate-500 font-semibold text-[13px] mt-2"><AdminText source={"Log entries නෑ"} /></div>
+              <div className="text-slate-400 text-[11.5px]"><AdminText source={"admins ලා දේවල් කරන විට මෙතන සටහන් වේ"} /></div>
             </div>
           )}
           {filtered.map((l) => (
@@ -185,7 +184,7 @@ export default function AdminActivitiesPage() {
                   <span className="font-extrabold text-slate-900 text-[12.5px]">{l.actor || "—"}</span>
                   {l.actor_role && (
                     <span className="rounded-full bg-slate-900 text-white px-2 py-0.5 text-[8.5px] font-bold uppercase">
-                      {l.actor_role}
+                      {adminText(l.actor_role)}
                     </span>
                   )}
                 </div>
@@ -196,7 +195,7 @@ export default function AdminActivitiesPage() {
                   type="button"
                   onClick={() => deleteLog(l)}
                   disabled={deletingId === l.id || clearing}
-                  title="මේ entry එක මකන්න (superadmin only)"
+                  title={adminText("මේ entry එක මකන්න (superadmin only)")}
                   className="w-8 h-8 shrink-0 rounded-lg border border-slate-200 flex items-center justify-center text-slate-400 hover:text-rose-600 hover:border-rose-200 disabled:opacity-50"
                 >
                   <Trash2 size={13} />

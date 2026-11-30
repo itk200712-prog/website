@@ -17,9 +17,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-14">
           <div className="section-badge !text-amber-300">Contact Us</div>
           <h1 className="mt-3 text-3xl sm:text-5xl font-black">Get in Touch &amp; Official Inquiries</h1>
-          <p className="mt-3 text-slate-300 max-w-2xl">
-            අපේ ප්‍රධාන කාර්යාල කළමනාකරුවන් හමුවන්න හෝ ඔබේ විමසුම්, ඉල්ලීම් සහ ප්‍රතිපෝෂණ සෘජුව ඉදිරිපත් කරන්න.
-          </p>
+
         </div>
       </section>
       <section className="max-w-7xl mx-auto px-4 sm:px-6 py-12">

@@ -1,4 +1,6 @@
 "use client";
+import { AdminText, useAdminLocale } from "@/lib/admin-locale";
+
 
 // ============================================================================
 // Administrators — add admins (login එක්ක) + section permissions (සමහර sections පමණක් edit)
@@ -48,6 +50,7 @@ const SECTION_LABELS: Record<string, string> = {
 };
 
 export default function AdminAdministratorsPage() {
+  const { text: adminText } = useAdminLocale();
   const { show, node } = useNotice();
   const [rows, setRows] = useState<AdminRow[]>([]);
   const [modal, setModal] = useState(false);
@@ -256,7 +259,7 @@ export default function AdminAdministratorsPage() {
       show(r.id === rootId ? "⚠ Original Super Admin ගිණුම මකන්න බෑ" : "⚠ Admin ගිණුම් මකන්න පුළුවන් Original Super Admin ට විතරයි");
       return;
     }
-    if (!confirm(`"${r.full_name}" ගේ admin ගිණුම (${r.role}) සම්පූර්ණයෙන්ම මකන්නද? Login එකත් නැති වෙනවා.`)) return;
+    if (!confirm(adminText(`"${r.full_name}" ගේ admin ගිණුම (${r.role}) සම්පූර්ණයෙන්ම මකන්නද? Login එකත් නැති වෙනවා.`))) return;
     setRows((xs) => xs.filter((x) => x.id !== r.id));
     const sb = await authedClient();
     // ✅ පළවෙන් RPC — profile + login account දෙකම මකනවා (SQL function එක තියෙනවා නම්)
@@ -285,22 +288,19 @@ export default function AdminAdministratorsPage() {
 
   return (
     <div>
-      <AdminTopbar title="Administrators" sub="Add admins with login access and choose which sections each admin can edit" />
+      <AdminTopbar title={adminText("Administrators")} sub={adminText("Add admins with login access and choose which sections each admin can edit")} />
       {node}
 
       <div className="card p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 className="text-xl font-extrabold text-slate-900 flex items-center gap-2.5">
-              <ShieldCheck size={20} className="text-indigo-700" /> Administrators & Section Permissions
-            </h2>
+              <ShieldCheck size={20} className="text-indigo-700" /> <AdminText source={"Administrators & Section Permissions"} /></h2>
             <p className="text-slate-500 text-[12px] mt-1">
-              Admin කෙනෙක්ට අවශ්‍ය sections පමණක් තෝරන්න. වෙනත් admin ගිණුම් edit/delete කරන්න පුළුවන් මුල සිටම සිටි ⭐ Original Super Admin ට විතරයි.
-            </p>
+              <AdminText source={"Admin කෙනෙක්ට අවශ්‍ය sections පමණක් තෝරන්න. වෙනත් admin ගිණුම් edit/delete කරන්න පුළුවන් මුල සිටම සිටි ⭐ Original Super Admin ට විතරයි."} /></p>
           </div>
           <button className="btn btn-primary" onClick={openAdd}>
-            <Plus size={16} /> Add Administrator
-          </button>
+            <Plus size={16} /> <AdminText source={"Add Administrator"} /></button>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 mt-6">
@@ -317,34 +317,34 @@ export default function AdminAdministratorsPage() {
                   </div>
                 </div>
                 <span className={`rounded-full px-2 py-0.5 text-[9px] font-bold ${r.role === "superadmin" ? "badge-amber" : "badge-blue"}`}>
-                  {r.role}{rootId && r.id === rootId ? " · ⭐ Original" : ""}
+                  {adminText(r.role)}{rootId && r.id === rootId ? adminText(" · ⭐ Original") : ""}
                 </span>
               </div>
-              <div className="mt-2.5 text-[11px] text-slate-500">NIC: {r.nic} · {r.phone}</div>
+              <div className="mt-2.5 text-[11px] text-slate-500"><AdminText source={"NIC:"} />{r.nic} · {r.phone}</div>
               <div className="mt-2 text-[10.5px] text-slate-500">
-                <span className="font-bold text-slate-600">Sections:</span>{" "}
+                <span className="font-bold text-slate-600"><AdminText source={"Sections:"} /></span>{" "}
                 {r.role === "superadmin" || !r.sections ? (
-                  <span className="text-emerald-600 font-semibold">All (full access)</span>
+                  <span className="text-emerald-600 font-semibold"><AdminText source={"All (full access)"} /></span>
                 ) : (
                   r.sections.split(",").map((s) => SECTION_LABELS[s] ?? s).join(", ") || "—"
                 )}
               </div>
               <div className="flex gap-1.5 mt-3.5 justify-end">
                 {canEditAccount(actor, r, rootId) ? (
-                  <button className="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-500 hover:text-indigo-700" title="Edit sections" onClick={() => openEdit(r)}>
+                  <button className="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-500 hover:text-indigo-700" title={adminText("Edit sections")} onClick={() => openEdit(r)}>
                     <Pencil size={13} />
                   </button>
                 ) : (
-                  <span className="w-8 h-8 rounded-lg border border-slate-100 bg-slate-50 flex items-center justify-center text-slate-300" title="වෙනත් admin ගිණුම් edit කරන්න පුළුවන් Original Super Admin ට විතරයි">
+                  <span className="w-8 h-8 rounded-lg border border-slate-100 bg-slate-50 flex items-center justify-center text-slate-300" title={adminText("වෙනත් admin ගිණුම් edit කරන්න පුළුවන් Original Super Admin ට විතරයි")}>
                     <Lock size={12} />
                   </span>
                 )}
                 {canDeleteAccount(actor, r, rootId) ? (
-                  <button className="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-500 hover:text-red-600" title="Remove" onClick={() => remove(r)}>
+                  <button className="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-500 hover:text-red-600" title={adminText("Remove")} onClick={() => remove(r)}>
                     <Trash2 size={13} />
                   </button>
                 ) : (
-                  <span className="w-8 h-8 rounded-lg border border-slate-100 bg-slate-50 flex items-center justify-center text-slate-300" title={r.id === rootId ? "Original Super Admin ගිණුම මකන්න බෑ" : "Admin ගිණුම් මකන්න පුළුවන් Original Super Admin ට විතරයි"}>
+                  <span className="w-8 h-8 rounded-lg border border-slate-100 bg-slate-50 flex items-center justify-center text-slate-300" title={r.id === rootId ? adminText("Original Super Admin ගිණුම මකන්න බෑ") : adminText("Admin ගිණුම් මකන්න පුළුවන් Original Super Admin ට විතරයි")}>
                     <Lock size={12} />
                   </span>
                 )}
@@ -353,64 +353,64 @@ export default function AdminAdministratorsPage() {
           ))}
         </div>
         {loaded && rows.length === 0 && (
-          <p className="text-center text-slate-400 text-[13px] mt-8">Administrators නෑ — "Add Administrator" ඔබන්න.</p>
+          <p className="text-center text-slate-400 text-[13px] mt-8"><AdminText source={"Administrators නෑ — \"Add Administrator\" ඔබන්න."} /></p>
         )}
       </div>
 
       {modal && (
         <AdminModal
-          title={editFor ? "Edit Administrator" : "Add Administrator"}
-          sub={editFor ? `${editFor.full_name} — sections තෝරා Save ඔබන්න` : "Login එක්ක admin කෙනෙක් create කරන්න + එයාට edit කරන්න පුළුවන් sections තෝරන්න"}
+          title={editFor ? adminText("Edit Administrator") : adminText("Add Administrator")}
+          sub={editFor ? adminText(`${editFor.full_name} — sections තෝරා Save ඔබන්න`) : adminText("Login එක්ක admin කෙනෙක් create කරන්න + එයාට edit කරන්න පුළුවන් sections තෝරන්න")}
           onClose={() => setModal(false)}
           wide
         >
           <form key={editFor ? `edit-${editFor.id}` : "add"} onSubmit={submit} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="field-label">Full Name *</label>
+                <label className="field-label"><AdminText source={"Full Name *"} /></label>
                 <input name="full_name" required className="field" defaultValue={editFor?.full_name ?? ""} />
               </div>
               <div>
-                <label className="field-label">NIC *</label>
+                <label className="field-label"><AdminText source={"NIC *"} /></label>
                 <input name="nic" required className="field" disabled={!!editFor} defaultValue={editFor?.nic ?? ""} />
               </div>
               <div>
-                <label className="field-label">Phone</label>
+                <label className="field-label"><AdminText source={"Phone"} /></label>
                 <input name="phone" className="field" defaultValue={editFor?.phone ?? ""} />
               </div>
               <div>
-                <label className="field-label">Role</label>
+                <label className="field-label"><AdminText source={"Role"} /></label>
                 <select
                   name="role"
                   className="field"
                   defaultValue={editFor?.role ?? "admin"}
                   disabled={editFor ? !canChangeRole(actor, editFor, rootId) : false}
                 >
-                  <option value="admin">Admin (limited sections)</option>
+                  <option value="admin"><AdminText source={"Admin (limited sections)"} /></option>
                   <option value="superadmin" disabled={!editFor && !isRootAdmin(actor, rootId)}>
-                    Super Admin (all access){!editFor && !isRootAdmin(actor, rootId) ? " — Original Super Admin ට විතරයි" : ""}
+                    <AdminText source={"Super Admin (all access)"} />{!editFor && !isRootAdmin(actor, rootId) ? adminText(" — Original Super Admin ට විතරයි") : ""}
                   </option>
                 </select>
                 {editFor && !canChangeRole(actor, editFor, rootId) && (
-                  <p className="text-slate-400 text-[10.5px] mt-1.5">🔒 Role එක වෙනස් කරන්න පුළුවන් Original Super Admin ට විතරයි.</p>
+                  <p className="text-slate-400 text-[10.5px] mt-1.5"><AdminText source={"🔒 Role එක වෙනස් කරන්න පුළුවන් Original Super Admin ට විතරයි."} /></p>
                 )}
               </div>
             </div>
             {!editFor && (
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="field-label">Login Email * (NIC@members.mpcs.lk)</label>
-                  <input name="email" type="email" required className="field" placeholder="e.g. perera@members.mpcs.lk" />
+                  <label className="field-label"><AdminText source={"Login Email * (NIC@members.mpcs.lk)"} /></label>
+                  <input name="email" type="email" required className="field" placeholder={adminText("e.g. perera@members.mpcs.lk")} />
                 </div>
                 <div>
-                  <label className="field-label">Password *</label>
-                  <input name="password" type="text" required className="field" placeholder="අකුරු 8+ · අකුරු + ඉලක්කම් මිශ්‍ර කරන්න" />
+                  <label className="field-label"><AdminText source={"Password *"} /></label>
+                  <input name="password" type="text" required className="field" placeholder={adminText("අකුරු 8+ · අකුරු + ඉලක්කම් මිශ්‍ර කරන්න")} />
                 </div>
               </div>
             )}
 
             <div>
-              <label className="field-label">Editable Sections (sections මොනවද edit කරන්න පුළුවන්)</label>
+              <label className="field-label"><AdminText source={"Editable Sections (sections මොනවද edit කරන්න පුළුවන්)"} /></label>
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 mt-2">
                 {SECTION_KEYS.map((k) => (
                   <label key={k} className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 cursor-pointer hover:border-indigo-300">
@@ -425,14 +425,13 @@ export default function AdminAdministratorsPage() {
                 ))}
               </div>
               <p className="text-slate-400 text-[10.5px] mt-2">
-                කිසිවක් නොතෝරා තැබුවොත් full access ලැබේ. උදාහරනයක් ලෙස &quot;Board of Directors&quot; පමණක් තෝරා ඇති admin කෙනෙකුට board details edit කිරීම පමණක් හැක.
-              </p>
+                <AdminText source={"කිසිවක් නොතෝරා තැබුවොත් full access ලැබේ. උදාහරනයක් ලෙස \"Board of Directors\" පමණක් තෝරා ඇති admin කෙනෙකුට board details edit කිරීම පමණක් හැක."} /></p>
             </div>
 
             <div className="flex justify-end gap-2.5 pt-2">
-              <button type="button" className="btn btn-outline" onClick={() => setModal(false)}>Cancel</button>
+              <button type="button" className="btn btn-outline" onClick={() => setModal(false)}><AdminText source={"Cancel"} /></button>
               <button type="submit" className="btn btn-primary">
-                {editFor ? "Save Changes" : <><UserPlus size={16} /> Create Administrator</>}
+                {editFor ? adminText("Save Changes") : <><UserPlus size={16} /> <AdminText source={"Create Administrator"} /></>}
               </button>
             </div>
           </form>

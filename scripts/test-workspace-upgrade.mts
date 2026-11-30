@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict';
+import {readFileSync,readdirSync} from 'node:fs';
+import {renderToStaticMarkup} from 'react-dom/server';
+import * as React from 'react';
+import {createElement} from 'react';
+(globalThis as any).React = React;
+import {createRequire} from 'node:module';
+const require=createRequire(import.meta.url);
+const {LanguageProvider}=require('../src/lib/i18n');
+const {AdminText,translateAdmin,ADMIN_COPY}=require('../src/lib/admin-locale');
+import {renderHubDocument} from '../src/lib/hub-document';
+let passed=0;const pass=(message:string)=>{passed++;console.log('PASS '+message);};
+for(const label of ['Dashboard','Registered Members','Administrators','Membership Applications','Data & Live Metrics','Member Update','Board of Directors','Gazettes & Usage','News & Notices','Gallery Moderation','Messages & Inquiries','Emails','Live Chat','Businesses & Services','Animation','Fuel Prices','System Settings','Backup & Restore','Activities']){assert.notEqual(translateAdmin(label,'si'),label);assert.equal(translateAdmin(label,'en'),label);}
+pass('Every admin navigation section has explicit approved Sinhala and English labels');
+for(const lang of ['en','si'] as const){const html=renderToStaticMarkup(createElement(LanguageProvider,{initialLang:lang,children:createElement(AdminText,{source:'Save Changes'})}));assert(html.includes(lang==='si'?'වෙනස්කම් සුරකින්න':'Save Changes'));}
+assert.equal(translateAdmin('අවලංගු කරන්න','en'),'Cancel');assert.equal(translateAdmin('ආයුබෝවන්,','en'),'Welcome,');assert.equal(translateAdmin('Save','en'),'Save');
+pass('React labels render the selected language, approved Sinhala source can map back to English, and language choice is shared through the existing context');
+for(const value of ['Maduranga','123456789012','synthetic-person@example.invalid','A private unlisted record'])for(const lang of ['en','si'] as const)assert.equal(translateAdmin(value,lang),value);
+assert(Object.keys(ADMIN_COPY).length>300);assert(!readFileSync('src/lib/admin-locale.tsx','utf8').includes('fetch('));
+pass('Locale resolver preserves unknown names/identifiers/content and never submits private records to an external translator');
+const shell=readFileSync('src/app/admin/layout.tsx','utf8'),shared=readFileSync('src/components/admin.tsx','utf8'),css=readFileSync('src/app/globals.css','utf8');
+assert(shell.includes('admin-workspace'));assert(shared.includes('setLang(locale)'));assert(shared.includes('aria-pressed={lang===locale}'));assert(shared.includes('adminText(n.label)'));assert(css.includes('.admin-workspace'));assert(css.includes('prefers-reduced-motion'));assert(css.includes('focus-visible'));assert(readFileSync('src/app/dashboard/page.tsx','utf8').includes('member-workspace'));
+pass('All admin routes share scoped professional workspace styles, a real context-driven language switch, focus visibility and reduced-motion support; member dashboard has independent styling');
+const pages=readdirSync('src/app/admin',{recursive:true}).filter(path=>path.endsWith('page.tsx'));for(const file of pages)assert(readFileSync('src/app/admin/'+file,'utf8').includes('admin-locale'),file+' is not connected to the shared locale');
+pass('Every admin section page is connected to the locale layer (this does not claim every legacy sentence is already translated)');
+const hub=readFileSync('src/app/hub/hub.html','utf8'),nonce='syntheticNonce123456789012';const document=renderHubDocument(hub,nonce),scripts=[...document.matchAll(/<script\b[^>]*>/gi)];assert(scripts.length);for(const [tag]of scripts)assert(tag.includes(`nonce="${nonce}"`));assert(document.includes('Panduwasnuwara MPCS LTD'));assert.throws(()=>renderHubDocument(hub,''));assert(!renderHubDocument('<script nonce="old">x()</script>',nonce).includes('nonce="old"'));
+pass('Uploaded Hub inline links script receives a valid per-request CSP nonce; missing nonce fails closed without enabling unsafe-inline');
+const route=readFileSync('src/app/hub/route.ts','utf8'),middleware=readFileSync('src/middleware.ts','utf8');assert(route.includes('no-store, private'));assert(route.includes('force-dynamic'));assert(middleware.includes('"/hub"'));assert(middleware.includes('const stripped ='));assert(middleware.includes('NextResponse.rewrite'));
+pass('Hub is a direct-only dynamic route for bare/localized rewrites and nonced documents are not shared through CDN cache');
+const backup=readFileSync('src/lib/backup.ts','utf8');for(const file of ['RESPONSIBILITIES.json','AUTOMATIC-STEPS-SI.txt','MANUAL-ADMIN-STEPS-SI.txt'])assert(backup.includes(file));assert(backup.includes('neverAutomatic'));assert(backup.includes('Member sessions:'));
+pass('Backup explicitly separates automatic-after-action behavior, manual admin/owner tasks and never-automatic operations; source policy travels in the same archive');
+console.log(`\n${passed} workspace/localization/Hub tests passed (isolated; full legacy translation coverage is audited separately).`);

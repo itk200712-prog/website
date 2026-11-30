@@ -1,4 +1,5 @@
 "use client";
+import { useAdminLocale } from "@/lib/admin-locale";
 
 // ============================================================================
 // Professional image size UI — actual dimensions/ratio/format/file-size
@@ -174,6 +175,7 @@ export function MediaSizeBadge({
   showName?: boolean;
   className?: string;
 }) {
+  const { text: adminText } = useAdminLocale();
   const { lang: contextLang } = useLang();
   const lang = langProp ?? contextLang;
   const meta = useImageMeta(src, false);
@@ -196,8 +198,8 @@ export function MediaSizeBadge({
   return (
     <span
       className={`media-size-badge media-meta-in inline-flex max-w-[calc(100%-1rem)] items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-extrabold leading-none ring-1 backdrop-blur-md ${tone} ${className}`}
-      title={summary}
-      aria-label={summary}
+      title={adminText(summary)}
+      aria-label={adminText(summary)}
     >
       <Icon size={13} className={variant === "dark" ? "text-amber-300" : "text-indigo-600"} aria-hidden="true" />
       <span>{ratio}</span>
@@ -238,6 +240,7 @@ export function MediaDetailsStrip({
   fetchSize?: boolean;
   className?: string;
 }) {
+  const { text: adminText } = useAdminLocale();
   const { lang: contextLang } = useLang();
   const lang = langProp ?? contextLang;
   const si = lang === "si";
@@ -295,8 +298,8 @@ export function MediaDetailsStrip({
     <div
       className={`media-details-strip media-meta-in grid grid-cols-2 gap-2.5 lg:grid-cols-4 ${className}`}
       role="group"
-      aria-label={summary}
-      title={summary}
+      aria-label={adminText(summary)}
+      title={adminText(summary)}
     >
       {items.map((item) => {
         const Icon = item.icon;

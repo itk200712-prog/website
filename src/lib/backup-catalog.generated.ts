@@ -131,6 +131,18 @@ export const SCHEMA_BACKUP_TABLES = [
   {
     "name": "gazette_access_mail",
     "pk": "id"
+  },
+  {
+    "name": "bot_usage_sessions",
+    "pk": "id"
+  },
+  {
+    "name": "bot_usage_events",
+    "pk": "id"
+  },
+  {
+    "name": "bot_api_attempts",
+    "pk": "id"
   }
 ];
 export const SCHEMA_SELF_REFERENCES = [

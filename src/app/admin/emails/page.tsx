@@ -1,4 +1,6 @@
 "use client";
+import { AdminText, useAdminLocale } from "@/lib/admin-locale";
+
 
 // ============================================================================
 // Admin → Emails — ㉕  (හැම email notification එකක්ම එකම තැනක)
@@ -50,6 +52,7 @@ function emptyDraft(): Draft {
 }
 
 export default function AdminEmailsPage() {
+  const { text: adminText } = useAdminLocale();
   const { show, node } = useNotice();
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [fallback, setFallback] = useState<Record<string, string[]>>({});
@@ -237,21 +240,21 @@ export default function AdminEmailsPage() {
     <div>
       {node}
       <AdminTopbar
-        title="Emails"
-        sub="SMTP පමණයි · එක sender ගිණුමකින් අදාළ සියලු ලිපිනවලට"
+        title={adminText("Emails")}
+        sub={adminText("SMTP පමණයි · එක sender ගිණුමකින් අදාළ සියලු ලිපිනවලට")}
       />
 
       <section className="mb-5 rounded-2xl border border-indigo-200 bg-indigo-50 p-4 text-[12px] text-slate-700">
-        <h2 className="font-extrabold text-indigo-950">📮 SMTP ONLY — පියවරෙන් පියවර</h2>
+        <h2 className="font-extrabold text-indigo-950"><AdminText source={"📮 SMTP ONLY — පියවරෙන් පියවර"} /></h2>
         <ol className="mt-2 list-decimal space-y-2 pl-5">
-          <li>යවන Gmail ගිණුමේ Google Account → Security → <b>2-Step Verification</b> ON කරන්න.</li>
-          <li><a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer" className="font-bold underline">App Password</a> එකක් Create කරගන්න. සාමාන්‍ය Gmail password එක දාන්න එපා.</li>
-          <li>පහළ Gmail address + App Password + From name + <b>smtp.gmail.com</b> + <b>465</b> පුරවන්න. From email = එම Gmail ලිපිනයම. <b>SMTP සුරකින්න</b>.</li>
-          <li><b>SMTP Test — saved settings</b> ඔබලා එම inbox එකේ Inbox / Spam / All Mail බලන්න. වෙනම test ලිපිනයක් දාන්නත් පුළුවන්.</li>
-          <li>අදාළ කාරණාවල card වල ලැබිය යුතු email ලිපින දාලා <b>Save → Test</b>. Recipient ලිපිනවල passwords හෝ keys අවශ්‍ය නෑ. <b>තවත් ලිපිනයක්</b> ඔබා එකම card එකට ලිපින 7ක් දාලා Save කරන්න (උපරිම 10යි). එක SMTP sender එකෙන් එක් එක් ලිපිනයට වෙනම email යවයි; recipient list එක වෙනත් recipients ට නොපෙන්වයි.</li>
-          <li><b>Auto Backup Reports</b> ලිපින Save → Admin → Backup → test run. Report එකේ size එක final ZIP bytes ගණනයි.</li>
+          <li><AdminText source={"යවන Gmail ගිණුමේ Google Account → Security →"} /><b><AdminText source={"2-Step Verification"} /></b> <AdminText source={"ON කරන්න."} /></li>
+          <li><a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer" className="font-bold underline"><AdminText source={"App Password"} /></a> <AdminText source={"එකක් Create කරගන්න. සාමාන්‍ය Gmail password එක දාන්න එපා."} /></li>
+          <li><AdminText source={"පහළ Gmail address + App Password + From name +"} /><b><AdminText source={"smtp.gmail.com"} /></b> + <b>465</b> <AdminText source={"පුරවන්න. From email = එම Gmail ලිපිනයම."} /><b><AdminText source={"SMTP සුරකින්න"} /></b>.</li>
+          <li><b><AdminText source={"SMTP Test — saved settings"} /></b> <AdminText source={"ඔබලා එම inbox එකේ Inbox / Spam / All Mail බලන්න. වෙනම test ලිපිනයක් දාන්නත් පුළුවන්."} /></li>
+          <li><AdminText source={"අදාළ කාරණාවල card වල ලැබිය යුතු email ලිපින දාලා"} /><b><AdminText source={"Save → Test"} /></b><AdminText source={". Recipient ලිපිනවල passwords හෝ keys අවශ්‍ය නෑ."} /><b><AdminText source={"තවත් ලිපිනයක්"} /></b> <AdminText source={"ඔබා එකම card එකට ලිපින 7ක් දාලා Save කරන්න (උපරිම 10යි). එක SMTP sender එකෙන් එක් එක් ලිපිනයට වෙනම email යවයි; recipient list එක වෙනත් recipients ට නොපෙන්වයි."} /></li>
+          <li><b><AdminText source={"Auto Backup Reports"} /></b> <AdminText source={"ලිපින Save → Admin → Backup → test run. Report එකේ size එක final ZIP bytes ගණනයි."} /></li>
         </ol>
-        <p className="mt-2">SMTP configure කරලා නැත්නම් හෝ send fail වුණොත් පැහැදිලි error එකක් පෙන්වයි. වෙනත් mail සේවාවකට fallback නැහැ. Server accepted = inbox delivered නොවේ; instant delivery සහතික කළ නොහැක.</p>
+        <p className="mt-2"><AdminText source={"SMTP configure කරලා නැත්නම් හෝ send fail වුණොත් පැහැදිලි error එකක් පෙන්වයි. වෙනත් mail සේවාවකට fallback නැහැ. Server accepted = inbox delivered නොවේ; instant delivery සහතික කළ නොහැක."} /></p>
       </section>
 
       <div className={`mb-5 rounded-2xl border p-4 ${smtpState?.configured ? "border-emerald-200 bg-emerald-50/60" : "border-amber-200 bg-amber-50/70"}`}>
@@ -261,55 +264,46 @@ export default function AdminEmailsPage() {
           </div>
           <div className="min-w-0 flex-1">
             <div className="text-[13.5px] font-extrabold text-slate-900">
-              📮 Mail Server (SMTP) {smtpState?.configured ? "— Settings saved (login verified නොවේ)" : "— ⚠ තාම set කරලා නෑ"}
+              <AdminText source={"📮 Mail Server (SMTP)"} />{smtpState?.configured ? adminText("— Settings saved (login verified නොවේ)") : adminText("— ⚠ තාම set කරලා නෑ")}
             </div>
             <p className="mt-1 text-[11.5px] leading-relaxed text-slate-600">
-              Site එකේ සියලු email සහ backup reports යවන්නේ <b>මෙම SMTP sender ගිණුමෙන් පමණයි</b>.
-              එක් එක් recipient email සඳහා වෙනම SMTP account හෝ access key අවශ්‍ය නැහැ. Configure කරලා Save කළ පසු Test කරන්න.
-            </p>
+              <AdminText source={"Site එකේ සියලු email සහ backup reports යවන්නේ"} /><b><AdminText source={"මෙම SMTP sender ගිණුමෙන් පමණයි"} /></b><AdminText source={". එක් එක් recipient email සඳහා වෙනම SMTP account හෝ access key අවශ්‍ය නැහැ. Configure කරලා Save කළ පසු Test කරන්න."} /></p>
             <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              <input value={smtp.user} onChange={(e) => setSmtp({ ...smtp, user: e.target.value })} type="email" aria-label="SMTP sender username" placeholder="Sender email / SMTP username" className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12px] outline-none focus:border-indigo-400" />
-              <input value={smtp.pass} onChange={(e) => setSmtp({ ...smtp, pass: e.target.value })} type="password" autoComplete="new-password" aria-label="SMTP password" placeholder={smtpState?.hasPassword ? "Saved password — sender/host වෙනස් නම් අලුත් එක දාන්න" : "SMTP password / Gmail App Password"} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12px] outline-none focus:border-indigo-400" />
-              <input value={smtp.fromName} onChange={(e) => setSmtp({ ...smtp, fromName: e.target.value })} placeholder="පෙන්වන නම (From)" className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12px] outline-none focus:border-indigo-400" />
-              <input value={smtp.host} onChange={(e) => setSmtp({ ...smtp, host: e.target.value })} placeholder="smtp.gmail.com" className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12px] outline-none focus:border-indigo-400" />
+              <input value={smtp.user} onChange={(e) => setSmtp({ ...smtp, user: e.target.value })} type="email" aria-label={adminText("SMTP sender username")} placeholder={adminText("Sender email / SMTP username")} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12px] outline-none focus:border-indigo-400" />
+              <input value={smtp.pass} onChange={(e) => setSmtp({ ...smtp, pass: e.target.value })} type="password" autoComplete="new-password" aria-label={adminText("SMTP password")} placeholder={smtpState?.hasPassword ? adminText("Saved password — sender/host වෙනස් නම් අලුත් එක දාන්න") : adminText("SMTP password / Gmail App Password")} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12px] outline-none focus:border-indigo-400" />
+              <input value={smtp.fromName} onChange={(e) => setSmtp({ ...smtp, fromName: e.target.value })} placeholder={adminText("පෙන්වන නම (From)")} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12px] outline-none focus:border-indigo-400" />
+              <input value={smtp.host} onChange={(e) => setSmtp({ ...smtp, host: e.target.value })} placeholder={adminText("smtp.gmail.com")} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12px] outline-none focus:border-indigo-400" />
               <input value={smtp.port} onChange={(e) => setSmtp({ ...smtp, port: parseInt(e.target.value, 10) || 465 })} type="number" placeholder="465" className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12px] outline-none focus:border-indigo-400" />
-              <input value={smtp.fromEmail} onChange={(e) => setSmtp({ ...smtp, fromEmail: e.target.value })} type="email" placeholder="From ලිපිනය (හිස් නම් උඩ ලිපිනයම)" className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12px] outline-none focus:border-indigo-400" />
+              <input value={smtp.fromEmail} onChange={(e) => setSmtp({ ...smtp, fromEmail: e.target.value })} type="email" placeholder={adminText("From ලිපිනය (හිස් නම් උඩ ලිපිනයම)")} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-[12px] outline-none focus:border-indigo-400" />
             </div>
-            {smtpIssue && <div role="alert" className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-[12px] leading-relaxed text-rose-800">⚠ {smtpIssue}</div>}
-            {!!smtpResult && <div role="status" aria-live="polite" className="mt-3 whitespace-pre-wrap break-words rounded-xl border border-slate-200 bg-white p-3 text-[12px] leading-relaxed text-slate-700">{smtpResult}</div>}
+            {smtpIssue && <div role="alert" className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-[12px] leading-relaxed text-rose-800">⚠ {adminText(smtpIssue)}</div>}
+            {!!smtpResult && <div role="status" aria-live="polite" className="mt-3 whitespace-pre-wrap break-words rounded-xl border border-slate-200 bg-white p-3 text-[12px] leading-relaxed text-slate-700">{adminText(smtpResult)}</div>}
             <div className="mt-2 rounded-xl bg-amber-50 p-3 text-[11px] leading-relaxed text-amber-900">
-              <b>535 BadCredentials:</b> Saved settings තිබීම login සාර්ථකයි කියන එක නොවේ. <b>@mail.com ≠ @gmail.com</b>.
-              Gmail sender නම් smtp.gmail.com + එම Gmail ගිණුමේ අලුත් App Password භාවිත කරන්න.
-              Mail.com sender නම් Mail.com preset (smtp.mail.com) + එම ගිණුමේ SMTP credentials/access අවශ්‍යයි.
-              Sender/host වෙනස් කළොත් password එකත් අලුතින් දාලා Save කරන්න. අපි ලිපිනය ඉබේම වෙනස් කරන්නේ නැහැ.
-            </div>
+              <b><AdminText source={"535 BadCredentials:"} /></b> <AdminText source={"Saved settings තිබීම login සාර්ථකයි කියන එක නොවේ."} /><b><AdminText source={"@mail.com ≠ @gmail.com"} /></b><AdminText source={". Gmail sender නම් smtp.gmail.com + එම Gmail ගිණුමේ අලුත් App Password භාවිත කරන්න. Mail.com sender නම් Mail.com preset (smtp.mail.com) + එම ගිණුමේ SMTP credentials/access අවශ්‍යයි. Sender/host වෙනස් කළොත් password එකත් අලුතින් දාලා Save කරන්න. අපි ලිපිනය ඉබේම වෙනස් කරන්නේ නැහැ."} /></div>
             <div className="mt-2 rounded-xl bg-white/80 px-3 py-2 text-[11px] leading-relaxed text-slate-600 ring-1 ring-slate-200">
-              🔒 <b>SMTP ONLY:</b> credentials server එකේ <code>backup_secrets</code> තුළයි; full backup එකට ඇතුළත්.
-              SMTP නොමැති නම් / fail නම් වෙනත් provider එකක් භාවිත නොවේ.
-            </div>
+              🔒 <b><AdminText source={"SMTP ONLY:"} /></b> <AdminText source={"credentials server එකේ"} /><code><AdminText source={"backup_secrets"} /></code> <AdminText source={"තුළයි; full backup එකට ඇතුළත්. SMTP නොමැති නම් / fail නම් වෙනත් provider එකක් භාවිත නොවේ."} /></div>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <button onClick={() => void saveSmtpSettings()} disabled={smtpBusy !== ""} className="btn btn-primary !py-1.5 !px-3 !text-[11px]">
-                <Save size={12} /> {smtpBusy === "save" ? "සුරකිමින්…" : "SMTP සුරකින්න"}
+                <Save size={12} /> {smtpBusy === "save" ? adminText("සුරකිමින්…") : adminText("SMTP සුරකින්න")}
               </button>
-              <input aria-label="SMTP test recipient" type="email" value={smtpTestTo} onChange={e => setSmtpTestTo(e.target.value)} placeholder="Test recipient (හිස් නම් sender)" className="min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px]" />
+              <input aria-label={adminText("SMTP test recipient")} type="email" value={smtpTestTo} onChange={e => setSmtpTestTo(e.target.value)} placeholder={adminText("Test recipient (හිස් නම් sender)")} className="min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px]" />
               <button onClick={() => void saveSmtpSettings(smtpTestTo.trim() || smtp.user)} disabled={smtpBusy !== "" || !isEmail(smtpTestTo.trim() || smtp.user)} className="btn btn-outline !py-1.5 !px-3 !text-[11px]">
-                <Send size={12} /> {smtpBusy === "test" ? "යවමින්…" : "SMTP Test — saved settings"}
+                <Send size={12} /> {smtpBusy === "test" ? adminText("යවමින්…") : adminText("SMTP Test — saved settings")}
               </button>
               {Object.entries(SMTP_PRESETS).map(([key, preset]) => <button key={key} type="button" onClick={() => setSmtp(s => ({ ...s, host: preset.host, port: preset.port }))}
-                className="rounded-lg bg-white px-2.5 py-1.5 text-[10.5px] font-bold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50">{preset.label} preset</button>)}
+                className="rounded-lg bg-white px-2.5 py-1.5 text-[10.5px] font-bold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50">{adminText(preset.label)} <AdminText source={"preset"} /></button>)}
               {smtpState?.configured && (
                 <span className="rounded-full bg-white px-2.5 py-1 text-[10.5px] font-bold text-emerald-700 ring-1 ring-emerald-200">
-                  SMTP settings saved · authentication/inbox verified නොවේ
-                </span>
+                  <AdminText source={"SMTP settings saved · authentication/inbox verified නොවේ"} /></span>
               )}
             </div>
             <details className="mt-2 text-[11px] text-slate-600">
-              <summary className="cursor-pointer font-bold text-indigo-700">Gmail App Password එකක් හදාගන්නේ කොහොමද? (පියවර 4)</summary>
+              <summary className="cursor-pointer font-bold text-indigo-700"><AdminText source={"Gmail App Password එකක් හදාගන්නේ කොහොමද? (පියවර 4)"} /></summary>
               <ol className="mt-1 list-decimal space-y-0.5 pl-5">
-                <li>Google ගිණුම → <b>Security</b> → <b>2-Step Verification</b> on කරන්න (අනිවාර්යයි)</li>
-                <li>එතනම <b>App passwords</b> එකට යන්න (හොයාගන්න බැරි නම්: myaccount.google.com/apppasswords)</li>
-                <li>නම: <b>MPCS Website</b> → Create → එන <b>අකුරු 16</b> කොපි කරන්න</li>
-                <li>ඒක උඩ “App Password” කොටුවේ දාලා <b>SMTP සුරකින්න</b> → <b>Test email</b> ඔබන්න</li>
+                <li><AdminText source={"Google ගිණුම →"} /><b><AdminText source={"Security"} /></b> → <b><AdminText source={"2-Step Verification"} /></b> <AdminText source={"on කරන්න (අනිවාර්යයි)"} /></li>
+                <li><AdminText source={"එතනම"} /><b><AdminText source={"App passwords"} /></b> <AdminText source={"එකට යන්න (හොයාගන්න බැරි නම්: myaccount.google.com/apppasswords)"} /></li>
+                <li><AdminText source={"නම:"} /><b><AdminText source={"MPCS Website"} /></b> <AdminText source={"→ Create → එන"} /><b><AdminText source={"අකුරු 16"} /></b> <AdminText source={"කොපි කරන්න"} /></li>
+                <li><AdminText source={"ඒක උඩ “App Password” කොටුවේ දාලා"} /><b><AdminText source={"SMTP සුරකින්න"} /></b> → <b><AdminText source={"Test email"} /></b> <AdminText source={"ඔබන්න"} /></li>
               </ol>
             </details>
           </div>
@@ -323,15 +317,12 @@ export default function AdminEmailsPage() {
         </span>
         <div className="min-w-0 flex-1">
           <div className="text-[12.5px] font-extrabold text-slate-900">
-            {activeCount} email slots · {MAIL_ROUTES.length} කාරනා
-          </div>
+            {activeCount} <AdminText source={"email slots ·"} />{MAIL_ROUTES.length} <AdminText source={"කාරනා"} /></div>
           <div className="text-[11px] text-slate-600">
-            එක SMTP sender ගිණුමෙන් එක් එක් recipient වෙත වෙන වෙනම email යවයි. Card එකකට උපරිම ලිපින {MAIL_SLOTS}යි; ලිපින 7ක් එකම card එකට එක් කළ හැක. එක් ලිපිනයක් fail වුණත් අනෙක් ලිපිනවල යැවීම දිගටම සිදුවේ.
-          </div>
+            <AdminText source={"එක SMTP sender ගිණුමෙන් එක් එක් recipient වෙත වෙන වෙනම email යවයි. Card එකකට උපරිම ලිපින"} />{MAIL_SLOTS}<AdminText source={"යි; ලිපින 7ක් එකම card එකට එක් කළ හැක. එක් ලිපිනයක් fail වුණත් අනෙක් ලිපිනවල යැවීම දිගටම සිදුවේ."} /></div>
         </div>
         <button onClick={() => void load()} disabled={loading} className="btn btn-outline !py-1.5 !px-3 !text-[11px]">
-          <RefreshCw size={12} className={loading ? "animate-spin" : ""} /> Refresh
-        </button>
+          <RefreshCw size={12} className={loading ? "animate-spin" : ""} /> <AdminText source={"Refresh"} /></button>
       </div>
 
       <div className="grid gap-4 xl:grid-cols-2">
@@ -347,9 +338,9 @@ export default function AdminEmailsPage() {
                   <Icon size={19} />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="text-[13.5px] font-extrabold text-slate-900">{r.title_si}</div>
-                  <div className="text-[10.5px] font-bold uppercase tracking-wide text-slate-400">{r.title_en}</div>
-                  <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">{r.desc_si}</p>
+                  <div className="text-[13.5px] font-extrabold text-slate-900">{adminText(r.title_si)}</div>
+
+                  <p className="mt-1 text-[11.5px] leading-relaxed text-slate-500">{adminText(r.desc_si)}</p>
                 </div>
               </div>
 
@@ -362,7 +353,7 @@ export default function AdminEmailsPage() {
                         <input
                           value={v}
                           onChange={(e) => setSlot(r.key, i, e.target.value)}
-                          placeholder={`Email ${i + 1}`}
+                          placeholder={adminText(`Email ${i + 1}`)}
                           type="email"
                           className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-8 pr-3 text-[12px] outline-none focus:border-indigo-400 focus:bg-white"
                         />
@@ -371,7 +362,7 @@ export default function AdminEmailsPage() {
                         <button
                           onClick={() => removeSlot(r.key, i)}
                           className="shrink-0 rounded-lg bg-slate-50 p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"
-                          title="ඉවත් කරන්න"
+                          title={adminText("ඉවත් කරන්න")}
                         >
                           <Trash2 size={12} />
                         </button>
@@ -384,22 +375,21 @@ export default function AdminEmailsPage() {
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   {values.length < MAIL_SLOTS && (
                     <button onClick={() => addSlot(r.key)} className="inline-flex items-center gap-1 rounded-lg border border-dashed border-slate-300 px-2.5 py-1.5 text-[10.5px] font-bold text-slate-500 hover:border-indigo-400 hover:text-indigo-600">
-                      <Plus size={11} /> තවත් ලිපිනයක්
-                    </button>
+                      <Plus size={11} /> <AdminText source={"තවත් ලිපිනයක්"} /></button>
                   )}
                   <button
                     onClick={() => void saveRoute(r.key)}
                     disabled={saving === r.key}
                     className="ml-auto btn btn-primary !py-2 !px-3.5 !text-[11.5px]"
                   >
-                    <Save size={12} /> {saving === r.key ? "Saving…" : "Save"}
+                    <Save size={12} /> {saving === r.key ? adminText("Saving…") : adminText("Save")}
                   </button>
                   <button
                     onClick={() => void testRoute(r.key)}
                     disabled={busy === `test:${r.key}` || filled.length === 0}
                     className="btn btn-outline !py-2 !px-3 !text-[11.5px]"
                   >
-                    <Send size={12} /> {busy === `test:${r.key}` ? "…" : "Test"}
+                    <Send size={12} /> {busy === `test:${r.key}` ? "…" : adminText("Test")}
                   </button>
                 </div>
 
@@ -407,15 +397,13 @@ export default function AdminEmailsPage() {
                   <div className="mt-3 flex items-start gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-2.5 py-2 text-[10.5px] text-amber-800">
                     <Info size={12} className="mt-0.5 shrink-0" />
                     <span>
-                      තවම ලිපින දාලා නෑ — දැනට <b>{fb.join(", ")}</b> ට යනවා (පරණ setting). ඉහත දාලා Save කරන්න.
-                    </span>
+                      <AdminText source={"තවම ලිපින දාලා නෑ — දැනට"} /><b>{fb.join(", ")}</b> <AdminText source={"ට යනවා (පරණ setting). ඉහත දාලා Save කරන්න."} /></span>
                   </div>
                 )}
 
                 {filled.length > 0 && (
                   <div className="mt-3 flex items-center gap-1.5 text-[10.5px] font-semibold text-emerald-700">
-                    <CheckCircle2 size={12} /> Draft ලිපින {filled.length}: {filled.join(", ")} — ලිපින වෙනස් කළ පසු card Save කරන්න.
-                  </div>
+                    <CheckCircle2 size={12} /> <AdminText source={"Draft ලිපින"} />{filled.length}: {filled.join(", ")} <AdminText source={"— ලිපින වෙනස් කළ පසු card Save කරන්න."} /></div>
                 )}
               </div>
             </div>
@@ -425,13 +413,12 @@ export default function AdminEmailsPage() {
 
       <div className="mt-5 rounded-2xl border border-slate-200 bg-slate-50 p-4">
         <div className="flex items-center gap-2 text-[12px] font-extrabold text-slate-800">
-          <AlertTriangle size={13} className="text-amber-600" /> වැදගත්
-        </div>
+          <AlertTriangle size={13} className="text-amber-600" /> <AdminText source={"වැදගත්"} /></div>
         <ul className="mt-2 list-disc space-y-1 pl-5 text-[11px] text-slate-600">
-          <li>SMTP සැකසුම එකවරක් Save කළාම site එකේ හැම email route එකකටම භාවිත වේ.</li>
-          <li>ලැබිය යුතු ලිපින සඳහා access keys හෝ passwords අවශ්‍ය නැහැ.</li>
-          <li>App Password එක chat එකක share කරන්න එපා. Inbox නොඑනවා නම් Spam / All Mail සහ SMTP error එක පරීක්ෂා කරන්න.</li>
-          <li>admin panel එකේ වෙනත් තැන්වල තිබුණු email settings ඉවත් කරලා එකම තැනට ගෙනාවා — දැන් මෙතනින් විතරයි.</li>
+          <li><AdminText source={"SMTP සැකසුම එකවරක් Save කළාම site එකේ හැම email route එකකටම භාවිත වේ."} /></li>
+          <li><AdminText source={"ලැබිය යුතු ලිපින සඳහා access keys හෝ passwords අවශ්‍ය නැහැ."} /></li>
+          <li><AdminText source={"App Password එක chat එකක share කරන්න එපා. Inbox නොඑනවා නම් Spam / All Mail සහ SMTP error එක පරීක්ෂා කරන්න."} /></li>
+          <li><AdminText source={"admin panel එකේ වෙනත් තැන්වල තිබුණු email settings ඉවත් කරලා එකම තැනට ගෙනාවා — දැන් මෙතනින් විතරයි."} /></li>
         </ul>
       </div>
     </div>

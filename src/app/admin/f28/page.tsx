@@ -1,4 +1,6 @@
 "use client";
+import { AdminText, useAdminLocale } from "@/lib/admin-locale";
+
 
 // ============================================================================
 // F28 — සමිතියේ ගිනුම් (Profit & Loss) — selected members ට පමනක් පෙනෙන අංශය
@@ -34,6 +36,7 @@ interface UserRow {
 }
 
 export default function AdminF28Page() {
+  const { text: adminText } = useAdminLocale();
   const { show, node } = useNotice();
   const [tab, setTab] = useState<"members" | "posts">("members");
   const [members, setMembers] = useState<F28Member[]>([]);
@@ -115,16 +118,16 @@ export default function AdminF28Page() {
 
   return (
     <div>
-      <AdminTopbar title="F28 — සමිතියේ ගිනුම් (Profit & Loss)" sub="තෝරාගත් සාමාජිකයන්ට පමනක් පෙනෙන ලාබ-අලාබ අංශය" />
+      <AdminTopbar title={adminText("F28 — සමිතියේ ගිනුම් (Profit & Loss)")} sub={adminText("තෝරාගත් සාමාජිකයන්ට පමනක් පෙනෙන ලාබ-අලාබ අංශය")} />
       {node}
 
       {/* tabs */}
       <div className="flex gap-2 mb-5">
         <button onClick={() => setTab("members")} className={`btn ${tab === "members" ? "btn-primary" : "btn-outline"}`}>
-          <UserPlus size={15} /> F28 Members ({members.length})
+          <UserPlus size={15} /> <AdminText source={"F28 Members ("} />{members.length})
         </button>
         <button onClick={() => setTab("posts")} className={`btn ${tab === "posts" ? "btn-primary" : "btn-outline"}`}>
-          <FileSpreadsheet size={15} /> F28 Posts ({items.length})
+          <FileSpreadsheet size={15} /> <AdminText source={"F28 Posts ("} />{items.length})
         </button>
       </div>
 
@@ -132,19 +135,18 @@ export default function AdminF28Page() {
         <div className="card p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-extrabold text-slate-900 flex items-center gap-2"><Lock size={17} /> Authenticate කරපු සාමාජිකයන්</h2>
+              <h2 className="text-lg font-extrabold text-slate-900 flex items-center gap-2"><Lock size={17} /> <AdminText source={"Authenticate කරපු සාමාජිකයන්"} /></h2>
               <p className="text-slate-500 text-[12.5px] mt-1">
-                මෙතන ඉන්න අයට විතරක් login වූ පසු &quot;F28&quot; option එක පේනවා. Delete → ආයෙ add කරන්න පුළුවන්. Disable → තාවකාලිකව නෑ.
-              </p>
+                <AdminText source={"මෙතන ඉන්න අයට විතරක් login වූ පසු \"F28\" option එක පේනවා. Delete → ආයෙ add කරන්න පුළුවන්. Disable → තාවකාලිකව නෑ."} /></p>
             </div>
-            <button className="btn btn-primary" onClick={() => setAddOpen(true)}><Plus size={16} /> Add Member</button>
+            <button className="btn btn-primary" onClick={() => setAddOpen(true)}><Plus size={16} /> <AdminText source={"Add Member"} /></button>
           </div>
 
           <div className="mt-5 overflow-x-auto">
             <table className="w-full text-[13px]">
               <thead>
                 <tr className="text-left text-slate-400 text-[11px] uppercase tracking-wider">
-                  <th className="pb-2">Name</th><th className="pb-2">NIC</th><th className="pb-2">Status</th><th className="pb-2 text-right">Actions</th>
+                  <th className="pb-2"><AdminText source={"Name"} /></th><th className="pb-2"><AdminText source={"NIC"} /></th><th className="pb-2"><AdminText source={"Status"} /></th><th className="pb-2 text-right"><AdminText source={"Actions"} /></th>
                 </tr>
               </thead>
               <tbody>
@@ -154,13 +156,13 @@ export default function AdminF28Page() {
                     <td className="py-2.5 text-slate-500">{m.nic}</td>
                     <td className="py-2.5">
                       {m.status === "active"
-                        ? <span className="badge-green rounded-full px-2.5 py-0.5 text-[10px] font-bold">Active</span>
-                        : <span className="badge-amber rounded-full px-2.5 py-0.5 text-[10px] font-bold">Disabled</span>}
+                        ? <span className="badge-green rounded-full px-2.5 py-0.5 text-[10px] font-bold"><AdminText source={"Active"} /></span>
+                        : <span className="badge-amber rounded-full px-2.5 py-0.5 text-[10px] font-bold"><AdminText source={"Disabled"} /></span>}
                     </td>
                     <td className="py-2.5">
                       <div className="flex items-center justify-end gap-1.5">
                         <button className="btn btn-outline !py-1 !px-2.5 !text-[11px]" onClick={() => setEnabled(m, m.status !== "active")}>
-                          {m.status === "active" ? "⏸ Disable" : "✅ Enable"}
+                          {m.status === "active" ? adminText("⏸ Disable") : adminText("✅ Enable")}
                         </button>
                         <button
                           className="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-500 hover:text-red-600"
@@ -173,7 +175,7 @@ export default function AdminF28Page() {
                   </tr>
                 ))}
                 {members.length === 0 && (
-                  <tr><td colSpan={4} className="py-8 text-center text-slate-400">තවම කවුරුත් නෑ — &quot;Add Member&quot; එබා ඇතුලත් කරන්න</td></tr>
+                  <tr><td colSpan={4} className="py-8 text-center text-slate-400"><AdminText source={"තවම කවුරුත් නෑ — \"Add Member\" එබා ඇතුලත් කරන්න"} /></td></tr>
                 )}
               </tbody>
             </table>
@@ -182,8 +184,8 @@ export default function AdminF28Page() {
       ) : (
         <div className="grid gap-5 lg:grid-cols-[1fr_1.2fr]">
           <div className="card p-6">
-            <h2 className="text-lg font-extrabold text-slate-900 flex items-center gap-2"><FileSpreadsheet size={17} /> අලුත් F28 post එකක්</h2>
-            <p className="text-slate-500 text-[12.5px] mt-1">ලාබ-අලාබ document/image එකක් දාන්න — authenticate කරපු අයට පමනක් පේනවා.</p>
+            <h2 className="text-lg font-extrabold text-slate-900 flex items-center gap-2"><FileSpreadsheet size={17} /> <AdminText source={"අලුත් F28 post එකක්"} /></h2>
+            <p className="text-slate-500 text-[12.5px] mt-1"><AdminText source={"ලාබ-අලාබ document/image එකක් දාන්න — authenticate කරපු අයට පමනක් පේනවා."} /></p>
             <form
               className="space-y-3 mt-4"
               onSubmit={async (e) => {
@@ -201,29 +203,29 @@ export default function AdminF28Page() {
               }}
             >
               <div>
-                <label className="field-label">Title *</label>
-                <input name="title" required className="field" placeholder="e.g. 2025 වසරේ ලාබ අලාබ වාර්තාව" />
+                <label className="field-label"><AdminText source={"Title *"} /></label>
+                <input name="title" required className="field" placeholder={adminText("e.g. 2025 වසරේ ලාබ අලාබ වාර්තාව")} />
               </div>
               <div>
-                <label className="field-label">Description</label>
-                <textarea name="description" rows={3} className="field" placeholder="කෙටි විස්තරයක්..." />
+                <label className="field-label"><AdminText source={"Description"} /></label>
+                <textarea name="description" rows={3} className="field" placeholder={adminText("කෙටි විස්තරයක්...")} />
               </div>
               <div>
-                <label className="field-label">File / Image (Optional)</label>
+                <label className="field-label"><AdminText source={"File / Image (Optional)"} /></label>
                 <div className="flex items-center gap-3">
                   {photo && <img src={photo} alt="preview" className="w-12 h-12 rounded-xl object-cover border border-slate-200" />}
                   <label className="btn btn-outline cursor-pointer">
-                    <ImageIcon size={14} /> {photo ? "Change File" : "Upload File"}
+                    <ImageIcon size={14} /> {photo ? adminText("Change File") : adminText("Upload File")}
                     <input type="file" accept="image/*,.pdf" className="hidden" onChange={uploadF28File} />
                   </label>
                 </div>
               </div>
-              <button type="submit" className="btn btn-primary w-full"><Plus size={15} /> Post to F28</button>
+              <button type="submit" className="btn btn-primary w-full"><Plus size={15} /> <AdminText source={"Post to F28"} /></button>
             </form>
           </div>
 
           <div className="card p-6">
-            <h2 className="text-lg font-extrabold text-slate-900">දැනට ඇති posts</h2>
+            <h2 className="text-lg font-extrabold text-slate-900"><AdminText source={"දැනට ඇති posts"} /></h2>
             <div className="mt-4 space-y-3">
               {items.map((it) => (
                 <div key={it.id} className="flex items-start gap-3 rounded-2xl border border-slate-100 p-3.5">
@@ -247,7 +249,7 @@ export default function AdminF28Page() {
                   </button>
                 </div>
               ))}
-              {items.length === 0 && <p className="text-slate-400 text-[13px] py-6 text-center">තවම posts නෑ</p>}
+              {items.length === 0 && <p className="text-slate-400 text-[13px] py-6 text-center"><AdminText source={"තවම posts නෑ"} /></p>}
             </div>
           </div>
         </div>
@@ -255,12 +257,12 @@ export default function AdminF28Page() {
 
       {/* ================= Add Member modal — name + NIC list ================= */}
       {addOpen && (
-        <AdminModal title="Add Member — F28" sub="registered සාමාජිකයන් අතරින් තෝරන්න" onClose={() => setAddOpen(false)} wide>
+        <AdminModal title={adminText("Add Member — F28")} sub={adminText("registered සාමාජිකයන් අතරින් තෝරන්න")} onClose={() => setAddOpen(false)} wide>
           <div className="relative">
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               className="field !pl-9"
-              placeholder="Select — නම හෝ NIC එකෙන් හොයන්න..."
+              placeholder={adminText("Select — නම හෝ NIC එකෙන් හොයන්න...")}
               value={q}
               onChange={(e) => setQ(e.target.value)}
             />
@@ -280,35 +282,32 @@ export default function AdminF28Page() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="font-bold text-slate-800 text-[13px] truncate">{u.full_name}</div>
-                    <div className="text-slate-500 text-[11.5px]">NIC: {u.nic} {u.role !== "member" ? `· ${u.role}` : ""}</div>
+                    <div className="text-slate-500 text-[11.5px]"><AdminText source={"NIC:"} />{u.nic} {u.role !== "member" ? adminText(`· ${u.role}`) : ""}</div>
                   </div>
                   {cur && (
                     <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${cur.status === "active" ? "badge-green" : "badge-amber"}`}>
-                      {cur.status === "active" ? "Active" : "Disabled"}
+                      {cur.status === "active" ? adminText("Active") : adminText("Disabled")}
                     </span>
                   )}
                 </button>
               );
             })}
-            {filtered.length === 0 && <p className="p-6 text-center text-slate-400 text-[13px]">කවුරුත් හමු නොවුණා</p>}
+            {filtered.length === 0 && <p className="p-6 text-center text-slate-400 text-[13px]"><AdminText source={"කවුරුත් හමු නොවුණා"} /></p>}
           </div>
         </AdminModal>
       )}
 
       {/* ================= Do You Want to Authenticate? ================= */}
       {confirmUser && (
-        <AdminModal title="Do You Want to Authenticate?" sub={`${confirmUser.full_name} (NIC: ${confirmUser.nic}) — F28 access එකට`} onClose={() => setConfirmUser(null)}>
+        <AdminModal title={adminText("Do You Want to Authenticate?")} sub={adminText(`${confirmUser.full_name} (NIC: ${confirmUser.nic}) — F28 access එකට`)} onClose={() => setConfirmUser(null)}>
           <div className="flex items-center gap-3 rounded-2xl bg-amber-50 border border-amber-200 p-4 text-[12.5px] text-amber-800">
             <CheckCircle2 size={18} className="shrink-0" />
-            Yes දුන්නොත් මේ සාමාජිකයාට login වූ පසු &quot;F28&quot; option එක පේනවා. No දුන්නොත් කිසිවක් පේන්නෑ.
-          </div>
+            <AdminText source={"Yes දුන්නොත් මේ සාමාජිකයාට login වූ පසු \"F28\" option එක පේනවා. No දුන්නොත් කිසිවක් පේන්නෑ."} /></div>
           <div className="flex gap-2.5 mt-5">
             <button className="btn btn-outline flex-1" onClick={() => setConfirmUser(null)}>
-              <X size={15} /> No
-            </button>
+              <X size={15} /> <AdminText source={"No"} /></button>
             <button className="btn btn-primary flex-1" onClick={() => void authenticate(confirmUser)}>
-              <CheckCircle2 size={15} /> Yes
-            </button>
+              <CheckCircle2 size={15} /> <AdminText source={"Yes"} /></button>
           </div>
         </AdminModal>
       )}

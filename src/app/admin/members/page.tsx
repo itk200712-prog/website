@@ -1,4 +1,6 @@
 "use client";
+import { AdminText, useAdminLocale } from "@/lib/admin-locale";
+
 
 // ============================================================================
 // Registered Members — All User & Admin Accounts (password display included)
@@ -22,6 +24,7 @@ import type { RegisteredUser } from "@/lib/types";
 type UserRow = RegisteredUser;
 
 export default function AdminMembersPage() {
+  const { text: adminText } = useAdminLocale();
   const { show, node } = useNotice();
   const [q, setQ] = useState("");
   const [area, setArea] = useState("");
@@ -104,56 +107,54 @@ export default function AdminMembersPage() {
 
   return (
     <div>
-      <AdminTopbar title="Registered Members" sub="Review and manage member records, moderate gallery discussions, and configure communication preferences." />
+      <AdminTopbar title={adminText("Registered Members")} sub={adminText("Review and manage member records, moderate gallery discussions, and configure communication preferences.")} />
       {node}
-      {loadError && <div role="alert" className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-7 text-amber-900">{loadError}<button type="button" onClick={() => void load()} className="btn btn-outline ml-3 !py-1.5">Retry</button></div>}
+      {loadError && <div role="alert" className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-7 text-amber-900">{adminText(loadError)}<button type="button" onClick={() => void load()} className="btn btn-outline ml-3 !py-1.5"><AdminText source={"Retry"} /></button></div>}
 
       <div className="card p-4 sm:p-6" aria-busy={!loaded}>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 className="text-xl font-extrabold text-slate-900 flex items-center gap-2.5">
-              <UsersRound size={20} className="text-indigo-700" /> All User &amp; Admin Accounts
-              <span className="badge-blue rounded-full px-2.5 py-0.5 text-[11px] font-bold">{loaded && !loadError ? rows.length : "—"}</span>
+              <UsersRound size={20} className="text-indigo-700" /> <AdminText source={"All User & Admin Accounts"} /><span className="badge-blue rounded-full px-2.5 py-0.5 text-[11px] font-bold">{loaded && !loadError ? rows.length : "—"}</span>
             </h2>
             <p className="text-slate-500 text-[12px] mt-1">
-              Member ගිණුම් ඕනෑම admin කෙනෙක්ට කළමනාකරණය කරන්න පුළුවන්. Admin ගිණුම් edit/reset/delete කරන්න පුළුවන් මුල සිටම සිටි Original Super Admin ට විතරයි.
-            </p>
+              <AdminText source={"Member ගිණුම් ඕනෑම admin කෙනෙක්ට කළමනාකරණය කරන්න පුළුවන්. Admin ගිණුම් edit/reset/delete කරන්න පුළුවන් මුල සිටම සිටි Original Super Admin ට විතරයි."} /></p>
           </div>
           <div className="relative w-full sm:w-80">
             <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} aria-label="Search registered accounts" className="field !pl-10" placeholder="Search name, NIC, phone or area..." />
+            <input value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} aria-label={adminText("Search registered accounts")} className="field !pl-10" placeholder={adminText("Search name, NIC, phone or area...")} />
           </div>
         </div>
 
         <div className="mt-6 grid gap-3 sm:grid-cols-3">
-          {[ ["All accounts / සියලු ගිණුම්", rows.length], ["Area selected / ප්‍රදේශය තෝරා ඇත", rows.length - unspecified], ["Not specified / තෝරා නැත", unspecified] ].map(([label, count]) => <div key={label} className="rounded-xl border border-indigo-100 bg-indigo-50/40 px-4 py-3"><p className="text-[11px] font-semibold text-slate-500">{label}</p><p className="mt-1 text-xl font-extrabold text-indigo-900">{loaded && !loadError ? count : "—"}</p></div>)}
+          {[ ["All accounts / සියලු ගිණුම්", rows.length], ["Area selected / ප්‍රදේශය තෝරා ඇත", rows.length - unspecified], ["Not specified / තෝරා නැත", unspecified] ].map(([label, count]) => <div key={label} className="rounded-xl border border-indigo-100 bg-indigo-50/40 px-4 py-3"><p className="text-[11px] font-semibold text-slate-500">{adminText(label)}</p><p className="mt-1 text-xl font-extrabold text-indigo-900">{loaded && !loadError ? count : "—"}</p></div>)}
         </div>
         <div className="mt-5 flex flex-wrap items-end justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
-          <div className="w-full min-w-0 sm:w-auto sm:min-w-64"><label htmlFor="registered-area-filter" className="mb-2 flex items-center gap-2 text-xs font-bold text-slate-700"><MapPin size={14} />Filter by Area / ප්‍රදේශය අනුව බලන්න</label>
+          <div className="w-full min-w-0 sm:w-auto sm:min-w-64"><label htmlFor="registered-area-filter" className="mb-2 flex items-center gap-2 text-xs font-bold text-slate-700"><MapPin size={14} /><AdminText source={"Filter by Area / ප්‍රදේශය අනුව බලන්න"} /></label>
             <select id="registered-area-filter" value={area} disabled={!loaded || Boolean(loadError)} onChange={e => {setArea(e.target.value);setPage(1);}} className="field w-full">
-              <option value="">All areas / සියලු ප්‍රදේශ ({rows.length})</option>
+              <option value=""><AdminText source={"All areas / සියලු ප්‍රදේශ ("} />{rows.length})</option>
               {REGISTRATION_AREAS.map(name => <option key={name} value={name}>{name} ({areaCounts.get(name) ?? 0})</option>)}
-              <option value={UNSPECIFIED_AREA}>Not specified / තෝරා නැත ({unspecified})</option>
+              <option value={UNSPECIFIED_AREA}><AdminText source={"Not specified / තෝරා නැත ("} />{unspecified})</option>
             </select>
           </div>
-          <div className="flex flex-wrap items-center gap-3"><span role="status" aria-live="polite" className="text-xs font-semibold text-slate-600">{!loaded ? "Loading accounts…" : loadError ? "Counts unavailable" : `Showing ${filtered.length} of ${rows.length} accounts`}</span>
-            {(area || q) && <button type="button" onClick={() => {setArea("");setQ("");setPage(1);}} className="btn btn-outline !px-3 !py-2 !text-xs">Clear filters</button>}
-            <button type="button" onClick={() => void load()} disabled={!loaded} className="btn btn-outline !px-3 !py-2 !text-xs"><RefreshCw size={13} />Refresh</button>
+          <div className="flex flex-wrap items-center gap-3"><span role="status" aria-live="polite" className="text-xs font-semibold text-slate-600">{!loaded ? adminText("Loading accounts…") : loadError ? adminText("Counts unavailable") : adminText(`Showing ${filtered.length} of ${rows.length} accounts`)}</span>
+            {(area || q) && <button type="button" onClick={() => {setArea("");setQ("");setPage(1);}} className="btn btn-outline !px-3 !py-2 !text-xs"><AdminText source={"Clear filters"} /></button>}
+            <button type="button" onClick={() => void load()} disabled={!loaded} className="btn btn-outline !px-3 !py-2 !text-xs"><RefreshCw size={13} /><AdminText source={"Refresh"} /></button>
           </div>
         </div>
-        <p className="mt-2 text-[11px] leading-6 text-slate-400">පරණ ගිණුම්වල ප්‍රදේශය අනුමාන කර පුරවා නැත. Those accounts appear under “Not specified”. Counts include all account roles; select an area to view its accounts.</p>
+        <p className="mt-2 text-[11px] leading-6 text-slate-400"><AdminText source={"පරණ ගිණුම්වල ප්‍රදේශය අනුමාන කර පුරවා නැත. Those accounts appear under “Not specified”. Counts include all account roles; select an area to view its accounts."} /></p>
         <div className="scroll-x mt-5">
           <table className="table-x">
             <thead>
               <tr>
-                <th>FULL NAME</th>
-                <th>NIC NUMBER</th>
-                <th>PHONE</th>
-                <th>AREA / ප්‍රදේශය</th>
-                <th>PASSWORD</th>
-                <th>ROLE</th>
-                <th>JOINED DATE</th>
-                <th>ACTIONS</th>
+                <th><AdminText source={"FULL NAME"} /></th>
+                <th><AdminText source={"NIC NUMBER"} /></th>
+                <th><AdminText source={"PHONE"} /></th>
+                <th><AdminText source={"AREA / ප්‍රදේශය"} /></th>
+                <th><AdminText source={"PASSWORD"} /></th>
+                <th><AdminText source={"ROLE"} /></th>
+                <th><AdminText source={"JOINED DATE"} /></th>
+                <th><AdminText source={"ACTIONS"} /></th>
               </tr>
             </thead>
             <tbody>
@@ -167,21 +168,19 @@ export default function AdminMembersPage() {
                   <td className="font-semibold text-slate-800">{r.full_name}</td>
                   <td className="tabular-nums text-slate-600">{r.nic}</td>
                   <td className="tabular-nums text-slate-600">{r.phone}</td>
-                  <td><span className={`whitespace-nowrap rounded-lg px-2.5 py-1 text-xs ${r.area ? "bg-indigo-50 font-semibold text-indigo-800" : "text-slate-400"}`}>{r.area || "Not specified / තෝරා නැත"}</span></td>
-                  <td className="text-xs text-slate-500">Not stored / ගබඩා නොකරයි</td>
+                  <td><span className={`whitespace-nowrap rounded-lg px-2.5 py-1 text-xs ${r.area ? "bg-indigo-50 font-semibold text-indigo-800" : "text-slate-400"}`}>{r.area || adminText("Not specified / තෝරා නැත")}</span></td>
+                  <td className="text-xs text-slate-500"><AdminText source={"Not stored / ගබඩා නොකරයි"} /></td>
                   <td>
                     {r.role === "superadmin" ? (
                       <span className="badge-amber rounded-full px-2.5 py-1 text-[10.5px] font-bold inline-flex items-center gap-1">
-                        Super Admin{isRootRow ? " · ⭐ Original" : ""}
+                        <AdminText source={"Super Admin"} />{isRootRow ? adminText(" · ⭐ Original") : ""}
                       </span>
                     ) : r.role === "admin" ? (
                       <span className="rounded-full bg-slate-900 text-white px-2.5 py-1 text-[10.5px] font-bold inline-flex items-center gap-1">
-                        Admin
-                      </span>
+                        <AdminText source={"Admin"} /></span>
                     ) : (
                       <span className="rounded-full bg-slate-100 text-slate-600 px-2.5 py-1 text-[10.5px] font-bold inline-flex items-center gap-1">
-                        Member
-                      </span>
+                        <AdminText source={"Member"} /></span>
                     )}
                   </td>
                   <td className="tabular-nums text-slate-500">{r.joined_date}</td>
@@ -190,7 +189,7 @@ export default function AdminMembersPage() {
                       {canEdit ? (
                         <button
                           className="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-500 hover:text-indigo-700"
-                          title="Edit"
+                          title={adminText("Edit")}
                           onClick={() => setEditFor(r)}
                         >
                           <Pencil size={14} />
@@ -198,7 +197,7 @@ export default function AdminMembersPage() {
                       ) : (
                         <span
                           className="w-8 h-8 rounded-lg border border-slate-100 bg-slate-50 flex items-center justify-center text-slate-300"
-                          title="වෙනත් admin ගිණුම් edit කරන්න පුළුවන් Original Super Admin ට විතරයි"
+                          title={adminText("වෙනත් admin ගිණුම් edit කරන්න පුළුවන් Original Super Admin ට විතරයි")}
                         >
                           <Lock size={13} />
                         </span>
@@ -206,9 +205,9 @@ export default function AdminMembersPage() {
                       {canDelete ? (
                         <button
                           className="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-500 hover:text-red-600"
-                          title="Delete account"
+                          title={adminText("Delete account")}
                           onClick={async () => {
-                            if (!confirm(`"${r.full_name}" ගේ ගිණුම (${r.role}) සම්පූර්ණයෙන්ම මකන්නද? Login එකත් නැති වෙනවා.`)) return;
+                            if (!confirm(adminText(`"${r.full_name}" ගේ ගිණුම (${r.role}) සම්පූර්ණයෙන්ම මකන්නද? Login එකත් නැති වෙනවා.`))) return;
                             // ✅ delete_admin RPC — profile + login account දෙකම මකනවා (DB එකෙත් root නීතිය බලනවා)
                             let err: string | null = null;
                             let loginRemoved = false;
@@ -248,7 +247,7 @@ export default function AdminMembersPage() {
                       ) : (
                         <span
                           className="w-8 h-8 rounded-lg border border-slate-100 bg-slate-50 flex items-center justify-center text-slate-300"
-                          title={isRootRow ? "Original Super Admin ගිණුම මකන්න බෑ" : "Admin ගිණුම් මකන්න පුළුවන් Original Super Admin ට විතරයි"}
+                          title={isRootRow ? adminText("Original Super Admin ගිණුම මකන්න බෑ") : adminText("Admin ගිණුම් මකන්න පුළුවන් Original Super Admin ට විතරයි")}
                         >
                           <Lock size={13} />
                         </span>
@@ -258,15 +257,15 @@ export default function AdminMembersPage() {
                 </tr>
                 );
               })}
-              {loaded && !loadError && pageRows.length === 0 && <tr><td colSpan={8} className="py-10 text-center text-sm text-slate-500">No accounts match this area/search. / ගැළපෙන ගිණුම් නැත.</td></tr>}
+              {loaded && !loadError && pageRows.length === 0 && <tr><td colSpan={8} className="py-10 text-center text-sm text-slate-500"><AdminText source={"No accounts match this area/search. / ගැළපෙන ගිණුම් නැත."} /></td></tr>}
             </tbody>
           </table>
         </div>
-        {pages > 1 && <nav aria-label="Registered accounts pagination" className="mt-5 flex items-center justify-center gap-4"><button type="button" aria-label="Previous accounts page" disabled={currentPage === 1} className="btn btn-outline !p-2 disabled:opacity-40" onClick={() => setPage(currentPage - 1)}><ChevronLeft size={16} /></button><span className="text-xs font-semibold text-slate-500">{currentPage} / {pages}</span><button type="button" aria-label="Next accounts page" disabled={currentPage === pages} className="btn btn-outline !p-2 disabled:opacity-40" onClick={() => setPage(currentPage + 1)}><ChevronRight size={16} /></button></nav>}
+        {pages > 1 && <nav aria-label={adminText("Registered accounts pagination")} className="mt-5 flex items-center justify-center gap-4"><button type="button" aria-label={adminText("Previous accounts page")} disabled={currentPage === 1} className="btn btn-outline !p-2 disabled:opacity-40" onClick={() => setPage(currentPage - 1)}><ChevronLeft size={16} /></button><span className="text-xs font-semibold text-slate-500">{currentPage} / {pages}</span><button type="button" aria-label={adminText("Next accounts page")} disabled={currentPage === pages} className="btn btn-outline !p-2 disabled:opacity-40" onClick={() => setPage(currentPage + 1)}><ChevronRight size={16} /></button></nav>}
       </div>
 
       {editFor && (
-        <AdminModal title="Edit Member" sub={`${editFor.full_name} — update කර Save ඔබන්න`} onClose={() => setEditFor(null)}>
+        <AdminModal title={adminText("Edit Member")} sub={adminText(`${editFor.full_name} — update කර Save ඔබන්න`)} onClose={() => setEditFor(null)}>
           <form
             onSubmit={async (e) => {
               e.preventDefault();
@@ -349,55 +348,54 @@ export default function AdminMembersPage() {
           >
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="field-label">Full Name</label>
+                <label className="field-label"><AdminText source={"Full Name"} /></label>
                 <input name="full_name" required className="field" defaultValue={editFor.full_name} />
               </div>
               <div>
-                <label className="field-label">NIC</label>
+                <label className="field-label"><AdminText source={"NIC"} /></label>
                 <input name="nic" required className="field" defaultValue={editFor.nic} />
               </div>
               <div>
-                <label className="field-label">Phone</label>
+                <label className="field-label"><AdminText source={"Phone"} /></label>
                 <input name="phone" className="field" defaultValue={editFor.phone} />
               </div>
               <div>
-                <label className="field-label">Email</label>
+                <label className="field-label"><AdminText source={"Email"} /></label>
                 <input name="auth_email" className="field" defaultValue={editFor.auth_email} />
               </div>
             </div>
             <div>
-              <label htmlFor="edit-member-area" className="field-label">Area / ප්‍රදේශය</label>
+              <label htmlFor="edit-member-area" className="field-label"><AdminText source={"Area / ප්‍රදේශය"} /></label>
               <select id="edit-member-area" name="area" defaultValue={editFor.area || ""} className="field">
-                <option value="">Not specified / තෝරා නැත</option>
+                <option value=""><AdminText source={"Not specified / තෝරා නැත"} /></option>
                 {REGISTRATION_AREAS.map(name => <option key={name} value={name}>{name}</option>)}
               </select>
             </div>
             <div>
-              <label className="field-label">Role</label>
+              <label className="field-label"><AdminText source={"Role"} /></label>
               <select name="role" className="field" defaultValue={editFor.role} disabled={!editingCanChangeRole}>
-                <option value="member">Member</option>
-                <option value="admin">Admin</option>
-                <option value="superadmin">Super Admin</option>
+                <option value="member"><AdminText source={"Member"} /></option>
+                <option value="admin"><AdminText source={"Admin"} /></option>
+                <option value="superadmin"><AdminText source={"Super Admin"} /></option>
               </select>
               {!editingCanChangeRole && (
-                <p className="text-slate-400 text-[10.5px] mt-1.5">🔒 Role එක වෙනස් කරන්න පුළුවන් Original Super Admin ට විතරයි.</p>
+                <p className="text-slate-400 text-[10.5px] mt-1.5"><AdminText source={"🔒 Role එක වෙනස් කරන්න පුළුවන් Original Super Admin ට විතරයි."} /></p>
               )}
             </div>
             {editingCanReset ? (
               <div className="rounded-xl border border-indigo-100 bg-indigo-50/60 px-3.5 py-3">
-                <label className="field-label">Reset login password (වෙනස් කරන්න ඕන නම් විතරක් පුරවන්න)</label>
-                <input name="new_password" type="text" autoComplete="new-password" className="field" placeholder="අකුරු 8කට වැඩි අලුත් password එකක්…" />
-                <p className="text-slate-400 text-[10.5px] mt-1.5">Save කළාම පරණ password එක වැඩ කරන්නේ නෑ — අලුත් එක අදාළ කෙනාට කියන්න.</p>
+                <label className="field-label"><AdminText source={"Reset login password (වෙනස් කරන්න ඕන නම් විතරක් පුරවන්න)"} /></label>
+                <input name="new_password" type="text" autoComplete="new-password" className="field" placeholder={adminText("අකුරු 8කට වැඩි අලුත් password එකක්…")} />
+                <p className="text-slate-400 text-[10.5px] mt-1.5"><AdminText source={"Save කළාම පරණ password එක වැඩ කරන්නේ නෑ — අලුත් එක අදාළ කෙනාට කියන්න."} /></p>
               </div>
             ) : editFor.role !== "member" ? (
               <p className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-[11.5px] text-amber-800">
-                🔒 Admin ගිණුම්වල password reset කරන්න පුළුවන් Original Super Admin ට විතරයි.
-                {actor?.id === editFor.id ? " ඔබේම password එක වෙනස් කරන්න Admin → Profile යන්න." : ""}
+                <AdminText source={"🔒 Admin ගිණුම්වල password reset කරන්න පුළුවන් Original Super Admin ට විතරයි."} />{actor?.id === editFor.id ? adminText(" ඔබේම password එක වෙනස් කරන්න Admin → Profile යන්න.") : ""}
               </p>
             ) : null}
             <div className="flex justify-end gap-2.5 pt-2">
-              <button type="button" className="btn btn-outline" onClick={() => setEditFor(null)}>Cancel</button>
-              <button type="submit" className="btn btn-primary">Save Changes</button>
+              <button type="button" className="btn btn-outline" onClick={() => setEditFor(null)}><AdminText source={"Cancel"} /></button>
+              <button type="submit" className="btn btn-primary"><AdminText source={"Save Changes"} /></button>
             </div>
           </form>
         </AdminModal>

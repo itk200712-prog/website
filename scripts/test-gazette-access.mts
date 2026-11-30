@@ -92,13 +92,13 @@ process.env.NEXT_PUBLIC_SUPABASE_URL='https://access-fixture.invalid';process.en
 const {NextRequest}=await import('next/server');
 const auth=await import('../src/lib/gazette-access-server');
 const files=await import('../src/app/api/gazettes/[id]/file/route');const access=await import('../src/app/api/gazettes/access/route');const adminApi=await import('../src/app/api/admin/gazettes/access/route');const workerApi=await import('../src/app/api/gazettes/access/worker/route');
-const originalFetch=globalThis.fetch;let allowed=false,authenticated=false,downloads=false,pdfReads=0,role='member',blocked=false;
+const originalFetch=globalThis.fetch;let allowed=false,authenticated=false,downloads=false,pdfReads=0,role='member',blocked=false,memberExpired=false;
 const bytes=new TextEncoder().encode('%PDF-1.7 fixture only');const ctx={params:Promise.resolve({id:gazette})};
 const req=(path:string,method='GET',body?:unknown,token?:string,cookie?:string,origin?:string)=>new NextRequest('https://app.invalid'+path,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(cookie?{Cookie:cookie}:{}),...(origin?{Origin:origin}:{})},...(body===undefined?{}:{body:JSON.stringify(body)})});
 try{
  globalThis.fetch=(async(url:any,init?:RequestInit)=>{const u=new URL(String(url));assert.equal(u.hostname,'access-fixture.invalid','Unexpected outbound network');const headers=new Headers(init?.headers);
   if(u.pathname==='/auth/v1/user')return headers.get('authorization')==='Bearer valid-session'?Response.json({id:member}):Response.json({error:'invalid JWT'},{status:401});
-  if(u.pathname==='/rest/v1/rpc/gazette_access_state'){authenticated=headers.get('authorization')==='Bearer valid-session';return Response.json({required:true,authenticated,active:!blocked,allowed:allowed&&!blocked,status:allowed?'approved':'pending',available_at:new Date(Date.now()+60000).toISOString(),server_now:new Date().toISOString(),email:'member@example.com'});}
+  if(u.pathname==='/rest/v1/rpc/gazette_access_state'){if(memberExpired)return Response.json({message:'Member session expired. Sign in again.'},{status:401});authenticated=headers.get('authorization')==='Bearer valid-session';return Response.json({required:true,authenticated,active:!blocked,allowed:allowed&&!blocked,status:allowed?'approved':'pending',available_at:new Date(Date.now()+60000).toISOString(),server_now:new Date().toISOString(),email:'member@example.com'});}
   if(u.pathname==='/rest/v1/profiles')return Response.json([{role,status:blocked?'blocked':'active',sections:''}]);
   if(u.pathname==='/rest/v1/rpc/request_gazette_access')return Response.json({required:true,authenticated:true,active:true,allowed:false,status:'pending',email:'member@example.com'});
   if(u.pathname==='/rest/v1/rpc/claim_gazette_access_mail')return Response.json([]);
@@ -116,6 +116,11 @@ try{
  assert.equal((await files.GET(req(`/api/gazettes/${gazette}/file?download=1`,'GET',undefined,undefined,sessionCookie),ctx)).status,403);
  downloads=true;const attachment=await files.GET(req(`/api/gazettes/${gazette}/file?download=1`,'GET',undefined,undefined,sessionCookie),ctx);assert.equal(attachment.status,200);assert(attachment.headers.get('content-disposition')?.startsWith('attachment'));await attachment.arrayBuffer();
  pass('Direct GET/HEAD and iframe cookie paths enforce live access; disabled download attachment is blocked before storage, enabled download works');
+ memberExpired=true;const beforeExpiryRead=pdfReads;
+ for(const method of ['GET','HEAD'])assert.equal((await files[method as 'GET'|'HEAD'](req(`/api/gazettes/${gazette}/file`,method,undefined,undefined,sessionCookie),ctx)).status,401);
+ assert.equal((await access.POST(req('/api/gazettes/access','POST',{action:'session'},'valid-session'))).status,401);
+ assert.equal(pdfReads,beforeExpiryRead);memberExpired=false;
+ pass('Database six-hour denial is propagated before service-role PDF reads, including an Auth-accepted JWT, an older encrypted bridge cookie, GET/HEAD and session exchange');
  allowed=false;const before=pdfReads;assert.equal((await files.GET(req(`/api/gazettes/${gazette}/file`,'GET',undefined,undefined,sessionCookie),ctx)).status,403);assert.equal(pdfReads,before);
  assert.equal((await files.GET(req(`/api/gazettes/${gazette}/file`,'GET',undefined,'forged-token'),ctx)).status,401);
  pass('A previously valid encrypted cookie cannot bypass current revocation, and forged bearer tokens fail Auth validation');

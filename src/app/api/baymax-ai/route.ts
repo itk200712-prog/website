@@ -1,3 +1,6 @@
+import {randomUUID,createHash} from 'node:crypto';
+import {recordBotQuestion,recordProviderAttempts,validUsageId,type ProviderAttempt} from '@/lib/bot-usage-server';
+import {loadPublicBotContext} from '@/lib/bot-site-context';
 import { supportReply } from '@/lib/chatbot-support';
 import { isSocietyLocationQuestion, societyLocationAnswer } from '@/lib/site-location';
 // ============================================================================
@@ -67,6 +70,7 @@ async function supabaseRest(path: string, key: string): Promise<unknown[] | null
     const res = await fetch(`${base}/rest/v1/${path}`, {
       headers: { apikey: key, Authorization: `Bearer ${key}` },
       cache: "no-store",
+      signal: AbortSignal.timeout(3000),
     });
     if (!res.ok) return null;
     const data = (await res.json()) as unknown;
@@ -83,6 +87,7 @@ type AiConfig = {
   apiKeys: string[];
   /** server එකට key එක කියවන්න විදිහක් තියෙනවද (env key හෝ service-role key) */
   serverConfigured: boolean;
+  slots: Map<string,string>;
 };
 
 // හැම AI ප්‍රශ්නයකදීම Supabase එකට දෙපාරක් යන එක response එක පරක්කු කරයි.
@@ -131,7 +136,8 @@ async function loadConfig(): Promise<AiConfig> {
     storedKeys = GEMINI_API_KEY_SLOTS.map((slot) => bySlot.get(slot) ?? "");
   }
   const apiKeys = collectApiKeys([envKey, ...storedKeys]);
-  const config = { enabled, model, apiKeys, serverConfigured: Boolean(envKey || serviceKey) };
+  const slots=new Map<string,string>();storedKeys.forEach((key,i)=>{if(key.trim()&&!slots.has(key.trim()))slots.set(key.trim(),'key'+(i+1));});if(envKey&&!slots.has(envKey))slots.set(envKey,'environment');
+  const config = { enabled, model, apiKeys, slots, serverConfigured: Boolean(envKey || serviceKey) };
 
   // Network අසාර්ථක වීමක් cache කරන්නේ නෑ — ඊළඟ ප්‍රශ්නයේදීම ආයේ උත්සාහ කරයි.
   if (settingsOk && secretsOk) configCache = { at: Date.now(), config };
@@ -165,6 +171,9 @@ function appendContinuation(current: string, next: string): string {
 
 const GEMINI_ATTEMPT_TIMEOUT_MS = 14_000;
 const AI_TOTAL_DEADLINE_MS = 32_000;
+type AttemptTrace={requestId:string;slots:Map<string,string>;context:string;rows:ProviderAttempt[]};
+const cooldowns=new Map<string,{until:number;status:number}>();
+const keyId=(key:string)=>createHash("sha256").update(key).digest("hex");
 
 async function callGemini(
   apiKey: string,
@@ -173,7 +182,8 @@ async function callGemini(
   language: BaymaxAiLanguage,
   useSearch: boolean,
   history: AiHistoryTurn[],
-  deadlineAt: number
+  deadlineAt: number,
+  trace?:AttemptTrace
 ): Promise<GeminiResult> {
   let fullAnswer = "";
   const sources: AiSourceLink[] = [];
@@ -196,13 +206,14 @@ async function callGemini(
       () => controller.abort(),
       Math.max(750, Math.min(GEMINI_ATTEMPT_TIMEOUT_MS, remaining))
     );
+    const attemptStart=Date.now();
     try {
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
         {
           method: "POST",
           headers: { "x-goog-api-key": apiKey, "Content-Type": "application/json" },
-          body: JSON.stringify(buildGeminiRequest(requestQuestion, language, pass === 0 && useSearch, requestHistory)),
+          body: JSON.stringify(buildGeminiRequest(requestQuestion, language, pass === 0 && useSearch, requestHistory,trace?.context)),
           signal: controller.signal,
           cache: "no-store",
         }
@@ -213,8 +224,11 @@ async function callGemini(
       } catch {
         /* හිස් response එකක් වෙන්න පුළුවන් */
       }
-      if (!res.ok) return { ok: false, status: res.status };
       const result = extractGeminiResult(payload);
+      const meta=(payload as {usageMetadata?:{promptTokenCount?:unknown;candidatesTokenCount?:unknown}}|null)?.usageMetadata;
+      const token=(v:unknown)=>Number.isSafeInteger(v)&&Number(v)>=0?Number(v):null;
+      trace?.rows.push({request_id:trace.requestId,key_slot:trace.slots.get(apiKey)??'environment',model,status:res.status,elapsed_ms:Date.now()-attemptStart,prompt_tokens:token(meta?.promptTokenCount),output_tokens:token(meta?.candidatesTokenCount),outcome:res.ok?(result.text?'accepted':'empty'):'rejected'});
+      if (!res.ok) return { ok: false, status: res.status };
       if (!result.text) return fullAnswer ? { ok: true, answer: withSourceLinks(fullAnswer, sources, language) } : { ok: false, status: 200 };
       fullAnswer = pass === 0 ? result.text : appendContinuation(fullAnswer, result.text);
       for (const s of result.sources) {
@@ -226,6 +240,7 @@ async function callGemini(
         "Continue exactly where the previous answer stopped and finish it completely. Do not repeat anything already written, do not add a new introduction, and make sure the final sentence is complete.";
     } catch (err) {
       const timedOut = err instanceof Error && err.name === "AbortError";
+      trace?.rows.push({request_id:trace.requestId,key_slot:trace.slots.get(apiKey)??'environment',model,status:timedOut?408:0,elapsed_ms:Date.now()-attemptStart,prompt_tokens:null,output_tokens:null,outcome:timedOut?'timeout':'network'});
       return fullAnswer
         ? { ok: true, answer: withSourceLinks(fullAnswer, sources, language) }
         : { ok: false, status: timedOut ? 408 : 0 };
@@ -253,7 +268,8 @@ async function tryWithKey(
   language: BaymaxAiLanguage,
   history: AiHistoryTurn[],
   searchPreferred: boolean,
-  deadlineAt: number
+  deadlineAt: number,
+  trace?:AttemptTrace
 ): Promise<GeminiAnswer> {
   const chain = modelFallbackChain(selectedModel);
   let lastStatus = 0;
@@ -267,9 +283,10 @@ async function tryWithKey(
     const attempts = searchPreferred ? [true, false] : [false];
     for (const useSearch of attempts) {
       if (Date.now() >= deadlineAt) break;
-      const result = await callGemini(apiKey, model, question, language, useSearch, history, deadlineAt);
+      const result = await callGemini(apiKey, model, question, language, useSearch, history, deadlineAt,trace);
       if (result.ok) return { ok: true, answer: result.answer, model };
       lastStatus = result.status;
+      if([401,403,429].includes(lastStatus))return {ok:false,status:lastStatus};
       // search එක්ක ගැටලුවක් නම් විතරක් search නැති උත්සාහයට යනවා
       if (useSearch && ![400, 408, 429].includes(result.status)) break;
     }
@@ -292,7 +309,8 @@ async function callGeminiWithFallbacks(
   selectedModel: string,
   question: string,
   language: BaymaxAiLanguage,
-  history: AiHistoryTurn[]
+  history: AiHistoryTurn[],
+  trace?:AttemptTrace
 ): Promise<GeminiAnswer> {
   const deadlineAt = Date.now() + AI_TOTAL_DEADLINE_MS;
   const model = preferredAiModel(question, selectedModel);
@@ -300,9 +318,11 @@ async function callGeminiWithFallbacks(
   let lastStatus = 0;
   for (const apiKey of apiKeys) {
     if (Date.now() >= deadlineAt) break;
-    const result = await tryWithKey(apiKey, model, question, language, history, searchPreferred, deadlineAt);
+    const cooldown=cooldowns.get(keyId(apiKey));if(cooldown&&cooldown.until>Date.now()){lastStatus=cooldown.status;continue;}
+    const result = await tryWithKey(apiKey, model, question, language, history, searchPreferred, deadlineAt,trace);
     if (result.ok) return result;
     lastStatus = result.status;
+    if([401,403,429].includes(lastStatus)){if(cooldowns.size>100)cooldowns.clear();cooldowns.set(keyId(apiKey),{until:Date.now()+(lastStatus===429?60000:300000),status:lastStatus});}
     // quota/key/model/timeout/network ගැටලුවක් නම් ඊළඟ key එකට යනවා;
     // මුළු උත්සාහයම deadline එකෙන් සීමා වී ඇති නිසා chat එක එල්ලිලා තියෙන්නේ නෑ.
     if (![0, 400, 401, 403, 404, 408, 429].includes(lastStatus) && lastStatus < 500) break;
@@ -314,12 +334,15 @@ export async function POST(req: NextRequest) {
   if (!sameOrigin(req)) return json({ ok: false, reason: "forbidden" }, 403);
   if (rateLimited(req)) return json({ ok: false, reason: "rate_limited" }, 429);
 
-  let body: { question?: unknown; language?: unknown; history?: unknown } = {};
+  let body: { question?: unknown; language?: unknown; history?: unknown; message_id?:unknown } = {};
   try {
-    body = (await req.json()) as typeof body;
+    if(Number(req.headers.get("content-length")||0)>65536)return json({ok:false,reason:"request_too_large"},413);
+    const rawBody=await req.text();if(rawBody.length>65536)return json({ok:false,reason:"request_too_large"},413);
+    body = JSON.parse(rawBody) as typeof body;
   } catch {
     return json({ ok: false, reason: "bad_request" }, 400);
   }
+  if(!body||typeof body!=="object"||Array.isArray(body))return json({ok:false,reason:"bad_request"},400);
   const question = normalizeAiQuestion(body.question);
   if (question.length < 2) return json({ ok: false, reason: "empty_question" }, 400);
   const language: BaymaxAiLanguage = replyIsSi(question,body.language!=="en")?"si":"en";
@@ -334,7 +357,9 @@ export async function POST(req: NextRequest) {
   if (!c.serverConfigured) return json({ ok: false, reason: "server_not_configured" });
   if (!c.apiKeys.length) return json({ ok: false, reason: "not_configured" });
 
-  const result = await callGeminiWithFallbacks(c.apiKeys, c.model, question, language, history);
+  const trace:AttemptTrace={requestId:randomUUID(),slots:c.slots,context:await loadPublicBotContext(question),rows:[]};
+  const result = await callGeminiWithFallbacks(c.apiKeys, c.model, question, language, history,trace);
+  await Promise.all([recordBotQuestion(req,validUsageId(body.message_id)?body.message_id:trace.requestId,language),recordProviderAttempts(trace.rows)]);
   if (result.ok) return json({ ok: true, answer: result.answer, model: result.model });
   return json({
     ok: false,

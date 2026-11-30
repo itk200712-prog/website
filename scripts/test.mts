@@ -222,7 +222,7 @@ ok("Branch photo/Rural edit-delete settings + fast Admin business save",
   adminBusinessesSrc.includes("Branch Photo") &&
   adminBusinessesSrc.includes("uploadBranchPhoto") &&
   adminBusinessesSrc.includes("Promise.all([replaceContacts(), replaceBranches()])") &&
-  adminBusinessesSrc.includes('editSaving ? "Saving..." : "Save Changes"') &&
+  adminBusinessesSrc.includes('editSaving ? adminText("Saving...") : adminText("Save Changes")') &&
   supabaseClientSrc.includes("let cachedClient") &&
   supabaseClientSrc.includes("let memory") &&
   businessDetailSrc.includes("export function RuralBankNetwork({ b }") &&
@@ -304,7 +304,7 @@ ok("animation: Admin section (bg+brightness+products per business) → settings 
     .includes("bgImage") &&
   businessPageSrc.includes("<BusinessPageWatermark b={b} />") &&
   !adminAnimationSrc.includes("MAX_ANIMATION_PRODUCTS") &&
-  adminAnimationSrc.includes("Animated Product Images ({draft.products.length})") &&
+  adminAnimationSrc.includes("Animated Product Images (") && adminAnimationSrc.includes("{draft.products.length})") &&
   adminAnimationSrc.includes("animationMarqueeDurationSeconds(draft.products.length)") &&
   businessDetailSrc.includes("animationMarqueeDurationSeconds(products.length)") &&
   globalsCssSrc.includes("@keyframes bizProductsScroll") &&
@@ -611,7 +611,7 @@ ok("backup: ZIP embeds canonical schema.sql (live chat DB logic + RLS) — serve
 ok("backup: recursive media discovery + authenticated downloads + recursive storage listing",
   backupSrc.includes("scanMediaReferences(liveTables") && backupSrc.includes("listAllStorageFiles") && backupSrc.includes("sb.storage.from(ref.bucket).download(ref.key)"));
 ok("restore: wipe uses not(pk,is,null) in reverse order; profiles never fully wiped (no RLS lockout)",
-  backupSrc.includes('.not(t.pk, "is", null)') && backupSrc.includes("[...ordered].reverse()") && backupSrc.includes('new Set(["profiles", "backup_secrets", "backup_history"])'));
+  backupSrc.includes('.not(t.pk, "is", null)') && backupSrc.includes("[...ordered].reverse()") && backupSrc.includes('new Set(["profiles", "backup_secrets", "backup_history", "bot_usage_sessions", "bot_usage_events", "bot_api_attempts"])'));
 ok("restore: URL rewrite handles nested JSON values",
   backupSrc.includes("rewriteMediaValue(val, urlMap, aliases)") && readFileSync(join(root, "src/lib/backup-media.ts"), "utf8").includes("rewriteMediaValue(JSON.parse(s), urls, aliases)"));
 
@@ -1094,7 +1094,7 @@ ok("excel import: strictly manual — runs only on the Upload button, destructiv
   readFileSync(join(root, "src/app/admin/data/page.tsx"), "utf8").includes("async function upload()") &&
   readFileSync(join(root, "src/app/admin/data/page.tsx"), "utf8").includes("🛡 MANUAL ONLY") &&
   readFileSync(join(root, "src/app/admin/data/page.tsx"), "utf8").includes('if (mode !== "append")') &&
-  readFileSync(join(root, "src/app/admin/data/page.tsx"), "utf8").includes("window.confirm(msg)"));
+  readFileSync(join(root, "src/app/admin/data/page.tsx"), "utf8").includes("window.confirm(adminText(msg))"));
 
 ok("backup auto-covers future updates: site-source + public assets are auto-discovered",
   readFileSync(join(root, "scripts/gen-site-source.mjs"), "utf8").includes("AUTO-DISCOVER") &&
@@ -1373,7 +1373,7 @@ ok("keys: Admin UI has 5 key slots with per-key remove (superadmin only inputs)"
   adminLiveChatSrc.includes("aiKeyMasks") &&
   adminLiveChatSrc.includes("GEMINI_API_KEY_SLOTS.map((slot, i)") &&
   adminLiveChatSrc.includes("clearAiKey(i)") &&
-  adminLiveChatSrc.includes("Key {i + 1}") &&
+  adminLiveChatSrc.includes('source={"Key"}') && adminLiveChatSrc.includes("{i + 1}") &&
   adminLiveChatSrc.includes("auto Key 2"));
 ok("name: Sinhala creator name is ඉඳුවර තත්සර everywhere (canned + AI instruction)",
   bot.BAYMAX_CREATOR_NAME_SI === "ඉඳුවර තත්සර" &&
@@ -1966,7 +1966,7 @@ ok("Download With Special: only signed-in users granted access in the admin pane
   // admin panel wiring (Data & Live Metrics)
   adminDataSrc.includes('import { AdminSpecialAccessPanel } from "@/components/admin-special-access";') &&
   adminDataSrc.includes("<AdminSpecialAccessPanel />") &&
-  specialPanelSrc.includes('title="Do You Want to Authenticate?"') &&
+  specialPanelSrc.includes('title={adminText("Do You Want to Authenticate?")}') &&
   specialPanelSrc.includes("Add User") &&
   specialPanelSrc.includes("dbUpsert(") &&
   specialPanelSrc.includes("SPECIAL_ACCESS_TABLE,") &&
@@ -2014,7 +2014,7 @@ ok("PDF overlay: members + voters show a live time-remaining (ETA) countdown wit
   pdfRegisterSrc.includes("etaMs = Math.max(400, Math.round(perPage * (totalPages - renderedPages)))") &&
   pdfRegisterSrc.includes("emaPageMs = emaPageMs === 0 ? thisPageMs : emaPageMs * 0.45 + thisPageMs * 0.55") &&
   pdfRegisterSrc.includes("report(4 + Math.round(((i + 1) / pageSplits.length) * 96))") &&
-  pdfProgressSrc.includes('si ? "ඉතිරි වෙලාව" : "TIME REMAINING"') &&
+  pdfProgressSrc.includes('si ? adminText("ඉතිරි වෙලාව") : adminText("TIME REMAINING")') &&
   pdfProgressSrc.includes("export function formatClock") &&
   pdfProgressSrc.includes("strokeDashoffset={dash}") &&
   pdfProgressSrc.includes("pdf-aurora") &&

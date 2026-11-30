@@ -1,4 +1,6 @@
 "use client";
+import { AdminText, useAdminLocale } from "@/lib/admin-locale";
+
 
 // ============================================================================
 // Admin → Live Chat (⑳)
@@ -67,6 +69,7 @@ const TYPE_META: Record<string, { label: string; tone: string; icon: ComponentTy
 };
 
 export default function AdminLiveChatPage() {
+  const { text: adminText } = useAdminLocale();
   const { show, node } = useNotice();
   // ✅ Chat bot (Baymax) — නම + avatar
   const [botName, setBotName] = useState("Baymax");
@@ -316,7 +319,7 @@ export default function AdminLiveChatPage() {
   }
 
   async function deleteRequest(m: Msg) {
-    if (!confirm(`මේ contact request එක (${m.name || "Unknown"}) මකන්නද? Messages & Inquiries එකෙනුත් මැකෙනවා.`)) return;
+    if (!confirm(adminText(`මේ contact request එක (${m.name || "Unknown"}) මකන්නද? Messages & Inquiries එකෙනුත් මැකෙනවා.`))) return;
     setDeletingRequestId(m.id);
     const err = await dbDelete("messages", { id: m.id });
     setDeletingRequestId("");
@@ -385,14 +388,12 @@ export default function AdminLiveChatPage() {
         onClick={() => setView("overview")}
         className={`rounded-lg px-3.5 py-1.5 text-[11.5px] font-extrabold transition ${view === "overview" ? "bg-indigo-600 text-white shadow" : "text-slate-600 hover:bg-slate-50"}`}
       >
-        📊 Overview
-      </button>
+        <AdminText source={"📊 Overview"} /></button>
       <button
         onClick={() => setView("chats")}
         className={`relative rounded-lg px-3.5 py-1.5 text-[11.5px] font-extrabold transition ${view === "chats" ? "bg-indigo-600 text-white shadow" : "text-slate-600 hover:bg-slate-50"}`}
       >
-        <MessageCircle size={13} className="mr-1 align-[-2px]" /> Live Chats
-        {chatCount.unread > 0 && (
+        <MessageCircle size={13} className="mr-1 align-[-2px]" /> <AdminText source={"Live Chats"} />{chatCount.unread > 0 && (
           <span className="ml-1.5 rounded-full bg-rose-500 px-1.5 py-0.5 text-[9px] font-black text-white">{chatCount.unread}</span>
         )}
       </button>
@@ -403,7 +404,7 @@ export default function AdminLiveChatPage() {
     return (
       <div>
         {node}
-        <AdminTopbar title="Live Chat" sub="Visitor chats — කෙලින්ම කතා කරන්න" />
+        <AdminTopbar title={adminText("Live Chat")} sub={adminText("Visitor chats — කෙලින්ම කතා කරන්න")} />
         {tabs}
         <AdminLiveChats />
       </div>
@@ -413,7 +414,7 @@ export default function AdminLiveChatPage() {
   return (
     <div>
       {node}
-      <AdminTopbar title="Live Chat" sub="Chat settings · usage analytics · contact requests" />
+      <AdminTopbar title={adminText("Live Chat")} sub={adminText("Chat settings · usage analytics · contact requests")} />
       {tabs}
 
       {/* ── Live chat entry — පැහැදිලිවම ── */}
@@ -425,22 +426,21 @@ export default function AdminLiveChatPage() {
           <MessageCircle size={20} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[13px] font-extrabold">Live Chats — visitor ලා සමඟ කෙලින්ම කතා කරන්න</span>
+          <span className="block text-[13px] font-extrabold"><AdminText source={"Live Chats — visitor ලා සමඟ කෙලින්ම කතා කරන්න"} /></span>
           <span className="block text-[11px] text-indigo-100">
-            {chatCount.active} active chat{chatCount.active === 1 ? "" : "s"}
-            {chatCount.unread > 0 ? ` · ${chatCount.unread} new message${chatCount.unread === 1 ? "" : "s"}` : " · අලුත් messages නෑ"}
+            {chatCount.active} <AdminText source={"active chat"} />{chatCount.active === 1 ? "" : adminText("s")}
+            {chatCount.unread > 0 ? adminText(` · ${chatCount.unread} new message${chatCount.unread === 1 ? "" : "s"}`) : adminText(" · අලුත් messages නෑ")}
           </span>
         </span>
         {chatCount.unread > 0 && <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[10px] font-black text-rose-600">{chatCount.unread}</span>}
-        <span className="shrink-0 text-[11.5px] font-extrabold">අරින්න →</span>
+        <span className="shrink-0 text-[11.5px] font-extrabold"><AdminText source={"අරින්න →"} /></span>
       </button>
 
       {tablesMissing && (
         <div className="mb-5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3">
-          <div className="text-[12.5px] font-extrabold text-amber-800">⚠ live_chat_events table එක තවම හදලා නෑ</div>
+          <div className="text-[12.5px] font-extrabold text-amber-800"><AdminText source={"⚠ live_chat_events table එක තවම හදලා නෑ"} /></div>
           <p className="mt-1 text-[11.5px] text-amber-700">
-            supabase/schema.sql එකේ අන්තිම "§20. LIVE CHAT" block එක Supabase → SQL Editor එකේ run කරන්න. ඊට පස්සේ usage analytics පිරෙනවා.
-          </p>
+            <AdminText source={"supabase/schema.sql එකේ අන්තිම \"§20. LIVE CHAT\" block එක Supabase → SQL Editor එකේ run කරන්න. ඊට පස්සේ usage analytics පිරෙනවා."} /></p>
         </div>
       )}
 
@@ -449,13 +449,11 @@ export default function AdminLiveChatPage() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-2 text-[13px] font-extrabold text-slate-900">
-              <Bot size={15} className="text-indigo-600" /> Chat bot — නම සහ පින්තූරය
-            </div>
+              <Bot size={15} className="text-indigo-600" /> <AdminText source={"Chat bot — නම සහ පින්තූරය"} /></div>
             <p className="mt-0.5 text-[11.5px] text-slate-500">
-              Site එකේ Live Chat widget එකේ පේන bot නම සහ avatar එක. Upload කරන පින්තූරය auto කුඩා කරලා (512px · WebP) storage එකට යනවා — quality එක එහෙමම.
-            </p>
+              <AdminText source={"Site එකේ Live Chat widget එකේ පේන bot නම සහ avatar එක. Upload කරන පින්තූරය auto කුඩා කරලා (512px · WebP) storage එකට යනවා — quality එක එහෙමම."} /></p>
           </div>
-          <span className="rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-black px-2 py-1">LIVE CHAT</span>
+          <span className="rounded-full bg-indigo-50 text-indigo-700 text-[10px] font-black px-2 py-1"><AdminText source={"LIVE CHAT"} /></span>
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-4">
@@ -470,28 +468,27 @@ export default function AdminLiveChatPage() {
 
           <div className="flex flex-col items-start gap-1.5">
             <label className={`btn btn-outline !py-2 !px-3 !text-[11.5px] cursor-pointer ${uploading ? "opacity-60 pointer-events-none" : ""}`}>
-              <Upload size={13} /> {uploading ? "Uploading…" : "Avatar upload"}
+              <Upload size={13} /> {uploading ? adminText("Uploading…") : adminText("Avatar upload")}
               <input type="file" accept="image/*" className="hidden" onChange={onBotImage} disabled={uploading} />
             </label>
             {botAvatar && (
               <button type="button" onClick={() => setBotAvatar("")} className="text-[11px] font-bold text-rose-600 hover:underline">
-                පින්තූරය ඉවත් කරන්න
-              </button>
+                <AdminText source={"පින්තූරය ඉවත් කරන්න"} /></button>
             )}
           </div>
 
           <div className="min-w-[200px] flex-1">
-            <label className="text-[10.5px] font-bold uppercase tracking-wide text-slate-400">Bot නම</label>
+            <label className="text-[10.5px] font-bold uppercase tracking-wide text-slate-400"><AdminText source={"Bot නම"} /></label>
             <input
               value={botName}
               onChange={(e) => setBotName(e.target.value)}
-              placeholder="Baymax"
+              placeholder={adminText("Baymax")}
               className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[12.5px] outline-none focus:border-indigo-400 focus:bg-white"
             />
           </div>
 
           <button onClick={() => void saveBot()} disabled={savingBot} className="btn btn-primary !py-2.5 !px-4 !text-[12px]">
-            <Save size={13} /> {savingBot ? "Saving…" : "Save"}
+            <Save size={13} /> {savingBot ? adminText("Saving…") : adminText("Save")}
           </button>
         </div>
       </div>
@@ -501,27 +498,23 @@ export default function AdminLiveChatPage() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-2 text-[13px] font-extrabold text-slate-900">
-              <Sparkles size={15} className="text-indigo-600" /> Baymax AI — Gemini (පොදු දැනුම් ප්‍රශ්න)
-            </div>
+              <Sparkles size={15} className="text-indigo-600" /> <AdminText source={"Baymax AI — Gemini (පොදු දැනුම් ප්‍රශ්න)"} /></div>
             <p className="mt-0.5 max-w-2xl text-[11.5px] leading-relaxed text-slate-500">
-              Site එකේ තොරතුරු වලින් උත්තර නැති පොදු ප්‍රශ්නවලට (උදා: “සමූපකාරයක් යනු කුමක්ද?”)
-              Gemini AI එක Google Search එකත් බලලා උත්තර දෙයි. අහන භාෂාවෙන්මයි — සිංහලෙන් ඇහුවොත් සිංහලෙන්ම.
-              Site එකේ ඇත්ත තොරතුරු (අංක, මිල, නම්) කලින් වගේම site brain එකෙන්මයි; AI එක ඒවා හදලා කියන්නේ නෑ.
-            </p>
+              <AdminText source={"Site එකේ තොරතුරු වලින් උත්තර නැති පොදු ප්‍රශ්නවලට (උදා: “සමූපකාරයක් යනු කුමක්ද?”) Gemini AI එක Google Search එකත් බලලා උත්තර දෙයි. අහන භාෂාවෙන්මයි — සිංහලෙන් ඇහුවොත් සිංහලෙන්ම. Site එකේ ඇත්ත තොරතුරු (අංක, මිල, නම්) කලින් වගේම site brain එකෙන්මයි; AI එක ඒවා හදලා කියන්නේ නෑ."} /></p>
           </div>
           <span className={`rounded-full text-[10px] font-black px-2 py-1 ${aiEnabled ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>
-            {aiEnabled ? "AI ON" : "AI OFF"}
+            {aiEnabled ? adminText("AI ON") : adminText("AI OFF")}
           </span>
         </div>
 
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           <label className="flex cursor-pointer items-start gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[12px] text-slate-700">
             <input type="checkbox" className="mt-0.5" checked={aiEnabled} onChange={(e) => setAiEnabled(e.target.checked)} />
-            <span><b>Gemini AI එක on කරන්න</b><br /><span className="text-slate-500">Site brain එකට උත්තර නැති ප්‍රශ්නවලට විතරයි AI එක කැඳවන්නේ.</span></span>
+            <span><b><AdminText source={"Gemini AI එක on කරන්න"} /></b><br /><span className="text-slate-500"><AdminText source={"Site brain එකට උත්තර නැති ප්‍රශ්නවලට විතරයි AI එක කැඳවන්නේ."} /></span></span>
           </label>
 
           <div>
-            <label className="text-[10.5px] font-bold uppercase tracking-wide text-slate-400">Gemini model එක</label>
+            <label className="text-[10.5px] font-bold uppercase tracking-wide text-slate-400"><AdminText source={"Gemini model එක"} /></label>
             <select
               value={aiModel}
               onChange={(e) => setAiModel(e.target.value)}
@@ -529,25 +522,21 @@ export default function AdminLiveChatPage() {
             >
               {!GEMINI_MODEL_OPTIONS.some((o) => o.value === aiModel) && <option value={aiModel}>{aiModel}</option>}
               {GEMINI_MODEL_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>{o.label}</option>
+                <option key={o.value} value={o.value}>{adminText(o.label)}</option>
               ))}
             </select>
           </div>
 
           <div className="md:col-span-2">
             <label className="flex items-center gap-1.5 text-[10.5px] font-bold uppercase tracking-wide text-slate-400">
-              <KeyRound size={11} /> Gemini API keys — 5ක් දක්වා (auto මාරු වේ)
-            </label>
+              <KeyRound size={11} /> <AdminText source={"Gemini API keys — 5ක් දක්වා (auto මාරු වේ)"} /></label>
             <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
-              Keys කීපයක් දාන්න පුළුවන්. වැඩ කරන්නේ <b>Key 1</b> එකෙන් පටන් ගෙන — එහි limit/quota එක ඉවර වුණොත්
-              server එක <b>auto Key 2 → Key 3 → …</b> විදිහට ඊළඟ එකට මාරු වෙනවා. ඒ නිසා keys කීපයක් දාලා තිබ්බොත් බය වෙන්න දෙයක් නෑ.
-              හිස් තියෙන slot එකකට මොනවත් නොලිව්වොත් දැනට ඇති key එක එලෙසම තියේවි.
-            </p>
+              <AdminText source={"Keys කීපයක් දාන්න පුළුවන්. වැඩ කරන්නේ"} /><b><AdminText source={"Key 1"} /></b> <AdminText source={"එකෙන් පටන් ගෙන — එහි limit/quota එක ඉවර වුණොත් server එක"} /><b><AdminText source={"auto Key 2 → Key 3 → …"} /></b> <AdminText source={"විදිහට ඊළඟ එකට මාරු වෙනවා. ඒ නිසා keys කීපයක් දාලා තිබ්බොත් බය වෙන්න දෙයක් නෑ. හිස් තියෙන slot එකකට මොනවත් නොලිව්වොත් දැනට ඇති key එක එලෙසම තියේවි."} /></p>
             <div className="mt-2 space-y-2">
               {GEMINI_API_KEY_SLOTS.map((slot, i) => (
                 <div key={slot} className="flex flex-wrap items-center gap-2">
                   <span className="w-14 shrink-0 rounded-lg bg-indigo-50 px-2 py-1 text-center text-[10.5px] font-black text-indigo-700">
-                    Key {i + 1}
+                    <AdminText source={"Key"} />{i + 1}
                   </span>
                   <input
                     type="password"
@@ -555,11 +544,11 @@ export default function AdminLiveChatPage() {
                     onChange={(e) => setAiKeyInputs((xs) => xs.map((v, xi) => (xi === i ? e.target.value : v)))}
                     disabled={!isSuperAdmin}
                     autoComplete="new-password"
-                    placeholder={aiKeyMasks[i] ? "අලුත් key එකක් දාන්න නම් මෙතැන paste කරන්න" : `Gemini API key ${i + 1} එක මෙතැන paste කරන්න…`}
+                    placeholder={aiKeyMasks[i] ? adminText("අලුත් key එකක් දාන්න නම් මෙතැන paste කරන්න") : adminText(`Gemini API key ${i + 1} එක මෙතැන paste කරන්න…`)}
                     className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[12.5px] outline-none focus:border-indigo-400 focus:bg-white disabled:opacity-50"
                   />
                   <span className="text-[10.5px] font-semibold text-slate-500">
-                    {aiKeyMasks[i] ? <>🔒 <b>{aiKeyMasks[i]}</b></> : "තාම නෑ"}
+                    {aiKeyMasks[i] ? <>🔒 <b>{aiKeyMasks[i]}</b></> : adminText("තාම නෑ")}
                   </span>
                   {aiKeyMasks[i] && isSuperAdmin && (
                     <button
@@ -568,56 +557,48 @@ export default function AdminLiveChatPage() {
                       disabled={savingAi}
                       className="inline-flex items-center gap-1 text-[10.5px] font-bold text-rose-600 hover:underline disabled:opacity-50"
                     >
-                      <Trash2 size={11} /> ඉවත් කරන්න
-                    </button>
+                      <Trash2 size={11} /> <AdminText source={"ඉවත් කරන්න"} /></button>
                   )}
                 </div>
               ))}
             </div>
             <div className="mt-1.5 text-[11px] text-slate-500">
               {!isSuperAdmin
-                ? "🔒 API keys බලන්න/වෙනස් කරන්න superadmin ගිණුමෙන් login වෙන්න ඕනේ. "
-                : "🔒 Save වූ keys සම්පූර්ණයෙන් ආයෙත් පෙන්වන්නේ නෑ (mask එක විතරයි). "}
-              Key එකක් නැත්නම්{" "}
+                ? adminText("🔒 API keys බලන්න/වෙනස් කරන්න superadmin ගිණුමෙන් login වෙන්න ඕනේ. ")
+                : adminText("🔒 Save වූ keys සම්පූර්ණයෙන් ආයෙත් පෙන්වන්නේ නෑ (mask එක විතරයි). ")}
+              <AdminText source={"Key එකක් නැත්නම්"} />{" "}
               <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer" className="font-bold text-indigo-700 hover:underline">
-                Google AI Studio එකෙන් නොමිලේ ගන්න →
-              </a>{" "}
-              (වෙනස් Google ගිණුම්/projects වලින් keys කීපයක් ගත්තොත් quota එක වෙන වෙනම ලැබෙනවා.)
-            </div>
+                <AdminText source={"Google AI Studio එකෙන් නොමිලේ ගන්න →"} /></a>{" "}
+              <AdminText source={"(වෙනස් Google ගිණුම්/projects වලින් keys කීපයක් ගත්තොත් quota එක වෙන වෙනම ලැබෙනවා.)"} /></div>
           </div>
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <button onClick={() => void saveAi()} disabled={savingAi} className="btn btn-primary !py-2.5 !px-4 !text-[12px]">
-            <Save size={13} /> {savingAi ? "Saving…" : "Save AI settings"}
+            <Save size={13} /> {savingAi ? adminText("Saving…") : adminText("Save AI settings")}
           </button>
           <button onClick={() => void testAi()} disabled={testingAi || savingAi} className="btn btn-outline !py-2.5 !px-4 !text-[12px]">
-            <Sparkles size={13} /> {testingAi ? "Testing…" : "Test කරන්න"}
+            <Sparkles size={13} /> {testingAi ? adminText("Testing…") : adminText("Test කරන්න")}
           </button>
         </div>
 
         {aiStatus && (
           <div className="mt-3 whitespace-pre-line rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-[12px] leading-relaxed text-slate-700">
-            {aiStatus}
+            {adminText(aiStatus)}
           </div>
         )}
 
         <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-[11.5px] leading-relaxed text-amber-800">
-          <b>⚠ එක වරක් කරන server setup එක (අනිවාර්යයි):</b> API key එක visitor ට පේන්නේ නැතිව server එකට කියවන්න
-          පුළුවන් වෙන්න — ① Supabase → Project Settings → API Keys එකෙන් <b>service_role</b> secret එක copy කරන්න
-          (කාටවත් එවන්න එපා) · ② Vercel → Project → Settings → Environment Variables එකට නම{" "}
-          <code className="rounded bg-white/70 px-1 font-bold">SUPABASE_SERVICE_ROLE_KEY</code> කියා ඒක දාන්න
-          (<b>NEXT_PUBLIC_</b> කියා පටන් ගන්න එපා!) · ③ Vercel එකෙන් <b>Redeploy</b> කරන්න · ④ ඊට පස්සේ මෙතැනින්
-          Gemini key එක paste කරලා, AI on කරලා Save → Test කරන්න.
-        </div>
+          <b><AdminText source={"⚠ එක වරක් කරන server setup එක (අනිවාර්යයි):"} /></b> <AdminText source={"API key එක visitor ට පේන්නේ නැතිව server එකට කියවන්න පුළුවන් වෙන්න — ① Supabase → Project Settings → API Keys එකෙන්"} /><b><AdminText source={"service_role"} /></b> <AdminText source={"secret එක copy කරන්න (කාටවත් එවන්න එපා) · ② Vercel → Project → Settings → Environment Variables එකට නම"} />{" "}
+          <code className="rounded bg-white/70 px-1 font-bold"><AdminText source={"SUPABASE_SERVICE_ROLE_KEY"} /></code> <AdminText source={"කියා ඒක දාන්න ("} /><b><AdminText source={"NEXT_PUBLIC_"} /></b> <AdminText source={"කියා පටන් ගන්න එපා!) · ③ Vercel එකෙන්"} /><b><AdminText source={"Redeploy"} /></b> <AdminText source={"කරන්න · ④ ඊට පස්සේ මෙතැනින් Gemini key එක paste කරලා, AI on කරලා Save → Test කරන්න."} /></div>
       </div>
 
       {/* ── stats ── */}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-3.5 mb-5">
-        <AdminStatCard tag="TODAY" value={String(stats.today)} label="Chat events today" sub="opens · searches · requests" icon={<Activity size={18} />} tone="blue" />
-        <AdminStatCard tag="SESSIONS" value={String(stats.sessions)} label="Visitor sessions" sub={`${stats.opens} chat opens`} icon={<MessageCircle size={18} />} tone="green" />
-        <AdminStatCard tag="SEARCHES" value={String(stats.searches)} label="Member searches" sub={`${stats.unmatched} without match`} icon={<Search size={18} />} tone="amber" />
-        <AdminStatCard tag="CALLBACKS" value={String(stats.contacts)} label="Contact requests" sub={`${stats.pending} pending`} icon={<Send size={18} />} tone={stats.pending > 0 ? "red" : "slate"} />
+        <AdminStatCard tag={adminText("TODAY")} value={String(stats.today)} label={adminText("Chat events today")} sub={adminText("opens · searches · requests")} icon={<Activity size={18} />} tone="blue" />
+        <AdminStatCard tag={adminText("SESSIONS")} value={String(stats.sessions)} label={adminText("Visitor sessions")} sub={adminText(`${stats.opens} chat opens`)} icon={<MessageCircle size={18} />} tone="green" />
+        <AdminStatCard tag={adminText("SEARCHES")} value={String(stats.searches)} label={adminText("Member searches")} sub={adminText(`${stats.unmatched} without match`)} icon={<Search size={18} />} tone="amber" />
+        <AdminStatCard tag={adminText("CALLBACKS")} value={String(stats.contacts)} label={adminText("Contact requests")} sub={adminText(`${stats.pending} pending`)} icon={<Send size={18} />} tone={stats.pending > 0 ? "red" : "slate"} />
       </div>
 
       <div className="grid lg:grid-cols-3 gap-4 mb-5">
@@ -628,14 +609,11 @@ export default function AdminLiveChatPage() {
               <Mail size={18} />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-[13px] font-extrabold text-slate-900">Live Chat ඉල්ලීම් යන ලිපින</div>
+              <div className="text-[13px] font-extrabold text-slate-900"><AdminText source={"Live Chat ඉල්ලීම් යන ලිපින"} /></div>
               <p className="mt-0.5 text-[11.5px] leading-relaxed text-slate-500">
-                “Contact Live Chat” සහ “Request a Call” ඉල්ලීම් යන email ලිපින දැන් එකම තැනකින් — <b>Admin → Emails → Live Chat
-                Requests &amp; Callbacks</b>. එහි ලිපින 2ක් දැම්මොත් දෙකටම යයි.
-              </p>
+                <AdminText source={"“Contact Live Chat” සහ “Request a Call” ඉල්ලීම් යන email ලිපින දැන් එකම තැනකින් —"} /><b><AdminText source={"Admin → Emails → Live Chat Requests & Callbacks"} /></b><AdminText source={". එහි ලිපින 2ක් දැම්මොත් දෙකටම යයි."} /></p>
               <a href="/admin/emails" className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-[11.5px] font-extrabold text-white hover:bg-indigo-700">
-                Emails settings අරින්න →
-              </a>
+                <AdminText source={"Emails settings අරින්න →"} /></a>
             </div>
           </div>
         </div>
@@ -643,19 +621,18 @@ export default function AdminLiveChatPage() {
         {/* ── 7 day chart ── */}
         <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm">
           <div className="flex items-center gap-2 text-[13px] font-extrabold text-slate-900">
-            <TrendingUp size={15} className="text-emerald-600" /> Last 7 days
-          </div>
-          <p className="text-[11.5px] text-slate-500">Chat opens per day</p>
+            <TrendingUp size={15} className="text-emerald-600" /> <AdminText source={"Last 7 days"} /></div>
+          <p className="text-[11.5px] text-slate-500"><AdminText source={"Chat opens per day"} /></p>
           <div className="mt-4 flex items-end justify-between gap-1.5 h-[110px]">
             {stats.days.map((d, i) => (
               <div key={i} className="flex-1 flex flex-col items-center gap-1">
                 <div className="w-full rounded-t-md bg-gradient-to-t from-indigo-500 to-fuchsia-500 transition-all" style={{ height: `${Math.max(4, (d.count / stats.max) * 88)}px`, opacity: d.count ? 1 : 0.25 }} />
-                <span className="text-[9px] font-bold text-slate-400">{d.label}</span>
+                <span className="text-[9px] font-bold text-slate-400">{adminText(d.label)}</span>
               </div>
             ))}
           </div>
           <div className="mt-2 text-center text-[10.5px] text-slate-500">
-            Total opens: <b className="text-slate-800">{stats.opens}</b>
+            <AdminText source={"Total opens:"} /><b className="text-slate-800">{stats.opens}</b>
           </div>
         </div>
       </div>
@@ -665,20 +642,19 @@ export default function AdminLiveChatPage() {
         <div className="lg:col-span-3 rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
           <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-slate-100">
             <div className="flex items-center gap-2 text-[13px] font-extrabold text-slate-900">
-              <Send size={15} className="text-fuchsia-600" /> Contact requests
-              {stats.pending > 0 && <span className="rounded-full bg-rose-100 text-rose-700 text-[9.5px] font-black px-1.5 py-0.5">{stats.pending} new</span>}
+              <Send size={15} className="text-fuchsia-600" /> <AdminText source={"Contact requests"} />{stats.pending > 0 && <span className="rounded-full bg-rose-100 text-rose-700 text-[9.5px] font-black px-1.5 py-0.5">{stats.pending} <AdminText source={"new"} /></span>}
             </div>
-            <a href="/admin/messages" className="text-[11px] font-bold text-indigo-600 hover:underline">All messages →</a>
+            <a href="/admin/messages" className="text-[11px] font-bold text-indigo-600 hover:underline"><AdminText source={"All messages →"} /></a>
           </div>
           <div className="divide-y divide-slate-100 max-h-[420px] overflow-y-auto">
-            {requests.length === 0 && <div className="px-4 py-8 text-center text-[11.5px] text-slate-400">තවම contact requests නෑ</div>}
+            {requests.length === 0 && <div className="px-4 py-8 text-center text-[11.5px] text-slate-400"><AdminText source={"තවම contact requests නෑ"} /></div>}
             {requests.map((m) => (
               <div key={m.id} className="px-4 py-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
                       <span className="text-[12px] font-extrabold text-slate-900 truncate">{m.name || "—"}</span>
-                      {m.status === "unread" && <span className="shrink-0 rounded-full bg-rose-100 text-rose-700 text-[8.5px] font-black px-1.5 py-0.5">NEW</span>}
+                      {m.status === "unread" && <span className="shrink-0 rounded-full bg-rose-100 text-rose-700 text-[8.5px] font-black px-1.5 py-0.5"><AdminText source={"NEW"} /></span>}
                     </div>
                     <div className="mt-0.5 text-[10.5px] text-slate-500 line-clamp-2 whitespace-pre-line">{m.message}</div>
                     <div className="mt-1 text-[9.5px] text-slate-400">
@@ -688,12 +664,12 @@ export default function AdminLiveChatPage() {
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
                     {m.phone && (
-                      <a href={`tel:${m.phone.replace(/\s/g, "")}`} className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center hover:bg-emerald-100" title="Call">
+                      <a href={`tel:${m.phone.replace(/\s/g, "")}`} className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center hover:bg-emerald-100" title={adminText("Call")}>
                         <Phone size={12} />
                       </a>
                     )}
                     {m.status === "unread" && (
-                      <button onClick={() => void markHandled(m)} className="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center hover:bg-slate-200" title="Mark handled">
+                      <button onClick={() => void markHandled(m)} className="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center hover:bg-slate-200" title={adminText("Mark handled")}>
                         <CheckCircle2 size={12} />
                       </button>
                     )}
@@ -701,7 +677,7 @@ export default function AdminLiveChatPage() {
                       onClick={() => void deleteRequest(m)}
                       disabled={deletingRequestId === m.id}
                       className="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center hover:bg-rose-100 disabled:opacity-50"
-                      title="මේ request එක මකන්න"
+                      title={adminText("මේ request එක මකන්න")}
                     >
                       <Trash2 size={12} />
                     </button>
@@ -716,12 +692,11 @@ export default function AdminLiveChatPage() {
         <div className="lg:col-span-2 rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
           <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
             <div className="flex items-center gap-2 text-[13px] font-extrabold text-slate-900">
-              <Clock size={15} className="text-indigo-600" /> Recent activity
-            </div>
-            <span className="text-[10px] font-bold text-slate-400">{events.length} events</span>
+              <Clock size={15} className="text-indigo-600" /> <AdminText source={"Recent activity"} /></div>
+            <span className="text-[10px] font-bold text-slate-400">{events.length} <AdminText source={"events"} /></span>
           </div>
           <div className="divide-y divide-slate-100 max-h-[300px] overflow-y-auto">
-            {recent.length === 0 && <div className="px-4 py-8 text-center text-[11.5px] text-slate-400">activity නෑ</div>}
+            {recent.length === 0 && <div className="px-4 py-8 text-center text-[11.5px] text-slate-400"><AdminText source={"activity නෑ"} /></div>}
             {recent.map((e) => {
               const meta = TYPE_META[e.event_type] ?? { label: e.event_type, tone: "bg-slate-100 text-slate-600", icon: Activity };
               const Icon = meta.icon;
@@ -731,8 +706,8 @@ export default function AdminLiveChatPage() {
                     <Icon size={11} />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <div className="text-[11px] font-bold text-slate-800 truncate">{meta.label}</div>
-                    {e.query && <div className="text-[10px] text-slate-400 truncate">“{e.query}”{e.event_type === "search" ? ` · ${e.matched} hit` : ""}</div>}
+                    <div className="text-[11px] font-bold text-slate-800 truncate">{adminText(meta.label)}</div>
+                    {e.query && <div className="text-[10px] text-slate-400 truncate">“{e.query}”{e.event_type === "search" ? adminText(` · ${e.matched} hit`) : ""}</div>}
                   </div>
                   <span className="shrink-0 text-[9px] text-slate-400">
                     {new Date(e.created_at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}
@@ -747,11 +722,10 @@ export default function AdminLiveChatPage() {
       {/* ── top searches ── */}
       <div className="mt-4 rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-sm">
         <div className="flex items-center gap-2 text-[13px] font-extrabold text-slate-900">
-          <Search size={15} className="text-sky-600" /> Most searched names / NIC
-        </div>
-        <p className="text-[11.5px] text-slate-500">Visitors ලා chat එකේ සොයන දේවල් — registry එකේ නැති ඒවා මෙතනින් හඳුනාගන්න.</p>
+          <Search size={15} className="text-sky-600" /> <AdminText source={"Most searched names / NIC"} /></div>
+        <p className="text-[11.5px] text-slate-500"><AdminText source={"Visitors ලා chat එකේ සොයන දේවල් — registry එකේ නැති ඒවා මෙතනින් හඳුනාගන්න."} /></p>
         <div className="mt-3 flex flex-wrap gap-1.5">
-          {stats.topQueries.length === 0 && <span className="text-[11.5px] text-slate-400">දත්ත නෑ</span>}
+          {stats.topQueries.length === 0 && <span className="text-[11.5px] text-slate-400"><AdminText source={"දත්ත නෑ"} /></span>}
           {stats.topQueries.map(([q, c]) => (
             <span key={q} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700">
               {q}
@@ -761,8 +735,7 @@ export default function AdminLiveChatPage() {
         </div>
         <div className="mt-3 flex items-center gap-2 text-[11px] text-slate-500">
           <ArrowUpRight size={13} className="text-indigo-500" />
-          <a href="/admin/data" className="font-bold text-indigo-600 hover:underline">Data &amp; Live Metrics</a> එකේ සම්පූර්ණ registry එක බලන්න
-        </div>
+          <a href="/admin/data" className="font-bold text-indigo-600 hover:underline"><AdminText source={"Data & Live Metrics"} /></a> <AdminText source={"එකේ සම්පූර්ණ registry එක බලන්න"} /></div>
       </div>
     </div>
   );

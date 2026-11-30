@@ -324,8 +324,8 @@ export type LoginRecoveryAudit = {
   profiles: number;
   recoverable: number;
   missingCredentials: number;
-  browserImportCreatesAuthUsers: false;
-  scope: "profile-credentials-only" | "reset-or-auth-backup-required";
+  browserImportCreatesAuthUsers: boolean;
+  scope: "profile-credentials-only" | "reset-or-auth-backup-required" | "encrypted-auth-hashes";
 };
 
 export interface BackupManifest {
@@ -412,7 +412,11 @@ export function buildRecoveryChecklist(opts: { generatedAt: string; supabaseUrl:
     "    save කරන key එක backup_secrets එකේ restore වේ; එය නැත්නම් විතරක් මේ env එකෙන් දෙන්න.",
     "",
     "■ මුල සිටම site එක ගොඩගන්නා ආකාරය (Disaster recovery):",
-    "  1) GitHub එකෙන් code එක ගන්න (හෝ Vercel එකේ දැනටමත් deploy වී ඇත්නම් එපා).",
+    "  1) Site එක නැතිව recovery සඳහා කලින් වෙනම තබාගත් recover-backup.mjs tool එක සහ backup/password භාවිත කරන්න.",
+    "     Node.js 20+: node recover-backup.mjs BACKUP.zip NEW_FOLDER — hidden prompt එකට password දෙන්න.",
+    "     Tool එකට npm/site/API අවශ්‍ය නැහැ; verified project/ + archive/ files සහ DATABASE-REVIEW.sql පමණක් ලියයි.",
+    "     Output folder එක private decrypted data සහිතයි; public/git වෙත දාන්න එපා. Code/SQL auto-run නොවේ.",
+    "     recovery/START-HERE-SI.txt සහ RESTORABILITY.json මුලින් කියවන්න. GitHub යනු optional alternative source එකකි.",
     "     මේ ZIP එකේ site-assets/public/ එකේ public icons/images ටිකත්,",
     "     site-source/ එකේ CSS/mouse-cursor ඇතුළු අලුත්ම design source files",
     "     ටිකත් ඇත — code එක නැවත හදන විට එම folders දෙකේ files ටික",
@@ -424,13 +428,17 @@ export function buildRecoveryChecklist(opts: { generatedAt: string; supabaseUrl:
     "     Browser Import එක code/CSS/SQL migration deploy කරන්නේ නැහැ; දැනට deploy වූ design එක පවතී.",
     "  2) අලුත් Supabase project එකක් හදන්න (supabase.com — free පුළුවන්)",
     "  3) Supabase SQL Editor එකේ මේ ZIP එකේ schema.sql එක run කරන්න",
-    "  4) ඊට පස්සේ database.sql එක run කරන්න (login accounts password සහිතව)",
+    "  4) Target root-superadmin access owner විසින් සූදානම් කර identity conflicts විසඳන්න.",
     "     — database.sql encrypt වී ඇත්නම් original Encryption password එකෙන් locally decrypt කරන්න.",
     "       Admin Import Preview එක decrypt/verify පමණක් කරයි; Restore ඔබන තුරු දත්ත නොවෙනස් වේ.",
     "       Schema සූදානම් නැති database එකකට Restore ඔබා decryption කිරීමට උත්සාහ නොකරන්න.",
     "  5) Vercel env keys (URL + anon + SUPABASE_SERVICE_ROLE_KEY) අලුත් Supabase එකට මාරු කර Redeploy කරන්න",
-    "  6) පරණ superadmin password එකෙන් login වී Admin → Backup → Import",
-    "     එකෙන් මේ ZIP එක එක් වරක් තෝරන්න (images storage එකට යනවා)",
+    "  6) Verified target root-superadmin ලෙස login වී Admin → Backup → Import",
+    "     එකෙන් trusted encrypted ZIP එක තෝරන්න. Auth packets තිබේ නම් missing accounts original ID/hash සමඟ සාදයි.",
+    "     Existing accounts/passwords overwrite නොවේ; MFA/banned/unconfirmed restrictions පවතී.",
+    "     Plain/legacy ZIP එකකට matching Auth IDs owner විසින් වෙනම recover/provision කළ යුතුයි.",
+    "     Manual database.sql restore ක්‍රමය Auth accounts/passwords නොසාදයි. Uploaded SQL Browser Import run නොකරයි.",
+    "     දත්ත/settings/media import පසු counts, actual values සහ isolated logins/files පරීක්ෂා කරන්න.",
     "  7) Admin → Emails වල inbox ටික හරිද බලන්න; අලුත් inbox ඇත්නම්",
     "     SMTP sender එක Admin → Emails එකේ configure කර Save + Test කරන්න",
     "  8) Admin → Live Chat එකෙන් Baymax AI Test එක කරන්න (Gemini key එක",
@@ -449,11 +457,11 @@ export function buildRecoveryChecklist(opts: { generatedAt: string; supabaseUrl:
     "  backup එකම (schema + logins + images + registers) Supabase",
     "  'backups' bucket එකට සහ/හෝ MEGA එකට ඉබේම යනවා.",
     "",
-    "■ Supabase Pro ($25/මාසෙට) ගත්තා නම් දෛනික auto-backups + point-in-time",
-    "  recovery ලැබෙනවා — මේ ZIP backup එකට අමතර දෙවෙනි ආරක්ෂාවක් ලෙස හොඳයි.",
+    "■ Provider-level database/storage backup/PITR සඳහා ඔබගේ provider plan/options වෙනම තහවුරු කරන්න.",
+    "  App ZIP එක provider infrastructure snapshot එකක් නොවේ.",
     "",
     "■ ආරක්ෂාව:",
-    "  • මේ ZIP එකේ login passwords + Gemini API key (backup_secrets) ඇත — පිටපත් 3ක් තැන් 2ක තියාගන්න",
+    "  • මෙහි sensitive app secrets සහ encrypted Auth hashes තිබිය හැක; ZIP/password/tool වෙන වෙනම ආරක්ෂා කරන්න.",
     "    (උදා: Office PC + Pen drive + Google Drive), පිට අයට දෙන්න එපා.",
     "  • Backup download/import/encryption passwords තුනම ඇත්තේ Admin → Backup පිටුවේය",
     "    (superadmin ට පමණක් පෙනේ) — ඒවාද database.sql එකේ backup_secrets",

@@ -1,4 +1,6 @@
 "use client";
+import { AdminText, useAdminLocale } from "@/lib/admin-locale";
+
 
 // ============================================================================
 // Businesses & Services Management
@@ -35,6 +37,7 @@ const COOP_CITY_BRANCH_LIMIT = 5;
 const emptyBranch = (): BusinessBranch => ({ name: "", name_si: "", manager: "", location: "", phone: "", photo: "" });
 
 export default function AdminBusinessesPage() {
+  const { text: adminText } = useAdminLocale();
   const { show, node } = useNotice();
   const [tab, setTab] = useState<"divisions" | "services">("divisions");
   const [q, setQ] = useState("");
@@ -212,29 +215,27 @@ export default function AdminBusinessesPage() {
 
   return (
     <div>
-      <AdminTopbar title="Businesses & Services Management" sub="Review and manage member records, moderate gallery discussions, and configure communication preferences." />
+      <AdminTopbar title={adminText("Businesses & Services Management")} sub={adminText("Review and manage member records, moderate gallery discussions, and configure communication preferences.")} />
       {node}
 
       {/* header */}
       <div className="card p-6">
         <div className="flex items-center gap-2 text-[11px] font-bold text-slate-500">
-          <span className="badge-blue rounded-full px-2.5 py-0.5">{units.length} Divisions</span>
-          <span className="text-slate-400">Business Divisions &amp; Services</span>
+          <span className="badge-blue rounded-full px-2.5 py-0.5">{units.length} <AdminText source={"Divisions"} /></span>
+          <span className="text-slate-400"><AdminText source={"Business Divisions & Services"} /></span>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-4 mt-2">
           <div>
-            <h2 className="text-2xl font-extrabold text-slate-900">Business Divisions Management</h2>
+            <h2 className="text-2xl font-extrabold text-slate-900"><AdminText source={"Business Divisions Management"} /></h2>
             <p className="text-slate-500 text-[12.5px] mt-1">
-              Edit, customize, or delete business division cards, logos, descriptions, managers, and offered services.
-            </p>
+              <AdminText source={"Edit, customize, or delete business division cards, logos, descriptions, managers, and offered services."} /></p>
           </div>
           <div className="flex items-center gap-2">
             <button className="w-10 h-10 rounded-xl border border-slate-200 flex items-center justify-center text-slate-500" onClick={() => show("Refreshed")}>
               <RefreshCw size={15} />
             </button>
             <button className="btn btn-primary" onClick={() => setAddOpen(true)}>
-              <Plus size={16} /> Add New Business
-            </button>
+              <Plus size={16} /> <AdminText source={"Add New Business"} /></button>
           </div>
         </div>
 
@@ -246,8 +247,7 @@ export default function AdminBusinessesPage() {
               tab === "divisions" ? "bg-indigo-700 text-white border-indigo-700" : "bg-white text-slate-600 border-slate-200"
             }`}
           >
-            <Building2 size={15} /> Business Divisions (Our Businesses)
-            <span className="opacity-80">{units.length}</span>
+            <Building2 size={15} /> <AdminText source={"Business Divisions (Our Businesses)"} /><span className="opacity-80">{units.length}</span>
           </button>
           <button
             onClick={() => setTab("services")}
@@ -255,15 +255,14 @@ export default function AdminBusinessesPage() {
               tab === "services" ? "bg-indigo-700 text-white border-indigo-700" : "bg-white text-slate-600 border-slate-200"
             }`}
           >
-            <CheckCircle2 size={15} /> Division Offered Services
-            <span className="opacity-80">{units.reduce((n, b) => n + b.services.length, 0)}</span>
+            <CheckCircle2 size={15} /> <AdminText source={"Division Offered Services"} /><span className="opacity-80">{units.reduce((n, b) => n + b.services.length, 0)}</span>
           </button>
         </div>
 
         {tab === "divisions" && (
           <div className="relative mt-5 max-w-md">
             <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} className="field !pl-10" placeholder="Search business divisions..." />
+            <input value={q} onChange={(e) => setQ(e.target.value)} className="field !pl-10" placeholder={adminText("Search business divisions...")} />
           </div>
         )}
       </div>
@@ -276,8 +275,8 @@ export default function AdminBusinessesPage() {
               <div className="flex items-start justify-between">
                 <div className="flex gap-1.5 flex-wrap">
                   <span className="badge-blue rounded-full px-2.5 py-0.5 text-[9.5px] font-bold">{b.category_en}</span>
-                  {b.is_new && <span className="badge-new">NEW</span>}
-                  {!b.active && <span className="badge-red rounded-full px-2.5 py-0.5 text-[9.5px] font-bold">Inactive</span>}
+                  {b.is_new && <span className="badge-new"><AdminText source={"NEW"} /></span>}
+                  {!b.active && <span className="badge-red rounded-full px-2.5 py-0.5 text-[9.5px] font-bold"><AdminText source={"Inactive"} /></span>}
                 </div>
                 <div className="text-[10px] text-slate-400 font-bold tabular-nums">
                   {String(b.order).padStart(2, "0")}
@@ -308,10 +307,9 @@ export default function AdminBusinessesPage() {
               )}
               <div className="flex items-center gap-1.5 mt-4">
                 <button className="btn btn-outline !py-1.5 !px-3 !text-[11px] flex-1" onClick={() => openEdit(b)}>
-                  <Pencil size={12} /> Edit Page &amp; Card
-                </button>
+                  <Pencil size={12} /> <AdminText source={"Edit Page & Card"} /></button>
                 <a href={`/businesses/${b.slug}`} target="_blank" rel="noopener noreferrer" className="btn btn-outline !py-1.5 !px-3 !text-[11px]">
-                  Live Page <ExternalLink size={11} />
+                  <AdminText source={"Live Page"} /><ExternalLink size={11} />
                 </a>
                 <button
                   className="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-400 hover:text-red-600"
@@ -335,7 +333,7 @@ export default function AdminBusinessesPage() {
                   setTab("services");
                 }}
               >
-                Services ({b.services.length}) <ArrowRight size={11} />
+                <AdminText source={"Services ("} />{b.services.length}) <ArrowRight size={11} />
               </button>
             </div>
           ))}
@@ -364,10 +362,9 @@ export default function AdminBusinessesPage() {
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3 mt-6">
-            <h3 className="text-lg font-extrabold text-slate-900">Services for: {current.name_en}</h3>
+            <h3 className="text-lg font-extrabold text-slate-900"><AdminText source={"Services for:"} />{current.name_en}</h3>
             <button className="btn btn-primary" onClick={openAddService}>
-              <Plus size={15} /> Add Service
-            </button>
+              <Plus size={15} /> <AdminText source={"Add Service"} /></button>
           </div>
 
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 mt-4">
@@ -376,7 +373,7 @@ export default function AdminBusinessesPage() {
                 <div className="flex items-start justify-between">
                   <div className="num-chip !w-9 !h-9 !text-[12px]">{String(i + 1).padStart(2, "0")}</div>
                   <span className={`rounded-full px-2.5 py-0.5 text-[9.5px] font-bold ${s.active ? "badge-green" : "badge-red"}`}>
-                    {s.active ? "Active" : "Inactive"}
+                    {s.active ? adminText("Active") : adminText("Inactive")}
                   </span>
                 </div>
                 <div className="mt-3">
@@ -392,12 +389,12 @@ export default function AdminBusinessesPage() {
                   ))}
                 </ul>
                 <div className="flex items-center justify-between mt-3.5 pt-3 border-t border-slate-100">
-                  <div className="text-[10.5px] text-slate-400 font-semibold">Order: {s.order}</div>
+                  <div className="text-[10.5px] text-slate-400 font-semibold"><AdminText source={"Order:"} />{s.order}</div>
                   <div className="flex gap-1.5">
                     <button
                       type="button"
-                      title="Edit service"
-                      aria-label={`Edit ${s.title_en}`}
+                      title={adminText("Edit service")}
+                      aria-label={adminText(`Edit ${s.title_en}`)}
                       className="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-500 hover:text-indigo-700 hover:border-indigo-300"
                       onClick={() => openEditService(s)}
                     >
@@ -405,8 +402,8 @@ export default function AdminBusinessesPage() {
                     </button>
                     <button
                       type="button"
-                      title="Delete service"
-                      aria-label={`Delete ${s.title_en}`}
+                      title={adminText("Delete service")}
+                      aria-label={adminText(`Delete ${s.title_en}`)}
                       disabled={serviceDeleting === serviceKey(s, i)}
                       className="w-8 h-8 rounded-lg border border-slate-200 flex items-center justify-center text-slate-500 hover:text-red-600 hover:border-red-300 disabled:opacity-50"
                       onClick={() => void deleteService(s, i)}
@@ -419,8 +416,7 @@ export default function AdminBusinessesPage() {
             ))}
             {current.services.length === 0 && (
               <div className="card p-10 text-center text-slate-400 text-[13px] lg:col-span-3">
-                මේ ඒකකය සඳහා සේවා නැත — Add Service එකෙන් එකතු කරන්න.
-              </div>
+                <AdminText source={"මේ ඒකකය සඳහා සේවා නැත — Add Service එකෙන් එකතු කරන්න."} /></div>
             )}
           </div>
         </div>
@@ -429,7 +425,7 @@ export default function AdminBusinessesPage() {
 
       {/* ============================================================ MODALS */}
       {editFor && (
-        <AdminModal title="Edit Business Division" sub="Update titles, taglines, category, descriptions, and logo" onClose={() => setEditFor(null)} wide>
+        <AdminModal title={adminText("Edit Business Division")} sub={adminText("Update titles, taglines, category, descriptions, and logo")} onClose={() => setEditFor(null)} wide>
           <form
             className="space-y-4"
             onSubmit={async (e) => {
@@ -552,36 +548,36 @@ export default function AdminBusinessesPage() {
           >
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="field-label">Title (English) *</label>
+                <label className="field-label"><AdminText source={"Title (English) *"} /></label>
                 <input name="name_en" required defaultValue={editFor.name_en} className="field" />
               </div>
               <div>
-                <label className="field-label">Title (Sinhala) *</label>
+                <label className="field-label"><AdminText source={"Title (Sinhala) *"} /></label>
                 <input name="name_si" required defaultValue={editFor.name_si} className="field" />
               </div>
               <div>
-                <label className="field-label">Category Tag (English)</label>
+                <label className="field-label"><AdminText source={"Category Tag (English)"} /></label>
                 <input name="category_en" defaultValue={editFor.category_en} className="field" />
               </div>
               <div>
-                <label className="field-label">Category Tag (Sinhala)</label>
+                <label className="field-label"><AdminText source={"Category Tag (Sinhala)"} /></label>
                 <input name="category_si" defaultValue={editFor.category_si} className="field" />
               </div>
               <div>
-                <label className="field-label">Tagline / Subtitle (English)</label>
+                <label className="field-label"><AdminText source={"Tagline / Subtitle (English)"} /></label>
                 <input name="tagline_en" defaultValue={editFor.tagline_en} className="field" />
               </div>
               <div>
-                <label className="field-label">Tagline / Subtitle (Sinhala)</label>
+                <label className="field-label"><AdminText source={"Tagline / Subtitle (Sinhala)"} /></label>
                 <input name="tagline_si" defaultValue={editFor.tagline_si} className="field" />
               </div>
             </div>
             <div>
-              <label className="field-label">Full Description (English)</label>
+              <label className="field-label"><AdminText source={"Full Description (English)"} /></label>
               <textarea name="desc_en" rows={3} defaultValue={editFor.desc_en} className="field" />
             </div>
             <div>
-              <label className="field-label">Full Description (Sinhala)</label>
+              <label className="field-label"><AdminText source={"Full Description (Sinhala)"} /></label>
               <textarea name="desc_si" rows={3} defaultValue={editFor.desc_si} className="field" />
             </div>
 
@@ -589,33 +585,32 @@ export default function AdminBusinessesPage() {
             <div className="rounded-2xl border border-slate-200 p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <div className="font-extrabold text-slate-900 text-[14px]">Department Managers &amp; Contact Persons</div>
-                  <div className="text-slate-400 text-[11px]">These appear under Department Contact &amp; Inquiries on the business page.</div>
+                  <div className="font-extrabold text-slate-900 text-[14px]"><AdminText source={"Department Managers & Contact Persons"} /></div>
+                  <div className="text-slate-400 text-[11px]"><AdminText source={"These appear under Department Contact & Inquiries on the business page."} /></div>
                 </div>
                 <button type="button" className="btn btn-primary !py-1.5 !px-3.5 !text-[11.5px]" onClick={() => setMgrRows((rs) => [...rs, { role_en: "", role_si: "", name: "", location: "", phone: "" }])}>
-                  <Plus size={13} /> Add Manager
-                </button>
+                  <Plus size={13} /> <AdminText source={"Add Manager"} /></button>
               </div>
               {mgrRows.length === 0 && (
-                <div className="text-slate-400 text-[12px] mt-3">දැනට managers නෑ — "+ Add Manager" ඔබලා විස්තර එකතු කරන්න.</div>
+                <div className="text-slate-400 text-[12px] mt-3"><AdminText source={"දැනට managers නෑ — \"+ Add Manager\" ඔබලා විස්තර එකතු කරන්න."} /></div>
               )}
               {mgrRows.map((c, i) => (
                 <div key={i} className="rounded-xl border border-slate-100 bg-slate-50/60 p-4 mt-4">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2 text-[11px] font-bold text-slate-500">
-                      <span className="w-2.5 h-2.5 rounded-full bg-indigo-600" /> CONTACT PERSON #{i + 1}
+                      <span className="w-2.5 h-2.5 rounded-full bg-indigo-600" /> <AdminText source={"CONTACT PERSON #"} />{i + 1}
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className="badge-blue rounded-full px-2.5 py-0.5 text-[9.5px] font-bold">Contact</span>
-                      <button type="button" title="Remove" className="text-rose-500 hover:text-rose-700" onClick={() => setMgrRows((rs) => rs.filter((_, j) => j !== i))}>
+                      <span className="badge-blue rounded-full px-2.5 py-0.5 text-[9.5px] font-bold"><AdminText source={"Contact"} /></span>
+                      <button type="button" title={adminText("Remove")} className="text-rose-500 hover:text-rose-700" onClick={() => setMgrRows((rs) => rs.filter((_, j) => j !== i))}>
                         <Trash2 size={13} />
                       </button>
                     </div>
                   </div>
                   <div className="grid gap-3 sm:grid-cols-4 mt-3">
-                    <input className="field !py-2 !text-[11.5px]" placeholder="e.g. Store Manager" value={c.role_en} onChange={(e) => setMgrRows((rs) => rs.map((r, j) => (j === i ? { ...r, role_en: e.target.value } : r)))} />
-                    <input className="field !py-2 !text-[11.5px]" placeholder="නම / Name" value={c.name} onChange={(e) => setMgrRows((rs) => rs.map((r, j) => (j === i ? { ...r, name: e.target.value } : r)))} />
-                    <input className="field !py-2 !text-[11.5px]" placeholder="ලිපිනය / Location" value={c.location} onChange={(e) => setMgrRows((rs) => rs.map((r, j) => (j === i ? { ...r, location: e.target.value } : r)))} />
+                    <input className="field !py-2 !text-[11.5px]" placeholder={adminText("e.g. Store Manager")} value={c.role_en} onChange={(e) => setMgrRows((rs) => rs.map((r, j) => (j === i ? { ...r, role_en: e.target.value } : r)))} />
+                    <input className="field !py-2 !text-[11.5px]" placeholder={adminText("නම / Name")} value={c.name} onChange={(e) => setMgrRows((rs) => rs.map((r, j) => (j === i ? { ...r, name: e.target.value } : r)))} />
+                    <input className="field !py-2 !text-[11.5px]" placeholder={adminText("ලිපිනය / Location")} value={c.location} onChange={(e) => setMgrRows((rs) => rs.map((r, j) => (j === i ? { ...r, location: e.target.value } : r)))} />
                     <input className="field !py-2 !text-[11.5px]" placeholder="037 229 1018" value={c.phone} onChange={(e) => setMgrRows((rs) => rs.map((r, j) => (j === i ? { ...r, phone: e.target.value } : r)))} />
                   </div>
                 </div>
@@ -628,19 +623,19 @@ export default function AdminBusinessesPage() {
                 <div>
                   <div className="font-extrabold text-slate-900 text-[14px]">
                     {editFor.slug === "coop-city"
-                      ? "Our Coop City & Mini Coop City Branch Settings"
+                      ? adminText("Our Coop City & Mini Coop City Branch Settings")
                       : editFor.slug === "rural-bank"
-                        ? "Rural Bank Branch Network Settings"
-                        : "Regional Branch Settings"}
+                        ? adminText("Rural Bank Branch Network Settings")
+                        : adminText("Regional Branch Settings")}
                   </div>
                   <div className="text-slate-500 text-[11px] leading-relaxed">
                     {editFor.slug === "coop-city"
-                      ? "Add up to 5 branches with an optional branch photo. They appear as ordered cards above Department Contact & Inquiries on the Coop City page."
+                      ? adminText("Add up to 5 branches with an optional branch photo. They appear as ordered cards above Department Contact & Inquiries on the Coop City page.")
                       : editFor.slug === "rural-bank"
-                        ? "Edit, add or delete the branches shown in the Rural Bank branch table. Click Delete on a branch row, then Save Changes."
+                        ? adminText("Edit, add or delete the branches shown in the Rural Bank branch table. Click Delete on a branch row, then Save Changes.")
                         : editFor.special === "consumer"
-                          ? "Regional branches appear above the Sales Development Manager and Store Manager rows. To delete Mandapola or any other branch, click Delete on its row and then Save Changes."
-                          : "Branches are saved separately and shown in the Regional Branches section where this business template uses it."}
+                          ? adminText("Regional branches appear above the Sales Development Manager and Store Manager rows. To delete Mandapola or any other branch, click Delete on its row and then Save Changes.")
+                          : adminText("Branches are saved separately and shown in the Regional Branches section where this business template uses it.")}
                   </div>
                 </div>
                 <button
@@ -649,79 +644,78 @@ export default function AdminBusinessesPage() {
                   className="btn btn-green !py-1.5 !px-3.5 !text-[11.5px] disabled:cursor-not-allowed disabled:opacity-50"
                   onClick={() => setBranchRows((rs) => [...rs, emptyBranch()])}
                 >
-                  <Plus size={13} /> {editFor.slug === "coop-city" ? `Add Branch (${branchRows.length}/${COOP_CITY_BRANCH_LIMIT})` : editFor.slug === "rural-bank" ? "Add Branch" : "Add Regional Branch"}
+                  <Plus size={13} /> {editFor.slug === "coop-city" ? adminText(`Add Branch (${branchRows.length}/${COOP_CITY_BRANCH_LIMIT})`) : editFor.slug === "rural-bank" ? adminText("Add Branch") : adminText("Add Regional Branch")}
                 </button>
               </div>
 
               {branchRows.length === 0 && (
-                <div className="text-slate-500 text-[12px] mt-3">දැනට ශාඛා නෑ — “Add Branch” ඔබලා විස්තර එකතු කරන්න.</div>
+                <div className="text-slate-500 text-[12px] mt-3"><AdminText source={"දැනට ශාඛා නෑ — “Add Branch” ඔබලා විස්තර එකතු කරන්න."} /></div>
               )}
               {branchRows.map((br, i) => (
                 <div key={i} className="rounded-xl border border-emerald-100 bg-white p-4 mt-4 shadow-sm">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2 text-[11px] font-black text-emerald-700">
                       <span className="w-2.5 h-2.5 rounded-full bg-emerald-600" />
-                      {editFor.slug === "coop-city" ? "COOP CITY BRANCH" : editFor.slug === "rural-bank" ? "RURAL BANK BRANCH" : "REGIONAL BRANCH"} #{i + 1}
+                      {editFor.slug === "coop-city" ? adminText("COOP CITY BRANCH") : editFor.slug === "rural-bank" ? adminText("RURAL BANK BRANCH") : adminText("REGIONAL BRANCH")} #{i + 1}
                     </div>
                     <button
                       type="button"
-                      title="Delete this branch"
+                      title={adminText("Delete this branch")}
                       className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-black text-rose-600 hover:bg-rose-100"
                       onClick={() => setBranchRows((rs) => rs.filter((_, j) => j !== i))}
                     >
-                      <Trash2 size={13} /> Delete
-                    </button>
+                      <Trash2 size={13} /> <AdminText source={"Delete"} /></button>
                   </div>
                   <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 mt-3">
                     <div>
                       <label className="field-label !mb-1">
                         {editFor.slug === "coop-city"
-                          ? "Coop City Type"
+                          ? adminText("Coop City Type")
                           : editFor.slug === "rural-bank"
-                            ? "Branch Name (English)"
+                            ? adminText("Branch Name (English)")
                             : editFor.special === "consumer"
-                              ? "Regional Name"
-                              : "Branch Name"}
+                              ? adminText("Regional Name")
+                              : adminText("Branch Name")}
                       </label>
                       <input
                         className="field !py-2 !text-[11.5px]"
-                        placeholder={editFor.slug === "coop-city" ? "e.g. Mini Coop City – Hettipola" : editFor.slug === "rural-bank" ? "e.g. Hettipola Main Branch" : "e.g. Mandapola"}
+                        placeholder={editFor.slug === "coop-city" ? adminText("e.g. Mini Coop City – Hettipola") : editFor.slug === "rural-bank" ? adminText("e.g. Hettipola Main Branch") : adminText("e.g. Mandapola")}
                         value={br.name}
                         onChange={(e) => setBranchRows((rs) => rs.map((r, j) => (j === i ? { ...r, name: e.target.value } : r)))}
                       />
                     </div>
                     <div>
-                      <label className="field-label !mb-1">Manager Name</label>
+                      <label className="field-label !mb-1"><AdminText source={"Manager Name"} /></label>
                       <input
                         className="field !py-2 !text-[11.5px]"
-                        placeholder="කළමනාකරුගේ නම"
+                        placeholder={adminText("කළමනාකරුගේ නම")}
                         value={br.manager}
                         onChange={(e) => setBranchRows((rs) => rs.map((r, j) => (j === i ? { ...r, manager: e.target.value } : r)))}
                       />
                     </div>
                     {editFor.slug === "rural-bank" ? (
                       <div>
-                        <label className="field-label !mb-1">Branch Name (Sinhala)</label>
+                        <label className="field-label !mb-1"><AdminText source={"Branch Name (Sinhala)"} /></label>
                         <input
                           className="field !py-2 !text-[11.5px]"
-                          placeholder="e.g. හෙට්ටිපොල ප්‍රධාන ශාඛාව"
+                          placeholder={adminText("e.g. හෙට්ටිපොල ප්‍රධාන ශාඛාව")}
                           value={br.name_si ?? ""}
                           onChange={(e) => setBranchRows((rs) => rs.map((r, j) => (j === i ? { ...r, name_si: e.target.value } : r)))}
                         />
                       </div>
                     ) : (
                       <div>
-                        <label className="field-label !mb-1">Location</label>
+                        <label className="field-label !mb-1"><AdminText source={"Location"} /></label>
                         <input
                           className="field !py-2 !text-[11.5px]"
-                          placeholder="ස්ථානය / ලිපිනය"
+                          placeholder={adminText("ස්ථානය / ලිපිනය")}
                           value={br.location}
                           onChange={(e) => setBranchRows((rs) => rs.map((r, j) => (j === i ? { ...r, location: e.target.value } : r)))}
                         />
                       </div>
                     )}
                     <div>
-                      <label className="field-label !mb-1">{editFor.slug === "rural-bank" ? "Contact" : "Hot Line"}</label>
+                      <label className="field-label !mb-1">{editFor.slug === "rural-bank" ? adminText("Contact") : adminText("Hot Line")}</label>
                       <input
                         className="field !py-2 !text-[11.5px]"
                         placeholder="037 229 1017"
@@ -742,16 +736,16 @@ export default function AdminBusinessesPage() {
                         </div>
                       )}
                       <div className="min-w-52 flex-1">
-                        <label className="field-label !mb-1">Branch Photo</label>
+                        <label className="field-label !mb-1"><AdminText source={"Branch Photo"} /></label>
                         <input
                           className="field !py-2 !text-[11.5px]"
-                          placeholder="Photo URL / path — card එකේ කොළ පාට icon තැන පේනවා"
+                          placeholder={adminText("Photo URL / path — card එකේ කොළ පාට icon තැන පේනවා")}
                           value={br.photo ?? ""}
                           onChange={(e) => setBranchRows((rs) => rs.map((r, j) => (j === i ? { ...r, photo: e.target.value } : r)))}
                         />
                       </div>
                       <label className={`btn btn-outline !px-3.5 !py-2 !text-[11.5px] ${branchUploading === i ? "cursor-wait opacity-60" : "cursor-pointer"}`}>
-                        <ImageIcon size={14} /> {branchUploading === i ? "Uploading..." : "Upload Photo"}
+                        <ImageIcon size={14} /> {branchUploading === i ? adminText("Uploading...") : adminText("Upload Photo")}
                         <input
                           type="file"
                           accept="image/*"
@@ -770,40 +764,35 @@ export default function AdminBusinessesPage() {
                           className="btn btn-outline !px-3.5 !py-2 !text-[11.5px] !text-rose-600"
                           onClick={() => setBranchRows((rs) => rs.map((r, j) => (j === i ? { ...r, photo: "" } : r)))}
                         >
-                          Remove Photo
-                        </button>
+                          <AdminText source={"Remove Photo"} /></button>
                       )}
                     </div>
                   )}
                 </div>
               ))}
               <p className="text-[10.5px] text-slate-400 mt-3">
-                හිස් branch rows Save කිරීමේදී ඉවත් වේ. ශාඛාවක් මකන්න එහි <strong className="text-rose-500">Delete</strong> ඔබලා Save Changes කරන්න.
-                {editFor.slug === "coop-city" ? " Branch Photo එකක් දැම්මොත් card එකේ කොළ පාට icon තැන ඒ photo එක පේනවා." : ""}
-                {editFor.slug === "rural-bank" ? " මෙහි වෙනස් කරන ශාඛා Rural Bank පිටුවේ ශාඛා වගුවේම පේනවා." : ""}
+                <AdminText source={"හිස් branch rows Save කිරීමේදී ඉවත් වේ. ශාඛාවක් මකන්න එහි"} /><strong className="text-rose-500"><AdminText source={"Delete"} /></strong> <AdminText source={"ඔබලා Save Changes කරන්න."} />{editFor.slug === "coop-city" ? adminText(" Branch Photo එකක් දැම්මොත් card එකේ කොළ පාට icon තැන ඒ photo එක පේනවා.") : ""}
+                {editFor.slug === "rural-bank" ? adminText(" මෙහි වෙනස් කරන ශාඛා Rural Bank පිටුවේ ශාඛා වගුවේම පේනවා.") : ""}
               </p>
             </div>
 
             {/* logo + cover */}
             <div className="rounded-2xl border border-slate-200 p-5">
               <div className="font-extrabold text-slate-900 text-[14px] flex items-center gap-2">
-                <ImageIcon size={16} /> Business Logo / Image
-              </div>
+                <ImageIcon size={16} /> <AdminText source={"Business Logo / Image"} /></div>
               <div className="flex gap-2.5 mt-3">
                 {logoPreview ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={logoPreview} alt="logo preview" className="w-11 h-11 rounded-xl object-cover border border-slate-200" />
                 ) : (
                   <div className="w-11 h-11 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-[9px] font-black text-slate-500">
-                    LOGO
-                  </div>
+                    <AdminText source={"LOGO"} /></div>
                 )}
-                <input ref={logoRef} name="logo" className="field flex-1" defaultValue={editFor.logo} placeholder="/images/sections/... or https://..." onChange={(e) => setLogoPreview(e.target.value)} />
-                <label className="btn btn-outline cursor-pointer">⬆ Upload from Device
-                  <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void doUpload("logo", f); }} />
+                <input ref={logoRef} name="logo" className="field flex-1" defaultValue={editFor.logo} placeholder={adminText("/images/sections/... or https://...")} onChange={(e) => setLogoPreview(e.target.value)} />
+                <label className="btn btn-outline cursor-pointer"><AdminText source={"⬆ Upload from Device"} /><input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void doUpload("logo", f); }} />
                 </label>
               </div>
-              <div className="text-[10.5px] font-bold text-slate-400 uppercase tracking-wider mt-3">Or quick pick existing preset:</div>
+              <div className="text-[10.5px] font-bold text-slate-400 uppercase tracking-wider mt-3"><AdminText source={"Or quick pick existing preset:"} /></div>
               <div className="flex flex-wrap gap-1.5 mt-2">
                 {Object.keys(PRESETS).map((p) => (
                   <button key={p} type="button" className="rounded-full border border-slate-200 px-3 py-1.5 text-[10.5px] font-semibold text-slate-600 hover:border-indigo-400" onClick={() => { if (logoRef.current) logoRef.current.value = PRESETS[p]; setLogoPreview(PRESETS[p]); }}>
@@ -812,40 +801,35 @@ export default function AdminBusinessesPage() {
                 ))}
               </div>
               <div className="font-extrabold text-slate-900 text-[14px] flex items-center gap-2 mt-5">
-                <ImageIcon size={16} /> Business Page Hero Cover Photo
-              </div>
+                <ImageIcon size={16} /> <AdminText source={"Business Page Hero Cover Photo"} /></div>
               <div className="rounded-2xl bg-slate-800 text-white/40 text-[12px] text-center py-10 mt-3 overflow-hidden">
                 {coverPreview ? (
                   <img src={coverPreview} alt="Cover preview" className="w-full h-40 object-cover rounded-xl" />
                 ) : (
-                  "No custom cover photo selected — Upload an image or pick a preset below."
+                  adminText("No custom cover photo selected — Upload an image or pick a preset below.")
                 )}
               </div>
               <div className="flex gap-2.5 mt-3">
-                <input ref={coverRef} name="cover" className="field flex-1" placeholder="/images/gallery/... or https://..." defaultValue={editFor.cover ?? ""} onChange={(e) => setCoverPreview(e.target.value)} />
-                <label className="btn btn-outline cursor-pointer">⬆ Upload Cover Photo
-                  <input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void doUpload("cover", f); }} />
+                <input ref={coverRef} name="cover" className="field flex-1" placeholder={adminText("/images/gallery/... or https://...")} defaultValue={editFor.cover ?? ""} onChange={(e) => setCoverPreview(e.target.value)} />
+                <label className="btn btn-outline cursor-pointer"><AdminText source={"⬆ Upload Cover Photo"} /><input type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void doUpload("cover", f); }} />
                 </label>
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-6">
               <label className="flex items-center gap-2 text-[12.5px] font-semibold text-slate-700">
-                <input type="checkbox" name="active" defaultChecked={editFor.active} className="accent-indigo-700 w-4 h-4" /> Active (Show on Website)
-              </label>
+                <input type="checkbox" name="active" defaultChecked={editFor.active} className="accent-indigo-700 w-4 h-4" /> <AdminText source={"Active (Show on Website)"} /></label>
               <label className="flex items-center gap-2 text-[12.5px] font-semibold text-slate-700">
-                <input type="checkbox" name="is_new" defaultChecked={editFor.is_new} className="accent-indigo-700 w-4 h-4" /> Display &quot;NEW&quot; Badge
-              </label>
+                <input type="checkbox" name="is_new" defaultChecked={editFor.is_new} className="accent-indigo-700 w-4 h-4" /> <AdminText source={"Display \"NEW\" Badge"} /></label>
               <div>
-                <label className="field-label !mb-1">Display Order</label>
+                <label className="field-label !mb-1"><AdminText source={"Display Order"} /></label>
                 <input name="order" type="number" defaultValue={editFor.order} className="field !w-28 !py-2" />
               </div>
             </div>
 
             <div className="rounded-xl bg-slate-50 border border-slate-100 px-4 py-3 text-[11.5px] text-slate-600 flex items-center justify-between">
               <span>
-                Division Offered Services — This division currently has <strong>{editFor.services.length} service(s)</strong> configured.
-              </span>
+                <AdminText source={"Division Offered Services — This division currently has"} /><strong>{editFor.services.length} <AdminText source={"service(s)"} /></strong> <AdminText source={"configured."} /></span>
               <button
                 type="button"
                 className="btn btn-outline !py-1.5 !px-3 !text-[11px]"
@@ -855,14 +839,14 @@ export default function AdminBusinessesPage() {
                   setEditFor(null);
                 }}
               >
-                Open Services Tab <ExternalLink size={11} />
+                <AdminText source={"Open Services Tab"} /><ExternalLink size={11} />
               </button>
             </div>
 
             <div className="flex justify-end gap-2.5 pt-1">
-              <button type="button" disabled={editSaving} className="btn btn-outline disabled:cursor-not-allowed disabled:opacity-60" onClick={() => setEditFor(null)}>Cancel</button>
+              <button type="button" disabled={editSaving} className="btn btn-outline disabled:cursor-not-allowed disabled:opacity-60" onClick={() => setEditFor(null)}><AdminText source={"Cancel"} /></button>
               <button type="submit" disabled={editSaving} className="btn btn-primary disabled:cursor-wait disabled:opacity-70">
-                {editSaving ? "Saving..." : "Save Changes"}
+                {editSaving ? adminText("Saving...") : adminText("Save Changes")}
               </button>
             </div>
           </form>
@@ -870,7 +854,7 @@ export default function AdminBusinessesPage() {
       )}
 
       {addOpen && (
-        <AdminModal title="Add New Business Division" sub="Update titles, taglines, category, descriptions, and logo" onClose={() => setAddOpen(false)} wide>
+        <AdminModal title={adminText("Add New Business Division")} sub={adminText("Update titles, taglines, category, descriptions, and logo")} onClose={() => setAddOpen(false)} wide>
           <form
             className="space-y-4"
             onSubmit={async (e) => {
@@ -907,47 +891,47 @@ export default function AdminBusinessesPage() {
           >
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="field-label">Title (English) *</label>
-                <input name="name_en" required className="field" placeholder="e.g. Rural Bank" />
+                <label className="field-label"><AdminText source={"Title (English) *"} /></label>
+                <input name="name_en" required className="field" placeholder={adminText("e.g. Rural Bank")} />
               </div>
               <div>
-                <label className="field-label">Title (Sinhala) *</label>
-                <input name="name_si" required className="field" placeholder="e.g. ග්‍රාමීය බැංකුව" />
+                <label className="field-label"><AdminText source={"Title (Sinhala) *"} /></label>
+                <input name="name_si" required className="field" placeholder={adminText("e.g. ග්‍රාමීය බැංකුව")} />
               </div>
               <div>
-                <label className="field-label">Category Tag (English)</label>
-                <input name="category_en" className="field" placeholder="e.g. Banking & Finance" />
+                <label className="field-label"><AdminText source={"Category Tag (English)"} /></label>
+                <input name="category_en" className="field" placeholder={adminText("e.g. Banking & Finance")} />
               </div>
               <div>
-                <label className="field-label">Category Tag (Sinhala)</label>
-                <input name="category_si" className="field" placeholder="e.g. බැංකු කටයුතු හා මූල්‍ය" />
+                <label className="field-label"><AdminText source={"Category Tag (Sinhala)"} /></label>
+                <input name="category_si" className="field" placeholder={adminText("e.g. බැංකු කටයුතු හා මූල්‍ය")} />
               </div>
               <div>
-                <label className="field-label">Tagline / Subtitle (English)</label>
-                <input name="tagline_en" className="field" placeholder="e.g. Trusted savings & fast loans" />
+                <label className="field-label"><AdminText source={"Tagline / Subtitle (English)"} /></label>
+                <input name="tagline_en" className="field" placeholder={adminText("e.g. Trusted savings & fast loans")} />
               </div>
               <div>
-                <label className="field-label">Tagline / Subtitle (Sinhala)</label>
-                <input name="tagline_si" className="field" placeholder="e.g. විශ්වාසනීය ඉතුරුම් හා වේගවත් ණය" />
+                <label className="field-label"><AdminText source={"Tagline / Subtitle (Sinhala)"} /></label>
+                <input name="tagline_si" className="field" placeholder={adminText("e.g. විශ්වාසනීය ඉතුරුම් හා වේගවත් ණය")} />
               </div>
             </div>
             <div>
-              <label className="field-label">Full Description (English)</label>
-              <textarea name="desc_en" rows={3} className="field" placeholder="Paragraph description for cards and overview..." />
+              <label className="field-label"><AdminText source={"Full Description (English)"} /></label>
+              <textarea name="desc_en" rows={3} className="field" placeholder={adminText("Paragraph description for cards and overview...")} />
             </div>
             <div>
-              <label className="field-label">Full Description (Sinhala)</label>
-              <textarea name="desc_si" rows={3} className="field" placeholder="සාරාංශ විස්තරයක්..." />
+              <label className="field-label"><AdminText source={"Full Description (Sinhala)"} /></label>
+              <textarea name="desc_si" rows={3} className="field" placeholder={adminText("සාරාංශ විස්තරයක්...")} />
             </div>
             <div>
-              <label className="field-label">Business Logo (Main Logo)</label>
+              <label className="field-label"><AdminText source={"Business Logo (Main Logo)"} /></label>
               <div className="flex items-center gap-3">
                 {addLogo && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={addLogo} alt="preview" className="w-12 h-12 rounded-xl object-cover border border-slate-200" />
                 )}
                 <label className="btn btn-outline cursor-pointer">
-                  <ImageIcon size={14} /> {addLogo ? "Change Logo" : "Upload Logo from Device"}
+                  <ImageIcon size={14} /> {addLogo ? adminText("Change Logo") : adminText("Upload Logo from Device")}
                   <input type="file" accept="image/*" className="hidden" onChange={async (e) => {
                     const f = e.target.files?.[0];
                     e.target.value = "";
@@ -961,24 +945,22 @@ export default function AdminBusinessesPage() {
               </div>
             </div>
             <div>
-              <label className="field-label">Public Page URL</label>
+              <label className="field-label"><AdminText source={"Public Page URL"} /></label>
               <input className="field !bg-slate-100" defaultValue="/businesses/new-division" readOnly />
             </div>
             <div className="flex flex-wrap items-center gap-6">
               <label className="flex items-center gap-2 text-[12.5px] font-semibold text-slate-700">
-                <input type="checkbox" name="active" defaultChecked className="accent-indigo-700 w-4 h-4" /> Active (Show on Website)
-              </label>
+                <input type="checkbox" name="active" defaultChecked className="accent-indigo-700 w-4 h-4" /> <AdminText source={"Active (Show on Website)"} /></label>
               <label className="flex items-center gap-2 text-[12.5px] font-semibold text-slate-700">
-                <input type="checkbox" name="is_new" className="accent-indigo-700 w-4 h-4" /> Display &quot;NEW&quot; Badge
-              </label>
+                <input type="checkbox" name="is_new" className="accent-indigo-700 w-4 h-4" /> <AdminText source={"Display \"NEW\" Badge"} /></label>
               <div>
-                <label className="field-label !mb-1">Display Order</label>
+                <label className="field-label !mb-1"><AdminText source={"Display Order"} /></label>
                 <input name="order" type="number" defaultValue={units.length + 1} className="field !w-28 !py-2" />
               </div>
             </div>
             <div className="flex justify-end gap-2.5 pt-1">
-              <button type="button" className="btn btn-outline" onClick={() => setAddOpen(false)}>Cancel</button>
-              <button type="submit" className="btn btn-primary">Create Business</button>
+              <button type="button" className="btn btn-outline" onClick={() => setAddOpen(false)}><AdminText source={"Cancel"} /></button>
+              <button type="submit" className="btn btn-primary"><AdminText source={"Create Business"} /></button>
             </div>
           </form>
         </AdminModal>
@@ -986,8 +968,8 @@ export default function AdminBusinessesPage() {
 
       {svcOpen && current && (
         <AdminModal
-          title={editingService ? "Edit Service" : "Add New Service"}
-          sub={editingService ? `Update this service for ${current.name_en}` : `Add a service for ${current.name_en}`}
+          title={editingService ? adminText("Edit Service") : adminText("Add New Service")}
+          sub={editingService ? adminText(`Update this service for ${current.name_en}`) : adminText(`Add a service for ${current.name_en}`)}
           onClose={() => {
             setSvcOpen(false);
             setEditingService(null);
@@ -1054,35 +1036,34 @@ export default function AdminBusinessesPage() {
             }}
           >
             <div>
-              <label className="field-label">Service Title (English) *</label>
-              <input name="title_en" required className="field" placeholder="e.g. Fixed Deposit Scheme" defaultValue={editingService?.service.title_en ?? ""} />
+              <label className="field-label"><AdminText source={"Service Title (English) *"} /></label>
+              <input name="title_en" required className="field" placeholder={adminText("e.g. Fixed Deposit Scheme")} defaultValue={editingService?.service.title_en ?? ""} />
             </div>
             <div>
-              <label className="field-label">Service Title (Sinhala) *</label>
-              <input name="title_si" required className="field" placeholder="e.g. ස්ථිර තැන්පතු යෝජනාව" defaultValue={editingService?.service.title_si ?? ""} />
+              <label className="field-label"><AdminText source={"Service Title (Sinhala) *"} /></label>
+              <input name="title_si" required className="field" placeholder={adminText("e.g. ස්ථිර තැන්පතු යෝජනාව")} defaultValue={editingService?.service.title_si ?? ""} />
             </div>
             <div>
-              <label className="field-label">Features / Bullet Points (English, comma-separated)</label>
-              <input name="features_en" className="field" placeholder="e.g. High interest, Minimum deposit Rs. 1000, Flexible tenures" defaultValue={editingService?.service.features_en.join(", ") ?? ""} />
+              <label className="field-label"><AdminText source={"Features / Bullet Points (English, comma-separated)"} /></label>
+              <input name="features_en" className="field" placeholder={adminText("e.g. High interest, Minimum deposit Rs. 1000, Flexible tenures")} defaultValue={editingService?.service.features_en.join(", ") ?? ""} />
             </div>
             <div>
-              <label className="field-label">Features / Bullet Points (Sinhala, comma-separated)</label>
-              <input name="features_si" className="field" placeholder="e.g. ඉහළ පොලිය, අවම තැන්පතු රු. 1000ක්, නම්‍යශීලී කාල සීමාවන්" defaultValue={editingService?.service.features_si.join(", ") ?? ""} />
+              <label className="field-label"><AdminText source={"Features / Bullet Points (Sinhala, comma-separated)"} /></label>
+              <input name="features_si" className="field" placeholder={adminText("e.g. ඉහළ පොලිය, අවම තැන්පතු රු. 1000ක්, නම්‍යශීලී කාල සීමාවන්")} defaultValue={editingService?.service.features_si.join(", ") ?? ""} />
             </div>
             <div>
-              <label className="field-label">Description — English (Optional)</label>
-              <textarea name="desc_en" rows={2} className="field" placeholder="Premier service offered by ..." defaultValue={editingService?.service.desc_en ?? ""} />
+              <label className="field-label"><AdminText source={"Description — English (Optional)"} /></label>
+              <textarea name="desc_en" rows={2} className="field" placeholder={adminText("Premier service offered by ...")} defaultValue={editingService?.service.desc_en ?? ""} />
             </div>
             <div>
-              <label className="field-label">Description — Sinhala (Optional)</label>
-              <textarea name="desc_si" rows={2} className="field" placeholder="සේවාව පිළිබඳ විස්තරය..." defaultValue={editingService?.service.desc_si ?? ""} />
+              <label className="field-label"><AdminText source={"Description — Sinhala (Optional)"} /></label>
+              <textarea name="desc_si" rows={2} className="field" placeholder={adminText("සේවාව පිළිබඳ විස්තරය...")} defaultValue={editingService?.service.desc_si ?? ""} />
             </div>
             <div className="flex items-center justify-between">
               <label className="flex items-center gap-2 text-[12.5px] font-semibold text-slate-700">
-                <input type="checkbox" name="active" defaultChecked={editingService ? editingService.service.active : true} className="accent-indigo-700 w-4 h-4" /> Active
-              </label>
+                <input type="checkbox" name="active" defaultChecked={editingService ? editingService.service.active : true} className="accent-indigo-700 w-4 h-4" /> <AdminText source={"Active"} /></label>
               <div>
-                <label className="field-label !mb-1">Display Order:</label>
+                <label className="field-label !mb-1"><AdminText source={"Display Order:"} /></label>
                 <input name="order" type="number" defaultValue={editingService?.service.order ?? current.services.length + 1} className="field !w-24 !py-2" />
               </div>
             </div>
@@ -1095,10 +1076,9 @@ export default function AdminBusinessesPage() {
                   setEditingService(null);
                 }}
               >
-                Cancel
-              </button>
+                <AdminText source={"Cancel"} /></button>
               <button type="submit" className="btn btn-primary" disabled={serviceSaving}>
-                {serviceSaving ? "Saving..." : editingService ? "Save Changes" : "Save Service"}
+                {serviceSaving ? adminText("Saving...") : editingService ? adminText("Save Changes") : adminText("Save Service")}
               </button>
             </div>
           </form>

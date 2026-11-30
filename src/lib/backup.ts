@@ -1,3 +1,6 @@
+import { separateBackupSqlSources, buildExternalRecoveryInventory } from "@/lib/backup-sql-files";
+import { verifyRegisterOriginals } from "@/lib/register-originals-backup";
+import { exportAuthPackets } from "@/lib/backup-auth-client";
 import { sealBackupArchive } from "@/lib/backup-whole-archive";
 import { serializeBackupValue } from "@/lib/backup-column-values";
 import { isRegistrationArea } from "@/lib/registration-areas";
@@ -5,7 +8,7 @@ import { validateGazetteSnapshot } from "@/lib/gazette-backup";
 import { ENCRYPTED_MEDIA_PATH, encryptMediaPackage } from "@/lib/backup-encrypted-media";
 // ============================================================================
 // Backup & Restore engine — full-site SQL dump / restore (superadmin only UI)
-// Dump = managed DDL + INSERTs + media; Auth passwords must be backed up separately.
+// Dump = managed DDL + INSERTs + media; encrypted ZIPs include missing-only Auth recovery.
 //         + site-images base64 (site_images_backup) · ZIP එකට schema.sql එකත් ඇතුළත්
 // Restore = wipe + re-insert + storage re-upload + URL rewrite (project මාරු වුණත්)
 // ============================================================================
@@ -165,7 +168,7 @@ function ddlFor(t: BackupTable, cols: ColType[]): string {
 /* --------------------------------------------------------- image scan ---- */
 /** Public/signed/authenticated URLs, relative storage URLs and nested/stringified JSON. */
 export function scanImagePathsInRows(tables: { name: string; rows: Record<string, unknown>[] }[]): string[] {
-  return [...new Set(scanMediaReferences(tables).filter((r) => r.bucket === "site-images").map((r) => r.key!))];
+  return [...new Set(scanMediaReferences(tables.filter(t => t.name !== "backup_secrets")).filter((r) => r.bucket === "site-images").map((r) => r.key!))];
 }
 
 async function listAllStorageFiles(client?: BackupClient): Promise<string[]> {
@@ -374,6 +377,7 @@ export async function generateBackupSql(
   mediaOptions?: { readMedia?: BackupMediaReader; cronSecret?: string },
 ): Promise<{
   sql: string;
+  profileIds: string[];
   tableCounts: Record<string, number>;
   imageCount: number;
   mediaRows: { path: string; b64: string; type: string }[];
@@ -393,7 +397,7 @@ export async function generateBackupSql(
   lines.push(`-- Backup-Format: ${BACKUP_FORMAT_VERSION}`);
   lines.push(`-- Generated: ${new Date().toISOString()}`);
   lines.push(`-- Same-site restore: Admin → Backup & Restore → Import (ZIP එකම තෝරන්න).`);
-  lines.push(`-- Fresh Supabase restore: restore/provision matching Auth user IDs separately, then review schema.sql and data restore`);
+  lines.push(`-- Fresh Supabase restore: install schema.sql, bootstrap authorized root admin, then encrypted ZIP import can recover missing password accounts before profile data`);
   lines.push(`--   2) Auth IDs provision/restore කළ පසු owner-reviewed data restore කරන්න`);
   lines.push(`--   3) Admin → Import එකෙන් ZIP එක එක් වරක් තෝරන්න — images storage එකට යයි.`);
   lines.push(`-- ⚠ මෙම file එකේ පෞද්ගලික දත්ත සහ backup_secrets අඩංගු විය හැක — රහසිගතව තබා ගන්න!`);
@@ -471,6 +475,9 @@ export async function generateBackupSql(
     uninstalledFeatures.push("gazette-access-v3");
     lines.push("-- Gazette access v3: NOT INSTALLED; access/outbox tables explicitly absent. No grants/emails are claimed.");
   }
+  const botTables=['bot_usage_sessions','bot_usage_events','bot_api_attempts'];
+  const botVersion=Number(gathered.find(t=>t.name==='system_settings')?.rows.find((r:any)=>r.key==='bot_usage_schema_version')?.value??0);
+  if(botVersion<1&&botTables.every(name=>missingTableCodes.has(name))){for(const name of botTables)uninstalledTables.add(name);uninstalledFeatures.push('bot-usage-v1');}
   const tableFailures = gatherWarnings.filter((warning,i) => warning && !uninstalledTables.has(BACKUP_TABLES[i].name));
   if (uninstalledTables.size) {
     for (let i=gathered.length-1;i>=0;i--) if(uninstalledTables.has(gathered[i].name)) gathered.splice(i,1);
@@ -504,7 +511,7 @@ export async function generateBackupSql(
   // Capture bytes, not only URLs. Authenticated storage SDK reads work for
   // private/signed objects too; public HTTP fetches used to silently drop photos.
   onProgress("Downloading all stored files and referenced media…", 55);
-  const liveTables = gathered.filter((t) => t.name !== "site_images_backup");
+  const liveTables = gathered.filter((t) => t.name !== "site_images_backup" && t.name !== "backup_secrets");
   const refs = scanMediaReferences(liveTables, PUBLIC_ASSET_PATHS);
   const paths = await listAllStorageFiles(sb);
   const aliases = new Map<string, string>();
@@ -560,6 +567,7 @@ export async function generateBackupSql(
   for (const [path, file] of byPath) byPath.set(path, { ...file, type: capturedMediaType(file) });
   const mediaRows = [...byPath.values()];
   validateGazetteSnapshot(liveTables.find(t=>t.name==="gazettes")?.rows??[],mediaRows);
+  await verifyRegisterOriginals(gathered.find(t => t.name === "data_files")?.rows ?? [], mediaRows);
   const mediaAudit = await auditCapturedMedia(liveTables, mediaRows, aliases, PUBLIC_ASSET_PATHS);
   if (!mediaAudit.verified) throw new Error("Full backup stopped: referenced images/files are missing from captured media");
   if (aliases.size) byPath.set(MEDIA_INDEX_PATH, { path: MEDIA_INDEX_PATH, type: "application/json", b64: bytesToB64(new TextEncoder().encode(JSON.stringify(Object.fromEntries(aliases)))) });
@@ -624,6 +632,7 @@ export async function generateBackupSql(
     mediaAudit,
     uninstalledFeatures,
     loginRecovery: auditLoginRecovery(profilesRows),
+    profileIds: profilesRows.map(row => String(row.id)),
     siteAssets,
     registerRows: {
       members: gathered.find((g) => g.name === "member_rows")?.rows ?? [],
@@ -716,7 +725,7 @@ export async function restoreBackup(
   // 1) storage images first (URL rewrite එකට)
   onProgress("Restoring images to storage…", 5);
   for (const row of byTable.get("profiles") ?? []) row.password_display = ""; // Sanitize legacy imports too.
-  const selectedData = [...byTable].filter(([name]) => name !== "site_images_backup" && (!opts?.onlyTables || opts.onlyTables.includes(name))).map(([, rows]) => rows);
+  const selectedData = [...byTable].filter(([name]) => name !== "site_images_backup" && name !== "backup_secrets" && (!opts?.onlyTables || opts.onlyTables.includes(name))).map(([, rows]) => rows);
   const wantImages = !opts?.onlyTables || opts.onlyTables.includes("site_images_backup") || scanMediaReferences(selectedData, PUBLIC_ASSET_PATHS).length > 0;
   const imgRows: Record<string, unknown>[] = wantImages ? [...(byTable.get("site_images_backup") ?? [])] : [];
   // Format v3: ZIP එකේ site-assets/public/ files ටික SQL image rows වලට merge
@@ -771,6 +780,14 @@ export async function restoreBackup(
   if (!opts?.onlyTables || opts.onlyTables.includes("gazettes")) {
     validateGazetteSnapshot(byTable.get("gazettes")??[],imgRows.map(r=>({path:String(r.path),b64:String(r.data_base64),type:String(r.content_type??"")})));
   }
+  if ((!opts?.onlyTables || opts.onlyTables.includes("data_files")) && (byTable.get("data_files") ?? []).some(row => row.original_file_url != null)) {
+    await verifyRegisterOriginals(byTable.get("data_files") ?? [], imgRows.map(row => ({path: String(row.path), b64: String(row.data_base64 ?? "")})));
+    const ready = await sb.from("data_files").select("original_file_url,original_file_name,original_file_size,original_sha256").limit(0);
+    if (ready.error) throw new Error("Restore stopped before upload/deletion: target private register-originals SQL update is missing.");
+  }
+  for(const table of ['bot_usage_sessions','bot_usage_events','bot_api_attempts']){
+    if((!opts?.onlyTables||opts.onlyTables.includes(table))&&(byTable.has(table)||Object.hasOwn(opts?.tableCounts??{},table))){const ready=await sb.from(table).select('id').limit(0);if(ready.error)throw new Error('Restore stopped before upload/deletion: target Bot Usage SQL setup is missing.');}
+  }
   for (let i = 0; i < imgRows.length; i++) {
     const r = imgRows[i];
     onProgress(`Image ${i + 1}/${imgRows.length} — ${String(r.path).slice(0, 40)}…`, 5 + Math.round((i / Math.max(imgRows.length, 1)) * 25));
@@ -794,11 +811,11 @@ export async function restoreBackup(
         const signed = await storage.createSignedUrl(key, 3600);
         if (signed.error) throw new Error(signed.error.message);
         newUrl = signed.data.signedUrl;
-        if (bucket === "gazettes") {
+        if (bucket === "gazettes" || bucket === "register-originals") {
           // Durable metadata locator, NOT a public URL. Gazette readers authorize
           // and stream storage_path; future backups use authenticated SDK reads.
           const locator = new URL(newUrl);
-          locator.pathname = `/storage/v1/object/authenticated/gazettes/${key.split("/").map(encodeURIComponent).join("/")}`;
+          locator.pathname = `/storage/v1/object/authenticated/${bucket}/${key.split("/").map(encodeURIComponent).join("/")}`;
           locator.search = ""; locator.hash = "";
           newUrl = locator.href;
         }
@@ -830,7 +847,7 @@ export async function restoreBackup(
   // ⚠ profiles + backup_secrets සම්පූර්ණයෙන් wipe කරන්නේ නෑ: RLS policies profiles එකෙන්
   //    බලන නිසා ඒක හිස් කළොත් admin තමන්වම lock out වෙනවා. එම tables upsert එකෙන් update වේ.
   //    backup_history එකත් audit ඉතිහාසය නිසා wipe කරන්නේ නෑ — restore එකේදී merge වේ.
-  const NO_WIPE = new Set(["profiles", "backup_secrets", "backup_history"]);
+  const NO_WIPE = new Set(["profiles", "backup_secrets", "backup_history", "bot_usage_sessions", "bot_usage_events", "bot_api_attempts"]);
   for (const t of [...ordered].reverse()) {
     if (NO_WIPE.has(t.name)) continue;
     // not(pk, is, null) — uuid/text ඕන pk එකකට වැඩ කරයි (පරණ neq("__backup_wipe__") එක uuid වල fail වුණා)
@@ -842,7 +859,9 @@ export async function restoreBackup(
     const t = ordered[i];
     const rows = byTable.get(t.name)!.map((r) => {
       const o: Record<string, unknown> = {};
-      for (const [k, v] of Object.entries(r)) o[k] = rewrite(v);
+      // Credentials are opaque strings, never media URLs (even if they look like one).
+      for (const [k, v] of Object.entries(r)) o[k] = t.name === "backup_secrets" ? v : rewrite(v);
+      if(t.name==='bot_usage_sessions'&&'active_until' in o)o.active_until='1970-01-01T00:00:00.000Z';
       return o;
     });
     onProgress(`Restoring ${t.name} (${rows.length} rows)…`, 35 + Math.round((i / ordered.length) * 58));
@@ -964,7 +983,7 @@ export async function verifyRestore(
       const actual = typeof res[idx]?.count === "number" ? (res[idx].count as number) : -1;
       const exp = expected[n] ?? 0;
       // dedupe/merge → අඩු වෙන්න පුළුවන්; නමුත් 0ක් වෙන්න හොඳ නෑ (exp > 0 නම්)
-      const mergeOnly = ["profiles", "backup_secrets"].includes(n);
+      const mergeOnly = ["profiles", "backup_secrets", "bot_usage_sessions", "bot_usage_events", "bot_api_attempts"].includes(n);
       const target = n === "backup_history" ? Math.min(exp, BACKUP_HISTORY_KEEP) : exp;
       const ok = actual >= 0 && (mergeOnly ? actual >= target : actual === target);
       out.push({ table: n, expected: exp, actual, ok });
@@ -1139,7 +1158,7 @@ export async function recordBackupHistory(input: {
 
 
 /* ============================================================================
- * FULL BACKUP ZIP — මුලු site එකම, එකක් නෑර:
+ * APP RECOVERY ZIP — managed application data/source, not provider infrastructure:
  *   · schema.sql   (tables + RLS + functions + live chat DB logic)
  *   · database.sql (managed app tables + file bytes + profile-based login recovery)
  *   · Members Register + Voters Register — XLSX + CSV
@@ -1150,7 +1169,7 @@ export async function recordBackupHistory(input: {
 export async function generateBackupZip(
   onProgress: (msg: string, pct: number) => void,
   opts?: {
-    encryptPassword?: string; // දීලා ඇත්නම් database.sql එක AES-GCM වලින් encrypt වේ
+    encryptPassword?: string; // seals complete ZIP plus sensitive inner packets
     client?: BackupClient; // server scheduled-backup එක service-role client එක inject කරයි
     assetBaseUrl?: string; // Format v3: public/ assets fetch කරන site base URL එක (නැත්නම් browser origin/env)
     cronSecret?: string; // Server backup (scheduled) එකේදී schema.sql ගන්න x-backup-secret
@@ -1181,7 +1200,7 @@ export async function generateBackupZip(
   }
 
   // 1) database.sql (images base64 + login accounts සමඟ)
-  const { sql, tableCounts, imageCount, registerRows, siteAssets, mediaRows, mediaAudit, uninstalledFeatures, loginRecovery } = await generateBackupSql(
+  const { sql, profileIds, tableCounts, imageCount, registerRows, siteAssets, mediaRows, mediaAudit, uninstalledFeatures, loginRecovery } = await generateBackupSql(
     (msg, pct) => onProgress(msg, Math.round(pct * 0.72)),
     opts?.client,
     opts?.assetBaseUrl,
@@ -1200,7 +1219,14 @@ export async function generateBackupZip(
     await addFile(ENCRYPTED_MEDIA_PATH, await encryptMediaPackage(mediaRows, mediaAudit, opts.encryptPassword), true);
   }
 
-  await addFile("LOGIN-RECOVERY.json", JSON.stringify({ ...loginRecovery, note: "Counts only; no emails or passwords. This is NOT a complete Supabase Auth dump. Fresh-target restore requires matching Auth users from a separate trusted Auth backup/provisioning; passwords are never exported; restore Auth separately or provision/reset accounts. Browser Import does not create auth.users or restore provider config, MFA, sessions or hosting env." }, null, 2));
+  if (opts?.encryptPassword) {
+    const packets = await exportAuthPackets(opts.encryptPassword, profileIds, opts.assetBaseUrl, opts.cronSecret);
+    const index = packets.map((packet, i) => ({ path: `auth/ACCOUNTS-${String(i).padStart(6,'0')}.enc`, ids: packet.ids }));
+    for (let i=0;i<packets.length;i++) await addFile(index[i].path, packets[i].envelope, true);
+    await addFile("auth/INDEX.json", JSON.stringify({ format: "mpcs-auth-index-v1", packets: index }));
+    Object.assign(loginRecovery, { recoverable: profileIds.length, missingCredentials: 0, browserImportCreatesAuthUsers: true, scope: "encrypted-auth-hashes" });
+  }
+  await addFile("LOGIN-RECOVERY.json", JSON.stringify({ ...loginRecovery, note: "Encrypted Auth packets allow root-superadmin server-side missing-account recovery with original IDs/password hashes. Existing Auth users/passwords are never overwritten. Plain/legacy backups have no Auth packet. Not a full Auth dump: MFA, sessions, provider/hosting configuration are not restored." }, null, 2));
 
   await addFile("MEDIA-VERIFICATION.json", JSON.stringify({ ...mediaAudit, implementation: "encrypted-media-timer-v2", generatedAt, encrypted: !!opts?.encryptPassword, location: opts?.encryptPassword ? "Image bytes are inside encrypted-media/ALL-IMAGES.enc AND encrypted database.sql. Use Admin Backup Preview with the encryption password, or select ALL-IMAGES.enc to verify/view images without SQL or RESTORE." : "Image bytes are in database.sql and media/ or site-assets/public/." }, null, 2));
 
@@ -1217,9 +1243,11 @@ export async function generateBackupZip(
       const sqlSources = ["supabase/schema.sql", ...Array.from(
         schemaText.matchAll(/^-- BEGIN BACKUP SQL SOURCE: (supabase\/[a-zA-Z0-9_./-]+\.sql)$/gm), match => match[1]
       )];
+      const individualSql = separateBackupSqlSources(schemaText);
+      for (const file of individualSql) await addFile(`sql/${file.path}`, file.content);
       await addFile("SQL-INVENTORY.json", JSON.stringify({
         version: 1, generatedAt, schemaFile: "schema.sql", schemaSha256,
-        sourceFiles: sqlSources, dataFile: "database.sql", dataEncrypted: !!opts?.encryptPassword,
+        sourceFiles: sqlSources, individualFiles: individualSql.map(file => ({source: file.path, archivePath: `sql/${file.path}`, sha256: files[`sql/${file.path}`].sha256})), dataFile: "database.sql", dataEncrypted: !!opts?.encryptPassword,
         execution: "Owner-reviewed manual SQL only; Browser Import never executes SQL.",
         scope: "Repository-managed SQL under supabase/. Not a live PostgreSQL object dump or hosting/environment backup.",
       }, null, 2));
@@ -1228,11 +1256,13 @@ export async function generateBackupZip(
         "",
         "මෙම build එකේ SQL sources: " + sqlSources.join(", "),
         "schema.sql එකේ canonical schema සහ ඉහත supplemental SQL සියල්ල ඇතුළත් වේ.",
+        "sql/supabase/ යටතේ එක් එක් original SQL source file එක වෙන වෙනම ඇත (exact source bytes/hash).",
+        "Combined schema.sql හෝ individual sources යන ක්‍රම දෙකෙන් එකක් owner review කර තෝරන්න; දෙකම නැවත නැවත run නොකරන්න.",
         "Mandatory registration email, areas, Gazette/access, chat, RLS/functions/triggers සහ backup timer SQL ඇතුළත් වේ.",
         "",
         "1) මුලින් පවතින database/storage එකේ ආරක්ෂිත backup එකක් ගන්න. SQL review කර isolated project එකක පරීක්ෂා කරන්න.",
         "2) අලුත් Supabase project එකකදී database owner ලෙස SQL Editor තුළ schema.sql මුලින් run කරන්න.",
-        "3) Matching Auth user IDs වෙනම restore/provision කළ පසු දත්ත restore කරන්න: Admin Browser Import හෝ owner-reviewed database.sql ක්‍රමයෙන් එකක් තෝරන්න.",
+        "3) නව Auth backup SQL setup සහ root-superadmin login තහවුරු කර encrypted ZIP Import කරන්න (missing Auth accounts මුලින් restore වේ): Admin Browser Import හෝ owner-reviewed database.sql ක්‍රමයෙන් එකක් තෝරන්න.",
         "   Encrypted database.sql එක SQL Editor තුළ සෘජුව run නොකරන්න; app එකෙන් නිවැරදි password එක දී decrypt/verify කරන්න.",
         "4) Existing project update එකකට schema.sql හි අදාළ canonical update blocks review කර run කරන්න; දත්ත import කිරීම අනිවාර්ය නැත.",
         "5) schema.sql හි timer installer ඇතුළත් බැවින් site-source/supabase/scheduled-backup.sql නැවත වෙනම run කිරීම අවශ්‍ය නැත.",
@@ -1247,6 +1277,65 @@ export async function generateBackupZip(
     }
     else throw new Error("Canonical schema is empty/incomplete");
   } catch (e) { throw new Error(`Full backup stopped — schema.sql: ${(e as Error).message}`); }
+
+  const externalRecovery = buildExternalRecoveryInventory();
+  const responsibilities = {
+    version:1,
+    automaticAfterUserAction:[
+      "Export installed managed tables, tracked file bytes and source/assets into the backup",
+      "Encryption ON: seal the complete ZIP; correct password decrypts and verifies it",
+      "Offline tool command: verify/decrypt/materialize files only; never execute imported code/SQL",
+      "Confirmed Admin Import: upload supported media, restore selected data/settings and recover missing supported Auth accounts only",
+      "Member sessions: server-signed six-hour absolute login window; staff roles exempt",
+    ],
+    manualOwnerAdmin:[
+      "Save trusted recovery tool and decryption password separately before losing the site",
+      "Create/recover target provider projects, environment keys, DNS/TLS and provider/MFA access",
+      "Review/install schema/storage SQL and reconcile root/bootstrap IDs and emails",
+      "Review recovered source, install dependencies, build and deploy it (including /hub HTML route)",
+      "Select a trusted ZIP, enter relevant import/encryption passwords, review preview and explicitly confirm restore",
+      "Verify real users/files/provider delivery and repair the target backup timer URL before production use",
+    ],
+    neverAutomatic:["Execute uploaded SQL/code", "Overwrite existing Auth passwords", "Recreate absent legacy file bytes", "Recreate provider/DNS/MFA infrastructure"],
+  };
+  await addFile("recovery/RESPONSIBILITIES.json", JSON.stringify(responsibilities,null,2));
+  await addFile("recovery/AUTOMATIC-STEPS-SI.txt", [
+    "ස්වයංක්‍රීයව සිදුවන දේ — අදාළ user/admin ක්‍රියාවෙන් පසු පමණි",
+    "Export ඔබන විට managed tables/source/public assets/tracked file bytes එකතු වේ.",
+    "Encryption ON නම් මුළු ZIP එක encrypt වේ; නිවැරදි password දුන් පසු decrypt/integrity check වේ.",
+    "Offline tool command එකෙන් verify/decrypt/file reconstruction පමණක් සිදුවේ; SQL/code execute නොවේ.",
+    "Preview review කර Admin Restore confirm කළ පසු selected data/settings/media සහ missing-only supported Auth restore වේ.",
+    "Source නැවත build/deploy කළ පසු /hub, /en/hub, /si/hub එකම Hub document එක serve කරයි; Browser Import source deploy නොකරයි.",
+    "නව member logins සඳහා පැය හයක absolute session deadline source code එකේ ඇත; admins/superadmins exempt වේ.",
+  ].join("\n"));
+  await addFile("recovery/MANUAL-ADMIN-STEPS-SI.txt", [
+    "Owner / Admin අතින් කළ යුතු දේ",
+    "1. Trusted recovery tool, backup ZIP සහ password වෙන වෙනම ආරක්ෂා කරන්න.",
+    "2. Target Supabase/hosting/env/DNS/provider/MFA setup සකස් කරන්න; template එක actual credential backup එකක් නොවේ.",
+    "3. Schema/storage SQL review කර owner ලෙස apply කරන්න; root/bootstrap identity conflicts විසඳන්න.",
+    "4. Source review කර dependency install/build/deploy කරන්න. Hub source file පිටපත source package තුළ ඇත.",
+    "5. Admin Import තුළ file/passwords තෝරා preview review කර explicit restore confirm කරන්න.",
+    "6. Real logins/files/roles, SMTP/MEGA සහ timer URL/execution verify කරන්න. Safe isolated rehearsal එකක් කරන්න.",
+    "Legacy member sessions without the new signed window require a fresh login after deployment; staff are exempt. Live sessions are not backed up.",
+    ...responsibilities.neverAutomatic.map(item => "ස්වයංක්‍රීය නොවේ: " + item),
+  ].join("\n"));
+
+  await addFile("recovery/EXTERNAL-SERVICES.json", JSON.stringify(externalRecovery, null, 2));
+  await addFile("recovery/ENVIRONMENT-TEMPLATE.txt", [
+    "# TEMPLATE ONLY — contains NO real environment values. NOT an exported environment backup.",
+    "# Fill target-project values in the hosting dashboard; never commit this completed file.",
+    "NEXT_PUBLIC_SUPABASE_URL=", "NEXT_PUBLIC_SUPABASE_ANON_KEY=", "SUPABASE_SERVICE_ROLE_KEY=", "MEMBER_SESSION_SIGNING_KEY=", "GEMINI_API_KEY=",
+    "# MEMBER_SESSION_SIGNING_KEY is server-only. Set one stable random key on all instances, or use the service-role fallback. Rotation requires member sign-in again.",
+    "# Do not copy original project service-role keys to an unrelated target.",
+  ].join("\n"));
+  await addFile("recovery/MANUAL-SETUP-SI.txt", [
+    "මෙම ගොනු checklist පමණයි; provider credentials/configuration export එකක් නොවේ.",
+    "SQL/source Browser Import තුළ ස්වයංක්‍රීයව run/deploy නොවේ.",
+    "sql/supabase/ හි original SQL files සහ root schema.sql combined එක දෙකම ඇත; owner review කර එක ක්‍රමයක් තෝරන්න.",
+    "මුල් Excel bytes ලබාගත හැක්කේ private register-originals තුළ ගබඩා කළ uploads සඳහා පමණයි; පැරණි originals නැවත upload කරන්න.",
+    ...externalRecovery.manualOnly.map(item => `${item.item}: ${item.action}`),
+    "Environment/provider MFA recovery files මෙම app එකේ public storage එකට upload නොකරන්න; වෙනම encrypted owner backup තබන්න.",
+  ].join("\n"));
 
   // 1c) Format v3 — SITE DESIGN / UPDATE PACKAGE:
   //     • site-assets/public/… = public/ files ටිකම (uploaded icons ඇතුළුව) —
@@ -1268,6 +1357,39 @@ export async function generateBackupZip(
     await addFile(`site-assets/public/${asset.path}`, b64ToBytes(asset.b64).buffer as ArrayBuffer, true);
   }
   for (const f of siteSourceFiles) await addFile(`site-source/${f.path}`, f.content);
+  const offlineTool = siteAssets.find(asset => asset.path === "recovery/recover-backup.mjs");
+  if (!offlineTool) throw new Error("Full backup stopped: offline recovery tool is missing");
+  await addFile("recovery/recover-backup.mjs", b64ToBytes(offlineTool.b64).buffer as ArrayBuffer);
+  await addFile("recovery/RESTORABILITY.json", JSON.stringify({
+    version: 1, scope: "Application recovery; not a complete provider/infrastructure snapshot",
+    standaloneTool: "recovery/recover-backup.mjs", toolMustBeSavedSeparatelyBeforeSiteLoss: true,
+    toolRequires: "Node.js 20+; no npm/site/API needed for decrypt/verify/materialize",
+    encryptionPasswordRequired: !!opts?.encryptPassword,
+    codeSqlAutoExecution: false, completeProviderRecovery: false,
+    prerequisites: ["Trusted tool + archive + separately stored decryption password", "Target Supabase and owner access", "Root/bootstrap identity reconciliation", "Target environment keys and hosting/dependency installation", "Provider/DNS/MFA recovery where applicable", "Timer target URL/installer review and real restore rehearsal"],
+    legacyWorkbookBytesReconstructed: false,
+  }, null, 2));
+  await addFile("recovery/START-HERE-SI.txt", [
+    "APP DISASTER RECOVERY — මුලින් කියවන්න",
+    "මෙය app recovery package එකක්; provider infrastructure snapshot එකක් නොවේ.",
+    "0) Site එක තිබෙන විට Admin Backup පිටුවෙන් offline tool එක වෙනම download කර backup ZIP/password සමඟ වෙන වෙනම ආරක්ෂා කරන්න.",
+    "1) පැරණි site/GitHub නොමැතිවත් Node.js 20+ ඇති machine එකක: node recover-backup.mjs BACKUP.zip NEW_FOLDER",
+    "   Password එක hidden prompt එකට දෙන්න; command-line argument එකක් ලෙස නොදෙන්න. Tool එක built-ins පමණක් භාවිත කරයි; npm/network අවශ්‍ය නැහැ.",
+    "   Tool එක manifest/path/hash/size verify කර project/ හා archive/ files පමණක් ලියයි. SQL, JS, npm හෝ shell run නොකරයි.",
+    "   NEW_FOLDER කලින් තිබිය නොහැක. Output එකේ private decrypted SQL තිබේ; එය public/git වෙත දාන්න එපා.",
+    "2) Recovered project/ එකේ source review කරන්න. Target env keys hosting dashboard එකේ යොදන්න; archive හි template එකේ real values නැහැ.",
+    "3) Owner ලෙස target Supabase schema/storage review කර install කරන්න. Combined archive/schema.sql හෝ individual sql/supabase sources යන ක්‍රමයෙන් එකක් තෝරන්න.",
+    "4) Bootstrap root account ID/email archived identity සමඟ reconcile කරන්න. Canonical schema seed account එක archived root එකට සමාන ID යැයි නොසලකන්න.",
+    "   Existing accounts/passwords overwrite නොවේ; conflicting IDs/emails/root flags auto-resolve නොවේ. Owner-managed Auth/MFA recovery අවශ්‍ය තැන් විසඳන්න.",
+    "5) Trusted project/ තුළ npm ci සහ npm run build කර deploy කරන්න. මෙයට dependency registry access හෝ වෙනම offline dependency cache අවශ්‍යයි.",
+    "6) Verified target root-superadmin ලෙස Admin Import එකෙන් original backup ZIP එක import කරන්න; missing-only Auth recovery confirm කරන්න.",
+    "   DATABASE-REVIEW.sql එක manual alternative එකක් පමණයි; එය Auth accounts/passwords නොසාදයි. Browser Import සමඟ data දෙවරක් run නොකරන්න.",
+    "7) Logins/roles, member counts/rows, settings, actual images/private files/original workbook bytes සහ routes verify කරන්න.",
+    "8) SMTP/MEGA provider access, DNS/TLS සහ timer target URL install/repair අතින් තහවුරු කරන්න. Pending mail queues/runtime locks review කරන්න.",
+    "   Fresh-project timer SQL පැරණි deployment URL වෙත යොමුවිය හැක; owner විසින් target URL review කළ යුතුයි.",
+    "9) Test restore එක isolated project එකක සාර්ථක වූ පසු පමණක් production recovery සඳහා විශ්වාස කරන්න.",
+  ].join("\n"));
+
 
   // Convenient binary copies (Board photos are visible under media/board/).
   // Encrypted backups MUST NOT leak private files outside encrypted database.sql.
@@ -1323,6 +1445,8 @@ export async function generateBackupZip(
       "",
       "මේ ZIP එකේ app backup inventory:",
       "  • SQL-INVENTORY.json / SQL-INSTALLATION-SI.txt — SQL sources, hash සහ owner-run උපදෙස්",
+      "  • sql/supabase/ — එක් එක් repository SQL source වෙන වෙනම; root schema.sql combined එකත් ඇත",
+      "  • recovery/ — external-service checklist සහ හිස් environment template (actual env export නොවේ)",
       "  • schema.sql            — database ව්‍යුහය: tables + RLS + functions (live chat logic ඇතුළුව)",
       "  • database.sql          — සියලු installed app data: tables " + Object.keys(tableCounts).length + "ම (members, voters, settings, emails,",
       "                          board, business, news, gallery, messages, live chat, applications,",
@@ -1337,7 +1461,7 @@ export async function generateBackupZip(
       "  • Members-Register.xlsx — සියලු සාමාජික විස්තර (" + members.length + " පේළි)",
       "  • Voters-Register.xlsx  — සියලු ඡන්ද හිමි විස්තර (" + voters.length + " පේළි)",
       "  • Members-Register.csv / Voters-Register.csv — UTF-8 CSV",
-      "  • LOGIN-RECOVERY.json    — profiles credential recovery ගණන/අඩුපාඩු; මෙය full Supabase Auth dump එකක් නොවේ",
+      "  • LOGIN-RECOVERY.json    — recovery coverage; encrypted backups වල auth/ packets මඟින් missing-only Auth restore",
       "  • manifest.json         — backup දිනය/version, table row ගණන, file hashes (integrity පරීක්ෂාවට)",
       "  • site-source/BACKUP_INVENTORY_SI.md — සම්පූර්ණ inventory, fixes හා සීමා (සිංහල)",
       "  • RECOVERY.txt          — හදිසි අවස්ථා checklist (site එක තියන තැන් + ගොඩගන්නා හැටි)",
@@ -1352,16 +1476,17 @@ export async function generateBackupZip(
       "     Gazette-v2 සහ signup-area SQL update target එකේ පළමුව install කරන්න; නැත්නම් preflight එක import නවත්වයි.",
       "  B) අලුත්ම Supabase project එකකට restore කරනවා නම්:",
       "     1) Supabase SQL Editor එකේ schema.sql එක මුලින්ම run කරන්න",
-      "     2) ඊට පස්සේ database.sql එක run කරන්න (Auth users/IDs වෙනම restore/provision කර තිබිය යුතුයි)",
-      "     3) Site එකේ env අලුත් project එකට මාරු කර පරණ superadmin password එකෙන්ම login වෙන්න",
-      "     4) Admin → Backup & Restore → Import එකෙන් මේ ZIP එක එක් වරක් තෝරන්න (images storage එකට යයි)",
+      "     2) Target root-superadmin access/identity conflicts owner විසින් සූදානම් කරන්න; manual SQL restore එකකට matching Auth IDs වෙනම provision කරන්න",
+      "     3) Site env අලුත් project එකට මාරු කර redeploy කර verified target root-superadmin ලෙස login වෙන්න",
+      "     4) Admin → Backup & Restore → Import එකෙන් encrypted ZIP එක තෝරන්න; missing-only Auth recovery confirm කර data/media import කරන්න",
       "",
-      "සීමා: මුල් Excel workbook එක server එකේ ගබඩා කර නැත්නම් එහි formatting/macros නොමැත; registers data වලින් නැවත හදයි.",
+      "මුල් Excel bytes: update පසු manual uploads private register-originals හි metadata/hash සමඟ ගබඩා වේ; එවිට original bytes backup/restore වේ.",
+      "පැරණි uploads වල ගබඩා නොකළ original formatting/macros මවාගත නොහැක; මුල් file නැවත upload කරන්න. Generated registers වෙනම ඇත.",
       "Supabase Auth MFA/sessions/OAuth/provider config, arbitrary other buckets, old backup ZIP files, hosting env/secrets/DNS දත්ත dump එකක් නොවේ.",
-      "Fresh project: Supabase Auth වෙනම restore/provision කර matching IDs තහවුරු කරන්න. Passwords export නොවේ; reset/invite flow භාවිත කරන්න.",
+      "Fresh project: encrypted Auth packets + root-superadmin server restore මඟින් missing-only password recovery කළ හැක. Plain/legacy backup වලට වෙනම Auth recovery අවශ්‍යයි.",
       "Import එකෙන් database structure/source code/env apply නොවේ: canonical schema.sql run කර source නැවත deploy කළ යුතුයි.",
       "Database writes are not a transaction. Keep the safety ZIP; a failed restore may need recovery from it.",
-      "⚠ ආරක්ෂාව: මේ ZIP එකේ user login passwords + Gemini API key අඩංගුයි — ගොනුව රහසිගතව තබා ගන්න!",
+      "⚠ ආරක්ෂාව: මේ ZIP එකේ sensitive app secrets සහ encrypted Auth hashes තිබිය හැක — ගොනුව සහ encryption password වෙන වෙනම ආරක්ෂා කරන්න!",
       "🌐 Site design එක: මේ ZIP එකේ site-assets/ + site-source/ folders දෙකේ අලුත්ම",
       "   CSS, mouse-cursor animation, icons සහ design source files ටික ඇත. ඒම site",
       "   එකේම Import කළාම දත්ත/settings/images + site icons/images ටික restore වේ",

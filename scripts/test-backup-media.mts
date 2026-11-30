@@ -1,11 +1,24 @@
 import assert from 'node:assert/strict';
-import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync, cpSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, dirname } from 'node:path';
+import { join, dirname, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import JSZip from 'jszip';
+import { sealAuthRecovery, openAuthRecovery } from '../src/lib/backup-auth-recovery';
+import { readAuthPackets } from '../src/lib/backup-auth-client';
 import { openBackupArchive, WHOLE_ARCHIVE_PATH } from '../src/lib/backup-whole-archive';
-import { PGlite } from '@electric-sql/pglite';
+// Keep each real PostgreSQL WASM allocation out of the large ZIP test process.
+// The worker performs actual SQL; it is not a mocked database.
+import {fork} from 'node:child_process';
+class PGlite {
+ private child:ReturnType<typeof fork>;
+ private next=0;private pending=new Map<number,{resolve:(value:any)=>void;reject:(error:Error)=>void}>();
+ constructor(){globalThis.gc?.();this.child=fork(resolve('scripts/fixture-postgres-worker.cjs'),[],{execArgv:['--max-old-space-size=128'],stdio:['ignore','ignore','inherit','ipc']});this.child.on('error',error=>{for(const p of this.pending.values())p.reject(error);this.pending.clear();});this.child.on('message',(message:any)=>{const p=this.pending.get(message.id);if(!p)return;this.pending.delete(message.id);message.error?p.reject(new Error(message.error)):p.resolve(message.value);});this.child.on('exit',(code,signal)=>{for(const p of this.pending.values())p.reject(new Error('PostgreSQL fixture worker exited: '+code+' '+signal));this.pending.clear();});}
+ private call(method:string,...args:any[]):Promise<any>{return new Promise((resolve,reject)=>{const id=++this.next;this.pending.set(id,{resolve,reject});this.child.send({id,method,args});});}
+ exec(sql:string){return this.call('exec',sql);}
+ query(sql:string,params:any[]=[]){return this.call('query',sql,params);}
+ async close(){if(!this.child.connected)return;const exited=new Promise<void>(resolve=>this.child.once('exit',()=>resolve()));await this.call('close');await exited;globalThis.gc?.();}
+}
 import { verifyBackupArchive } from '../src/lib/backup-archive-security';
 process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://backup-source.invalid';
 process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'dummy-anon';
@@ -22,6 +35,8 @@ const { SITE_SOURCE_FILES, SITE_PACKAGE_VERSION } = await import('../src/lib/sit
 const { BACKUP_SQL_SUPPLEMENTS } = await import('../src/lib/backup-sql-supplements.generated');
 const combinedSchema = readFileSync('supabase/schema.sql','utf8') + BACKUP_SQL_SUPPLEMENTS.map(file => `\n\n-- BEGIN BACKUP SQL SOURCE: ${file.path}\n${file.content}\n-- END BACKUP SQL SOURCE: ${file.path}\n`).join('');
 const { REGISTRATION_AREAS, registrationAreaCounts, UNSPECIFIED_AREA } = await import('../src/lib/registration-areas');
+const volumeOnly=process.argv.includes('--volume-only');
+const FIXTURE_ROWS=volumeOnly?52_013:2_003;
 let passed = 0;
 const pass = (name: string) => { passed++; console.log(`PASS ${name}`); };
 type Row = Record<string, any>;
@@ -38,6 +53,12 @@ globalThis.fetch = (async (url: any, init?: RequestInit) => {
   const u = new URL(String(url), 'https://fixture-site.invalid');
   assert(['fixture-site.invalid', 'backup-source.invalid'].includes(u.hostname), `Unexpected HTTP request ${u.hostname}`);
   if (u.pathname === '/rest/v1/') return Response.json({ definitions: {} });
+  if (u.pathname === '/api/backup/auth') {
+    const body=JSON.parse(String(init?.body));assert.equal(body.action,'export');
+    const profiles=source.tables.get('profiles')!.slice(body.offset,body.offset+500);
+    const users=profiles.map(row=>({id:row.id,email:String(row.id)+'@members.mpcs.lk',password_hash:'$2b$10$'+'a'.repeat(53),email_confirmed:true,mfa_enabled:false,banned_until:null}));
+    return Response.json({envelope:await sealAuthRecovery(users,body.password),ids:users.map(u=>u.id),count:users.length,nextOffset:users.length===500?body.offset+500:null});
+  }
   if (u.pathname === '/api/backup/schema') return schemaFailure ? new Response('denied', { status: 403 }) : new Response(combinedSchema);
   if (u.pathname === '/api/backup/site-source') return Response.json({ version: SITE_PACKAGE_VERSION, files: snapshotFailure ? [] : SITE_SOURCE_FILES });
   if (u.pathname === '/auth/v1/user') return Response.json({ id: '12345678-1234-1234-1234-123456789abc' });
@@ -45,7 +66,7 @@ globalThis.fetch = (async (url: any, init?: RequestInit) => {
   assert(PUBLIC_ASSET_FILES.includes(decodeURIComponent(u.pathname.slice(1))), `Unexpected fixture asset ${u.pathname}`);
   if (u.pathname === httpFailure) return new Response('not found', { status: 404 });
   const assetPath = decodeURIComponent(u.pathname.slice(1));
-  const assetBytes = ['images/mail-approved.png', 'images/mail-notification.png'].includes(assetPath)
+  const assetBytes = ['images/mail-approved.png', 'images/mail-notification.png', 'recovery/recover-backup.mjs'].includes(assetPath)
     ? new Uint8Array(readFileSync('public/' + assetPath)) : imageBytes;
   return new Response(assetBytes, { headers: { 'Content-Type': 'image/png' } });
 }) as typeof fetch;
@@ -139,6 +160,22 @@ async function reexport(db: FakeDB) {
 }
 
 const source = new FakeDB('https://backup-source.invalid');
+// Synthetic only: passwords deliberately resemble media URLs/JSON/inline data.
+const secretRows = [
+ {key:'mega_email',value:'synthetic-mega@example.invalid'},
+ {key:'mega_password',value:'  https://secrets-never-fetch.invalid/password.png  '},
+ {key:'smtp_host',value:'smtp.example.invalid'}, {key:'smtp_port',value:'587'},
+ {key:'smtp_user',value:'synthetic-smtp@example.invalid'}, {key:'smtp_pass',value:externalUrl},
+ {key:'smtp_from_name',value:'Synthetic Sender'}, {key:'smtp_from_email',value:'sender@example.invalid'}, {key:'smtp_secure',value:'false'},
+ {key:'backup_encryption_password',value:encodedUrl},
+ {key:'backup_import_password',value:JSON.stringify({image:relativeUrl})},
+ {key:'backup_download_password',value:'data:image/png;base64,'+Buffer.from(imageBytes).toString('base64')},
+ {key:'backup_cron_secret',value:'synthetic-cron-value'},
+ {key:'unknown_future_secret',value:"සිංහල O'Brien \n \\ \"quoted\""},
+];
+source.tables.set('backup_secrets',structuredClone(secretRows));
+const {parseScheduleSettings,parseScheduleSecrets,scheduleSettingsRows} = await import('../src/lib/scheduled-backup');
+const scheduleFixture={enabled:true,intervalHours:1,anchorDate:'2026-10-18',savedAt:'2026-10-18T04:00:00Z',toSupabase:true,toMega:true,keepCount:350,megaFolder:'Synthetic Backups',encrypt:true};
 const seedFile = (key: string, bytes = imageBytes, bucket = 'site-images') => source.files.set(`${bucket}/${key}`, { bytes, type: 'image/png' });
 seedFile(encodedKey); source.files.get(`site-images/${encodedKey}`)!.type = 'application/octet-stream'; seedFile('empty.bin', new Uint8Array()); seedFile('board/signed.png'); seedFile('a/b/c/d/e/f/g/h/deep.png'); seedFile('private.pdf', new Uint8Array([37, 80, 68, 70, 45]), 'private-docs');
 source.tables.set('profiles',[...REGISTRATION_AREAS.map((area,index)=>({id:index===0?'77777777-7777-4777-8777-777777777777':`70000000-0000-4000-8000-${String(index).padStart(12,'0')}`,full_name:`Area backup fixture ${index}`,nic:String(123456789000+index),phone:'0771234567',role:'member',area})),{id:'88888888-8888-4888-8888-888888888888',full_name:'Legacy fixture',nic:'123456789012',phone:'0771234567',role:'member',area:null}]);
@@ -173,14 +210,22 @@ source.tables.get('gazette_access_requests')!.push(
 source.tables.get('gazette_access_mail')!.push(
  {id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:requested:user',user_id:secondMember,request_id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',event:'requested',audience:'user',email:'pending@example.com',recipients:['pending@example.com'],accepted:['pending@example.com'],sent_at:'2026-10-18T01:00:02Z',cancelled_at:null,attempts:1,next_attempt_at:'2026-10-18T01:00:00Z',lease_id:null,lease_until:null,last_error:''},
  {id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb:approved:admin',user_id:thirdMember,request_id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',event:'approved',audience:'admin',email:'revoked@example.com',recipients:['admin@example.com'],accepted:[],sent_at:null,cancelled_at:'2026-10-18T03:00:00Z',attempts:0,next_attempt_at:'2026-10-18T02:01:00Z',lease_id:null,lease_until:null,last_error:''});
+source.tables.set('bot_usage_sessions',[{id:'11111111-aaaa-4aaa-8aaa-111111111111',first_seen:'2026-10-18T00:00:00Z',last_seen:'2026-10-18T01:00:00Z',active_until:'2099-01-01T00:00:00Z'}]);
+source.tables.set('bot_usage_events',[{id:'22222222-aaaa-4aaa-8aaa-222222222222',session_id:'11111111-aaaa-4aaa-8aaa-111111111111',language:'si',created_at:'2026-10-18T01:00:00Z'}]);
+source.tables.set('bot_api_attempts',[{id:'33333333-aaaa-4aaa-8aaa-333333333333',request_id:'22222222-aaaa-4aaa-8aaa-222222222222',key_slot:'key5',model:'fixture-model',status:200,elapsed_ms:55,prompt_tokens:42,output_tokens:17,outcome:'accepted',created_at:'2026-10-18T01:00:00Z'}]);
 const chatSessionId='cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 source.tables.set('chat_sessions',[{id:chatSessionId,session_key:'dddddddd-dddd-4ddd-8ddd-dddddddddddd',visitor_name:'සිංහල visitor',visitor_phone:'0771234567',status:'joined',agent_id:source.tables.get('profiles')![0].id,agent_name:'Officer',last_message:'අංක 1 තෝරන්න',last_at:'2026-10-18T03:00:00Z',unread_admin:2,unread_visitor:1,page:'/si',created_at:'2026-10-18T02:00:00Z'}]);
 source.tables.set('chat_messages',[{id:'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',session_key:'dddddddd-dddd-4ddd-8ddd-dddddddddddd',sender:'visitor',sender_name:'සිංහල visitor',body:'1.30n passe officer kenek contact karanna ahakida?\nඅංක 1',seen:true,created_at:'2026-10-18T02:00:01Z'}]);
 source.tables.set('live_chat_events',[{id:'ffffffff-ffff-4fff-8fff-ffffffffffff',event_type:'knowledge_ambiguous',query:'කාර්යාල දුරකථන',matched:3,session_id:'dddddddd-dddd-4ddd-8ddd-dddddddddddd',created_at:'2026-10-18T02:00:00Z'}]);
 source.tables.get('system_settings')!.push({key:'chat_ai_enabled',value:'1'},{key:'chat_bot_name',value:'Baymax'},{key:'mail_route_livechat_1',value:'officer@example.com'});
-const assertWorkflowData=(db:FakeDB)=>{for(const name of ['gazette_access_requests','gazette_access_mail','chat_sessions','chat_messages','live_chat_events'])assert.deepEqual(db.tables.get(name),source.tables.get(name),name+' changed during round trip');};
+source.tables.get('system_settings')!.push(...scheduleSettingsRows(scheduleFixture));
+const assertWorkflowData=(db:FakeDB)=>{for(const name of ['gazette_access_requests','gazette_access_mail','chat_sessions','chat_messages','live_chat_events','bot_usage_events','bot_api_attempts'])assert.deepEqual(db.tables.get(name),source.tables.get(name),name+' changed during round trip');};
 source.tables.set('site_images_backup', [{ path: encodedKey, data_base64: btoa('STALE-CACHE-IMAGE'), content_type: 'image/png' }]);
-source.tables.set('member_rows', Array.from({ length: 52_013 }, (_, i) => ({ id: i + 1, member_no: String(i + 1), full_name: 'Maduranga', nic: '123456789V', address: 'Negombo', postal_address: 'Negombo', gender: 'M', file_name: 'Register.xlsx' })));
+const {preserveRegisterOriginal}=await import('../src/lib/register-originals');
+const originalWorkbookBytes=new Uint8Array([80,75,3,4,0,255,17,12,10,13]);
+const originalMetadata=await preserveRegisterOriginal(source as any,new File([originalWorkbookBytes],'Original-Member-Workbook.xlsm',{type:'application/vnd.ms-excel.sheet.macroEnabled.12'}),'member');
+source.tables.set('data_files',[{id:'original-file-fixture',file_name:'Original-Member-Workbook',kind:'member',rows:FIXTURE_ROWS,...originalMetadata}]);
+source.tables.set('member_rows', Array.from({ length: FIXTURE_ROWS }, (_, i) => ({ id: i + 1, member_no: String(i + 1), full_name: 'Maduranga', nic: '123456789V', address: 'Negombo', postal_address: 'Negombo', gender: 'M', file_name: 'Register.xlsx' })));
 const serviceFeatures=['සිංහල සේවාව',`O'Brien, \"quoted\"`, 'back\\slash', '', 'NULL', null, 'line one\nline two', '{braces}', 'emoji 🏦'];
 source.tables.set('business_units',[{slug:'bank',name_en:'Rural Bank',active:true}]);
 source.tables.set('business_services',[{id:'99999999-9999-4999-8999-999999999999',business_slug:'bank',title_en:'Services',features_en:serviceFeatures,features_si:[],active:true}]);
@@ -188,6 +233,14 @@ const remoteReads: string[] = [];
 const reader = async (url: string) => { remoteReads.push(url); assert.equal(url, externalUrl); return { b64: btoa('EXTERNAL-BOARD-PHOTO'), type: 'image/png' }; };
 
 try {
+  const secretsOnly=new FakeDB('https://backup-source.invalid');secretsOnly.tables.set('backup_secrets',structuredClone(secretRows));
+  const isolatedSecrets=await generateBackupSql(progress,secretsOnly as any,'https://fixture-site.invalid',{readMedia:async()=>assert.fail('Credential must never trigger a remote read')});
+  assert.equal(isolatedSecrets.mediaAudit.totalFiles,PUBLIC_ASSET_FILES.length);assert(isolatedSecrets.mediaAudit.verified);
+  const secretInspection=await inspectBackupMedia(parseBackupSql(isolatedSecrets.sql),PUBLIC_ASSET_FILES);assert.equal(secretInspection.media.length,PUBLIC_ASSET_FILES.length);assert(secretInspection.audit.groups.every(g=>g.references===0));
+  const secretTarget=new FakeDB('https://secret-target.invalid');secretTarget.tables.set('backup_secrets',[{key:'target-only',value:'preserve-me'}]);
+  await restoreBackup(parseBackupSql(isolatedSecrets.sql),progress,{client:secretTarget as any,onlyTables:['backup_secrets']});
+  assert.deepEqual(secretTarget.tables.get('backup_secrets'),[{key:'target-only',value:'preserve-me'},...secretRows]);assert.equal(secretTarget.uploads.length,0);assert.equal(secretTarget.deletes.length,0);
+  pass('Credential URL/JSON/inline strings are opaque during export, preview audit and secret-only import: zero remote reads/uploads/wipes, exact values and existing keys retained');
   assert.equal(capturedMediaType({ path: 'hash-without-extension', b64: Buffer.from(imageBytes).toString('base64'), type: 'application/octet-stream' }), 'image/png');
   assert.equal(capturedMediaType({ path: 'animation-products/photo.webp', b64: btoa('fixture'), type: 'application/octet-stream' }), 'image/webp');
   pass('Generic object-store MIME headers no longer hide Board/template images from preview');
@@ -230,6 +283,44 @@ try {
   const generated = await generateBackupSql(progress, source as any, 'https://fixture-site.invalid', { readMedia: reader });
   const parsedService=parseBackupSql(generated.sql).find((row:any)=>row.table==='business_services')!;
   assert.deepEqual(parsedService.values[parsedService.cols.indexOf('features_en')],serviceFeatures);assert.deepEqual(parsedService.values[parsedService.cols.indexOf('features_si')],[]);
+  const verifyRequiredEmailRestore=async(sqlPayload:string,schemaPayload:string)=>{
+    const pg=new PGlite();
+    const ids=['77777777-7777-4777-8777-777777777777','88888888-8888-4888-8888-888888888888'];
+    try{
+      await pg.exec(`create role anon;create role authenticated;create role service_role;create schema auth;
+        create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb default '{}');
+        create function auth.uid() returns uuid language sql as $$select null::uuid$$;
+        create function public.is_admin() returns boolean language sql as $$select true$$;
+        create table public.profiles(id uuid primary key references auth.users(id),full_name text,nic text unique,phone text,auth_email text,role text default 'member',status text default 'active',password_display text default '');`);
+      const migration=schemaPayload.split('-- MEMBER REGISTRATION AREAS MIGRATION START')[1].split('-- MEMBER REGISTRATION AREAS MIGRATION END')[0];
+      await pg.exec(migration);await pg.exec(migration);
+      const privacy=schemaPayload.split('-- PASSWORD PRIVACY HARDENING START')[1].split('-- PASSWORD PRIVACY HARDENING END')[0];
+      await pg.exec(privacy);await pg.exec(privacy);
+      for(const id of ids)await pg.query('insert into auth.users(id,email) values($1,$2)',[id,id+'@members.mpcs.lk']);
+      await pg.query('insert into public.profiles(id,notification_email) values($1,null)',[ids[1]]);
+      const targetPg=new FakeDB('https://pg-email-restore.invalid');
+      targetPg.rpc=async(name:string)=>{assert(['member_registration_ready','member_notification_email_ready'].includes(name));return {data:(await pg.query('select public.'+name+'() as ready')).rows[0].ready as boolean,error:null};};
+      targetPg.from=((name:string)=>{
+        assert.equal(name,'profiles');let payload:Row[]|null=null,offset=0,end=999;
+        const query:any={upsert:(rows:Row[])=>{payload=rows;return query;},select:()=>query,range:(a:number,b:number)=>{offset=a;end=b;return query;},delete:()=>assert.fail('Profile restore must never delete accounts'),then:(resolve:any,reject:any)=>(async()=>{
+          if(payload?.length){const cols=Object.keys(payload[0]);assert(cols.every(c=>/^[a-z_]+$/.test(c)));const list=cols.map(c=>'"'+c+'"').join(',');await pg.query('insert into public.profiles ('+list+') select '+list+' from jsonb_populate_recordset(null::public.profiles,$1::jsonb) on conflict(id) do update set '+cols.filter(c=>c!=='id').map(c=>'"'+c+'"=excluded."'+c+'"').join(','),[JSON.stringify(payload)]);return {error:null,data:[]};}
+          return {error:null,data:(await pg.query('select id from public.profiles order by id limit $1 offset $2',[end-offset+1,offset])).rows};
+        })().then(resolve,reject)};return query;
+      }) as any;
+      const profileInserts=parseBackupSql(sqlPayload).filter(row=>row.table==='profiles'&&ids.includes(String(row.values[row.cols.indexOf('id')])));
+      assert.equal(profileInserts.length,2);
+      for(let round=0;round<2;round++){
+        const result=await restoreBackup(profileInserts,progress,{client:targetPg as any,onlyTables:['profiles']});assert.deepEqual(result.errors,[]);
+        const rows=(await pg.query('select id,area,notification_email from public.profiles order by id')).rows;
+        assert.equal(rows.length,2);assert.equal(rows[0].notification_email,'member@example.com');assert.equal(rows[0].area,REGISTRATION_AREAS[0]);assert.equal(rows[1].notification_email,null);assert.equal(rows[1].area,null);
+        assert((await pg.query("select password_display from public.profiles")).rows.every(row=>row.password_display===''));
+      }
+      const missing='99999999-9999-4999-8999-999999999999';
+      await assert.rejects(pg.query('insert into auth.users(id,email,raw_user_meta_data) values($1,$2,$3::jsonb)',[missing,'123456789000@members.mpcs.lk',JSON.stringify({registration_source:'public-member-v2',nic:'123456789000',full_name:'Fixture signup',phone:'0771234567',area:REGISTRATION_AREAS[0]})]),/valid registration email is required/);
+      assert.equal((await pg.query('select id from auth.users where id=$1',[missing])).rows.length,0);
+    }finally{await pg.close();globalThis.gc?.();}
+  };
+  await verifyRequiredEmailRestore(generated.sql,combinedSchema);
   const postgres=new PGlite();
   try{
     await postgres.exec('create table business_services(id uuid primary key,business_slug text,title_en text,features_en text[],features_si text[],active boolean)');
@@ -237,7 +328,7 @@ try {
     const begin=generated.sql.indexOf('INSERT INTO public.business_services '),end=generated.sql.indexOf(';\n',begin);
     await postgres.exec(generated.sql.slice(begin,end+1));
     const stored=(await postgres.query('select features_en,features_si from business_services')).rows[0];assert.deepEqual(stored.features_en,serviceFeatures);assert.deepEqual(stored.features_si,[]);
-  }finally{await postgres.close();}
+  }finally{await postgres.close();globalThis.gc?.();}
   pass('Exported business feature arrays execute in real PostgreSQL with exact Sinhala, quotes, backslashes, NULL elements, empty arrays and newlines');
   const legacyArray=parseBackupSql(`INSERT INTO public.business_services (id, features_en, features_si) VALUES ('legacy', '["old","සිංහල"]', '[]');`)[0];assert.deepEqual(legacyArray.values.slice(1),[['old','සිංහල'],[]]);
   pass('Older JSON-encoded feature-array backups decode correctly without converting JSON-looking TEXT settings');
@@ -253,11 +344,11 @@ try {
     }
     assert.equal(parseBackupSql(`INSERT INTO public.system_settings(key,value) VALUES ('json-text','{"text":true}');`)[0].values[1],'{"text":true}');
     assert.throws(()=>parseBackupSql(`INSERT INTO public.business_services(id,features_en) VALUES ('bad','{broken');`),/Invalid text\[\]/);
-  }finally{delete types.future_codec;await codecDb.close();}
+  }finally{delete types.future_codec;await codecDb.close();globalThis.gc?.();}
   pass('Schema-typed future JSON objects/arrays/scalars and multidimensional text arrays round-trip in real PostgreSQL; TEXT JSON stays text and corrupt arrays reject early');
 
 
-  assert.equal(generated.tableCounts.member_rows, 52_013); assert.equal(generated.registerRows.members.length, 52_013); pass('All 52,013 register rows survive stable paginated export');
+  assert.equal(generated.tableCounts.member_rows, FIXTURE_ROWS); assert.equal(generated.registerRows.members.length, FIXTURE_ROWS); pass(`All ${FIXTURE_ROWS.toLocaleString('en-US')} register rows survive stable paginated export`);
   const inserts = parseBackupSql(generated.sql);
   const workflowPg=new PGlite();
   const workflowTables=['gazette_access_requests','gazette_access_mail','chat_sessions','chat_messages','live_chat_events'];
@@ -283,7 +374,7 @@ try {
     // only the HTTP transport is replaced by real local PostgreSQL statements.
     for(let round=0;round<2;round++){const result=await restoreBackup(inserts,progress,{client:pgClient as any,onlyTables:workflowTables});assert.deepEqual(result.errors,[]);await checkPg();}
     pass('Actual Browser Import engine restores and re-restores workflow rows into real PostgreSQL without duplicates or changes to revocations, mail acknowledgements or chat text');
-  }finally{await workflowPg.close();}
+  }finally{await workflowPg.close();globalThis.gc?.();}
   const imageInserts = inserts.filter((r: any) => r.table === 'site_images_backup');
   const photoRows = imageInserts.filter((r: any) => r.values[r.cols.indexOf('path')] === encodedKey);
   assert.equal(photoRows.length, 1); assert.equal(photoRows[0].values[photoRows[0].cols.indexOf('data_base64')], Buffer.from(imageBytes).toString('base64'));
@@ -374,9 +465,10 @@ try {
 
 
   assert(target.tables.get('membership_applications')![0].document.includes('/object/sign/private-docs/')); pass('Referenced private documents stay in their original bucket; restore does not make them public');
-  const verified = await verifyRestore({ member_rows: 52_013, gallery_items: 0 }, target as any);
+  const verified = await verifyRestore({ member_rows: FIXTURE_ROWS, gallery_items: 0 }, target as any);
   assert(verified.every((r: any) => r.ok));
-  target.tables.set('member_rows', [{ id: 1 }]); assert.equal((await verifyRestore({ member_rows: 52_013 }, target as any))[0].ok, false); pass('Restore count verification rejects one row when 52,013 were expected');
+  target.tables.set('member_rows', [{ id: 1 }]); assert.equal((await verifyRestore({ member_rows: FIXTURE_ROWS }, target as any))[0].ok, false); pass(`Restore count verification rejects one row when ${FIXTURE_ROWS.toLocaleString('en-US')} were expected`);
+  if(volumeOnly){console.log(`\n${passed} full-volume export/import tests passed (52,013 rows; separate process from exhaustive ZIP permutations).`);process.exit(0);}
 
   const incompleteAudit = await inspectBackupMedia(inserts.filter((r: any) => !(r.table === 'site_images_backup' && r.values[r.cols.indexOf('path')] === 'chat/avatar.webp')), PUBLIC_ASSET_FILES);
   assert.equal(incompleteAudit.audit.verified, false); assert.equal(incompleteAudit.audit.groups.find((g: any) => g.category === 'bot')!.missing, 1);
@@ -452,7 +544,7 @@ try {
     await galleryPg.exec("insert into gallery_items values('gallery-one')");
     for(const row of remapGalleryCommentItems(gallery.tables.get('gallery_items')!,gallery.tables.get('gallery_comments')!))await galleryPg.query('insert into gallery_comments values($1,$2,$3)',[row.id,row.item_id,row.parent_id]);
     assert.equal((await galleryPg.query('select * from gallery_comments')).rows.length,2);
-  }finally{await galleryPg.close();}
+  }finally{await galleryPg.close();globalThis.gc?.();}
   pass('Remapped Gallery comments/replies satisfy real PostgreSQL item and parent foreign keys');
   const whole=new FakeDB('https://backup-source.invalid');
   for(const table of BACKUP_TABLES)if(table.name!=='site_images_backup')whole.tables.set(table.name,[{[table.pk]:table.pk==='id'?'66666666-6666-4666-8666-666666666666':`fixture-${table.name}`}]);
@@ -470,7 +562,17 @@ try {
   const zip = await JSZip.loadAsync(await (await generateBackupZip(progress, zipOptions)).arrayBuffer());
   assert.deepEqual(await zip.file(`media/${encodedKey}`)!.async('uint8array'), imageBytes);
   const manifest = JSON.parse(await zip.file('manifest.json')!.async('string'));
+  for(const file of [{path:'supabase/schema.sql',content:readFileSync('supabase/schema.sql','utf8')},...BACKUP_SQL_SUPPLEMENTS])assert.equal(await zip.file('sql/'+file.path)!.async('string'),file.content);
+  const externalRecovery=JSON.parse(await zip.file('recovery/EXTERNAL-SERVICES.json')!.async('string'));assert.equal(externalRecovery.automaticExecution,false);assert.equal(externalRecovery.manualOnly.find((item:any)=>item.item==='hosting-environment').included,false);
+  assert(zip.file('recovery/MANUAL-SETUP-SI.txt'));
+  pass('Actual ZIP includes each repository SQL source separately with exact bytes plus combined schema and an honest no-auto-execution external recovery checklist');
   assert(await verifyBackupArchive(zip,manifest));pass('Real generated full ZIP passes the same strict archive security verifier used by Browser Import');
+  const recoveryGuide=await zip.file('RECOVERY.txt')!.async('string');
+  assert(recoveryGuide.includes('Existing accounts/passwords overwrite නොවේ'));
+  assert(recoveryGuide.includes('Manual database.sql restore ක්‍රමය Auth accounts/passwords නොසාදයි'));
+  assert(!recoveryGuide.includes('login accounts password සහිතව'));assert(!recoveryGuide.includes('පරණ superadmin password එකෙන් login'));
+  // Canonical recovery checklist must not promise unattended bootstrap or password rollback.
+  pass('Generated recovery checklist requires target-root bootstrap and distinguishes encrypted missing-only Auth recovery from manual SQL/legacy imports');
   const loginAudit=JSON.parse(await zip.file('LOGIN-RECOVERY.json')!.async('string'));assert.deepEqual(manifest.loginRecovery,generated.loginRecovery);assert.equal(loginAudit.missingCredentials,REGISTRATION_AREAS.length+1);assert.equal(loginAudit.browserImportCreatesAuthUsers,false);assert(!JSON.stringify(loginAudit).includes('@members'));
   pass('Full ZIP and manifest expose accurate non-sensitive login recovery limits and missing-credential counts');
 
@@ -481,6 +583,10 @@ try {
   assert(!JSON.stringify(verifiedInventory).includes('not-a-real-token')); assert(!JSON.stringify(verifiedInventory).includes(encodedKey));
   pass('Full ZIP contains visible media/board binary, schema, source, registers, and valid hashes for EVERY file');
   for(const file of SITE_SOURCE_FILES)assert.equal(await zip.file(`site-source/${file.path}`)!.async('string'),file.content);
+  for(const path of ['src/app/hub/hub.html','src/app/hub/route.ts','src/lib/hub-document.ts','src/lib/admin-locale.tsx','src/lib/member-session-window.ts','src/components/session-guard.tsx','src/app/globals.css'])assert.equal(await zip.file('site-source/'+path)!.async('string'),readFileSync(path,'utf8'));
+  for(const path of ['recovery/RESPONSIBILITIES.json','recovery/AUTOMATIC-STEPS-SI.txt','recovery/MANUAL-ADMIN-STEPS-SI.txt'])assert(zip.file(path));
+  const responsibilities=JSON.parse(await zip.file('recovery/RESPONSIBILITIES.json')!.async('string'));assert(responsibilities.manualOwnerAdmin.some((v:string)=>v.includes('deploy')));assert(responsibilities.neverAutomatic.includes('Execute uploaded SQL/code'));
+  pass('Actual plain backup contains exact uploaded Hub, nonce route, locale/style/session source and separately verifiable manual/automatic recovery guides');
   const archivedSchema=await zip.file('schema.sql')!.async('string');
   assert(archivedSchema.includes('MEMBER REGISTRATION AREAS MIGRATION START'));assert(archivedSchema.includes('live_officer_service_open(clock_timestamp())'));assert(archivedSchema.includes('can_restore_gazettes'));assert(archivedSchema.includes("gazette_schema_version','3"));
   assert(!Object.keys(zip.files).some(path=>/(^|\/)\.env(?:\.|$)/.test(path)));
@@ -507,58 +613,33 @@ try {
   assert(sqlGuide.includes('Browser Import එක SQL/source run නොකරයි'));assert(sqlGuide.includes('schema.sql මුලින් run කරන්න'));
   for(const path of ['SQL-INVENTORY.json','SQL-INSTALLATION-SI.txt'])assert.equal(manifest.files[path].sha256,await sha256Hex(await zip.file(path)!.async('uint8array')));
   pass('Normal ZIP inventories all current SQL sources, preserves exact installer bytes and hashes, and ships verified Sinhala manual-install instructions');
-  const verifyRequiredEmailRestore=async(sqlPayload:string,schemaPayload:string)=>{
-    const pg=new PGlite();
-    const ids=['77777777-7777-4777-8777-777777777777','88888888-8888-4888-8888-888888888888'];
-    try{
-      await pg.exec(`create role anon;create role authenticated;create role service_role;create schema auth;
-        create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb default '{}');
-        create function auth.uid() returns uuid language sql as $$select null::uuid$$;
-        create function public.is_admin() returns boolean language sql as $$select true$$;
-        create table public.profiles(id uuid primary key references auth.users(id),full_name text,nic text unique,phone text,auth_email text,role text default 'member',status text default 'active',password_display text default '');`);
-      const migration=schemaPayload.split('-- MEMBER REGISTRATION AREAS MIGRATION START')[1].split('-- MEMBER REGISTRATION AREAS MIGRATION END')[0];
-      await pg.exec(migration);await pg.exec(migration);
-      const privacy=schemaPayload.split('-- PASSWORD PRIVACY HARDENING START')[1].split('-- PASSWORD PRIVACY HARDENING END')[0];
-      await pg.exec(privacy);await pg.exec(privacy);
-      for(const id of ids)await pg.query('insert into auth.users(id,email) values($1,$2)',[id,id+'@members.mpcs.lk']);
-      await pg.query('insert into public.profiles(id,notification_email) values($1,null)',[ids[1]]);
-      const targetPg=new FakeDB('https://pg-email-restore.invalid');
-      targetPg.rpc=async(name:string)=>{assert(['member_registration_ready','member_notification_email_ready'].includes(name));return {data:(await pg.query('select public.'+name+'() as ready')).rows[0].ready as boolean,error:null};};
-      targetPg.from=((name:string)=>{
-        assert.equal(name,'profiles');let payload:Row[]|null=null,offset=0,end=999;
-        const query:any={upsert:(rows:Row[])=>{payload=rows;return query;},select:()=>query,range:(a:number,b:number)=>{offset=a;end=b;return query;},delete:()=>assert.fail('Profile restore must never delete accounts'),then:(resolve:any,reject:any)=>(async()=>{
-          if(payload?.length){const cols=Object.keys(payload[0]);assert(cols.every(c=>/^[a-z_]+$/.test(c)));const list=cols.map(c=>'"'+c+'"').join(',');await pg.query('insert into public.profiles ('+list+') select '+list+' from jsonb_populate_recordset(null::public.profiles,$1::jsonb) on conflict(id) do update set '+cols.filter(c=>c!=='id').map(c=>'"'+c+'"=excluded."'+c+'"').join(','),[JSON.stringify(payload)]);return {error:null,data:[]};}
-          return {error:null,data:(await pg.query('select id from public.profiles order by id limit $1 offset $2',[end-offset+1,offset])).rows};
-        })().then(resolve,reject)};return query;
-      }) as any;
-      const profileInserts=parseBackupSql(sqlPayload).filter(row=>row.table==='profiles'&&ids.includes(String(row.values[row.cols.indexOf('id')])));
-      assert.equal(profileInserts.length,2);
-      for(let round=0;round<2;round++){
-        const result=await restoreBackup(profileInserts,progress,{client:targetPg as any,onlyTables:['profiles']});assert.deepEqual(result.errors,[]);
-        const rows=(await pg.query('select id,area,notification_email from public.profiles order by id')).rows;
-        assert.equal(rows.length,2);assert.equal(rows[0].notification_email,'member@example.com');assert.equal(rows[0].area,REGISTRATION_AREAS[0]);assert.equal(rows[1].notification_email,null);assert.equal(rows[1].area,null);
-        assert((await pg.query("select password_display from public.profiles")).rows.every(row=>row.password_display===''));
-      }
-      const missing='99999999-9999-4999-8999-999999999999';
-      await assert.rejects(pg.query('insert into auth.users(id,email,raw_user_meta_data) values($1,$2,$3::jsonb)',[missing,'123456789000@members.mpcs.lk',JSON.stringify({registration_source:'public-member-v2',nic:'123456789000',full_name:'Fixture signup',phone:'0771234567',area:REGISTRATION_AREAS[0]})]),/valid registration email is required/);
-      assert.equal((await pg.query('select id from auth.users where id=$1',[missing])).rows.length,0);
-    }finally{await pg.close();}
-  };
-  await verifyRequiredEmailRestore(await zip.file('database.sql')!.async('string'),archivedSchema);
-  pass('Actual normal-ZIP profile Browser Import re-restores real email plus legacy NULL accounts into PostgreSQL twice; archived schema still blocks new email-less signup atomically');
+  assert.deepEqual(parseBackupSql(await zip.file('database.sql')!.async('string')).filter(row=>row.table==='profiles'),parseBackupSql(generated.sql).filter(row=>row.table==='profiles'));
+  pass('Normal ZIP profile SQL exactly matches the snapshot restored twice through Browser Import into PostgreSQL, including email/NULL values and atomic signup validation');
 
-  const recoveredSource=mkdtempSync(join(tmpdir(),'release-source-recovery-'));
+  const recoveredRoot=mkdtempSync(join(tmpdir(),'release-source-recovery-'));
   try{
-    for(const file of SITE_SOURCE_FILES){const dest=join(recoveredSource,file.path);mkdirSync(dirname(dest),{recursive:true});writeFileSync(dest,await zip.file(`site-source/${file.path}`)!.async('uint8array'));}
-    mkdirSync(join(recoveredSource,'supabase'),{recursive:true});writeFileSync(join(recoveredSource,'supabase/schema.sql'),archivedSchema);
-    mkdirSync(join(recoveredSource,'public'),{recursive:true});
-    for(const file of PUBLIC_ASSET_FILES){const dest=join(recoveredSource,'public',file);mkdirSync(dirname(dest),{recursive:true});writeFileSync(dest,await zip.file(`site-assets/public/${file}`)!.async('uint8array'));}
+    const archivePath=join(recoveredRoot,'backup.zip'),output=join(recoveredRoot,'recovered');
+    writeFileSync(archivePath,await zip.generateAsync({type:'nodebuffer'}));
+    globalThis.gc?.();
+    const recover=spawnSync(process.execPath,[resolve('public/recovery/recover-backup.mjs'),archivePath,output,'--password-stdin'],{cwd:recoveredRoot,encoding:'utf8',input:'\n',maxBuffer:8*1024*1024});
+    assert.equal(recover.status,0,recover.stderr);
+    const recoveredSource=join(output,'project');
+    for(const file of SITE_SOURCE_FILES)assert.equal(readFileSync(join(recoveredSource,file.path),'utf8'),file.content);
+    for(const path of ['src/app/hub/hub.html','src/app/icon.svg','src/app/apple-icon.svg'])assert.equal(readFileSync(join(recoveredSource,path),'utf8'),readFileSync(path,'utf8'));
+    assert.equal(readFileSync(join(recoveredSource,'public/recovery/recover-backup.mjs'),'utf8'),readFileSync('public/recovery/recover-backup.mjs','utf8'));
     const regen=spawnSync(process.execPath,[join(recoveredSource,'scripts/gen-site-source.mjs')],{cwd:recoveredSource,encoding:'utf8'});
     assert.equal(regen.status,0,regen.stderr);assert(readFileSync(join(recoveredSource,'src/lib/gazette-sql.generated.ts'),'utf8').includes('can_restore_gazettes'));
     assert(readFileSync(join(recoveredSource,'src/lib/backup-catalog.generated.ts'),'utf8').includes('gazette_events'));
     assert(readFileSync(join(recoveredSource,'src/lib/site-source.generated.ts'),'utf8').includes('registration-area-picker.tsx'));
-  }finally{rmSync(recoveredSource,{recursive:true,force:true});}
-  pass('Extracted ZIP source + canonical schema/public assets successfully regenerate build-time source, Gazette SQL and backup catalog (no deployment performed)');
+    if(process.env.RECOVERY_PROJECT_STAGE){
+      assert(!existsSync(process.env.RECOVERY_PROJECT_STAGE),'Recovery staging path must not already exist');
+      cpSync(recoveredSource,process.env.RECOVERY_PROJECT_STAGE,{recursive:true});
+    }
+  }finally{rmSync(recoveredRoot,{recursive:true,force:true});}
+  pass('Standalone no-site recovery tool materializes every actual ZIP source file and public asset; extracted source regenerates SQL/catalog/build metadata without the original repository');
+  assert.equal(await zip.file('recovery/recover-backup.mjs')!.async('string'),readFileSync('public/recovery/recover-backup.mjs','utf8'));
+  const restorable=JSON.parse(await zip.file('recovery/RESTORABILITY.json')!.async('string'));assert.equal(restorable.completeProviderRecovery,false);assert.equal(restorable.codeSqlAutoExecution,false);assert(restorable.prerequisites.length>0);assert(zip.file('recovery/START-HERE-SI.txt'));
+  pass('Actual backup ships the exact offline recovery tool, honest infrastructure prerequisites and explicit root-bootstrap/deploy/runbook steps');
 
   assert.deepEqual(await zip.file(`media/site-buckets/gazettes/${gazettePath}`)!.async('uint8array'),gazetteBytes);
   const plainZipTarget=new FakeDB('https://plain-zip-target.invalid');
@@ -592,10 +673,20 @@ try {
   pass('Selected-table import checks only selected features; empty outbox restores still require readiness before deleting existing jobs');
   pass('Normal ZIP private Gazette PDF is extracted, imported and re-exported with exact bytes and counters');
 
+  globalThis.gc?.();
   const sealedBytes = await (await generateBackupZip(progress, { ...zipOptions, encryptPassword: 'fixture-password' })).arrayBuffer();
   const outerZip = await JSZip.loadAsync(sealedBytes);assert.deepEqual(Object.keys(outerZip.files),[WHOLE_ARCHIVE_PATH]);
   await assert.rejects(openBackupArchive(sealedBytes,'wrong-password'),/password|corrupt/);
   const encryptedZip = await openBackupArchive(sealedBytes,'fixture-password');
+  const offlineEncryptedRoot=mkdtempSync(join(tmpdir(),'offline-full-zip-'));
+  try{
+    const input=join(offlineEncryptedRoot,'encrypted.zip'),out=join(offlineEncryptedRoot,'recovered');writeFileSync(input,Buffer.from(sealedBytes));
+    const recovered=spawnSync(process.execPath,[resolve('public/recovery/recover-backup.mjs'),input,out,'--password-stdin'],{cwd:offlineEncryptedRoot,encoding:'utf8',input:'fixture-password\n',maxBuffer:8*1024*1024});
+    assert.equal(recovered.status,0,recovered.stderr);assert.equal(await sha256Hex(readFileSync(join(out,'DATABASE-REVIEW.sql'))),JSON.parse(await encryptedZip.file('manifest.json')!.async('string')).databasePlainSha256);
+    assert.equal(readFileSync(join(out,'project/src/lib/backup.ts'),'utf8'),readFileSync('src/lib/backup.ts','utf8'));
+  }finally{rmSync(offlineEncryptedRoot,{recursive:true,force:true});}
+  pass('Actual generated full encrypted backup decrypts/materializes offline without site/API/npm and yields hash-matching plaintext SQL plus current app source');
+
   pass('Encrypted backup exposes only authenticated ciphertext: SQL/source, manifest, registers and images all require the password');
   assert(await verifyBackupArchive(encryptedZip,JSON.parse(await encryptedZip.file('manifest.json')!.async('string'))));pass('Real encrypted full ZIP passes strict inventory/path/hash checks without plaintext uploaded media');
   assert.equal(Object.keys(encryptedZip.files).filter((p) => p.startsWith('media/')).length, 0);
@@ -624,6 +715,22 @@ try {
   assert.deepEqual(Buffer.from(mediaPack.media.find(f=>f.path===`site-buckets/gazettes/${gazettePath}`)!.b64,'base64'),Buffer.from(gazetteBytes));
   const encryptedTarget=new FakeDB('https://encrypted-target.invalid');
   await restoreBackup(parseBackupSql(plain),progress,{client:encryptedTarget as any});
+  assert.deepEqual(encryptedTarget.tables.get('backup_secrets'),secretRows);
+  const restoredSecretRows=encryptedTarget.tables.get('backup_secrets')! as {key:string;value:string}[];
+  const scheduledSecrets=parseScheduleSecrets(restoredSecretRows);
+  assert.equal(scheduledSecrets.megaPassword,secretRows.find(r=>r.key==='mega_password')!.value);
+  assert.equal(scheduledSecrets.encryptionPassword,encodedUrl);
+  const restoredSettingMap=new Map(encryptedTarget.tables.get('system_settings')!.map(row=>[row.key,row.value]));
+  assert.deepEqual(parseScheduleSettings(key=>restoredSettingMap.get(key)),scheduleFixture);
+  pass('Real encrypted full ZIP restores exact MEGA/SMTP/cron/import/download/encryption and future secrets plus hourly/350-copy destination settings; scheduler parser consumes restored values');
+  const savedServiceKey=process.env.SUPABASE_SERVICE_ROLE_KEY;process.env.SUPABASE_SERVICE_ROLE_KEY='synthetic-service-key';
+  const savedFetch=globalThis.fetch;
+  try{
+    const {loadSmtp}=await import('../src/lib/mail-server');
+    globalThis.fetch=(async(input:any)=>{const url=new URL(String(input));assert.equal(url.origin,'https://backup-source.invalid');assert.equal(url.pathname,'/rest/v1/backup_secrets');return Response.json(restoredSecretRows);}) as typeof fetch;
+    const smtp=await loadSmtp();assert(smtp);assert.equal(smtp.pass,externalUrl);assert.equal(smtp.host,'smtp.example.invalid');assert.equal(smtp.port,587);assert.equal(smtp.secure,false);
+    pass('Actual SMTP configuration loader consumes restored credentials without media rewriting or sending email (mocked database transport only)');
+  }finally{globalThis.fetch=savedFetch;if(savedServiceKey===undefined)delete process.env.SUPABASE_SERVICE_ROLE_KEY;else process.env.SUPABASE_SERVICE_ROLE_KEY=savedServiceKey;}
   assert.deepEqual(encryptedTarget.files.get(`gazettes/${gazettePath}`)!.bytes,gazetteBytes);
   assert.equal(encryptedTarget.tables.get('gazettes')![0].views,7);
   assert.equal(encryptedTarget.tables.get('profiles')!.find(r=>r.id==='77777777-7777-4777-8777-777777777777')!.area,'පඬුවස්නුවර');
@@ -631,16 +738,39 @@ try {
   assertWorkflowData(encryptedTarget);pass('Encrypted ZIP restores all Gazette workflow statuses, durable mail acknowledgement arrays and Sinhala chat records exactly, without leaking plaintext media');
   assert.deepEqual(encryptedTarget.tables.get('business_services')![0].features_en,serviceFeatures);assert.deepEqual(encryptedTarget.tables.get('business_services')![0].features_si,[]);
   pass('Encrypted ZIP feature arrays also restore with exact element types and contents');
+  const originalKey=new URL(originalMetadata.original_file_url).pathname.split('/register-originals/')[1];
+  assert.deepEqual(encryptedTarget.files.get('register-originals/'+originalKey)!.bytes,originalWorkbookBytes);
+  const restoredOriginal=encryptedTarget.tables.get('data_files')!.find(row=>row.id==='original-file-fixture')!;
+  assert.equal(restoredOriginal.original_sha256,originalMetadata.original_sha256);assert.equal(restoredOriginal.original_file_name,originalMetadata.original_file_name);
+  assert(restoredOriginal.original_file_url.startsWith('https://encrypted-target.invalid/storage/v1/object/authenticated/register-originals/'));assert(!restoredOriginal.original_file_url.includes('?'));
+  const originalReexport=await reexport(encryptedTarget);assert(originalReexport.mediaRows.some((file:any)=>file.path==='site-buckets/register-originals/'+originalKey&&file.b64===Buffer.from(originalWorkbookBytes).toString('base64')));
+  const damagedOriginal=parseBackupSql(plain);const damagedMetadata=damagedOriginal.find(row=>row.table==='data_files'&&row.cols.includes('original_sha256'))!;damagedMetadata.values[damagedMetadata.cols.indexOf('original_sha256')]='0'.repeat(64);
+  const safeOriginalTarget=new FakeDB('https://safe-original.invalid');await assert.rejects(restoreBackup(damagedOriginal,progress,{client:safeOriginalTarget as any,onlyTables:['data_files']}),/spreadsheet size\/hash mismatch/);assert.equal(safeOriginalTarget.uploads.length,0);assert.equal(safeOriginalTarget.deletes.length,0);
+  pass('Original private XLSM bytes/name/size/hash survive encrypted ZIP import/re-export with a durable authenticated target locator; tampering fails before any upload/delete');
   const encryptedCounts=registrationAreaCounts(encryptedTarget.tables.get('profiles')!);for(const area of REGISTRATION_AREAS)assert.equal(encryptedCounts.get(area),1);assert.equal(encryptedCounts.get(UNSPECIFIED_AREA),1);
   for(const file of SITE_SOURCE_FILES)assert.equal(await encryptedZip.file(`site-source/${file.path}`)!.async('string'),file.content);
   pass('Encrypted ZIP decrypt/import restores all 52 area values/counts and retains every current design/feature source file exactly');
+  for(const path of ['recovery/RESPONSIBILITIES.json','recovery/AUTOMATIC-STEPS-SI.txt','recovery/MANUAL-ADMIN-STEPS-SI.txt','site-source/src/app/hub/hub.html','site-source/src/lib/member-session-window.ts'])assert.equal(await encryptedZip.file(path)!.async('string'),await zip.file(path)!.async('string'));
+  pass('Actual whole-encrypted backup decrypts to the same exact Hub/session/manual-auto recovery files as Encryption OFF; no plaintext siblings are exposed');
+  for(const db of [plainZipTarget,encryptedTarget]){
+    assert.equal(db.tables.get('bot_usage_sessions')![0].active_until,'1970-01-01T00:00:00.000Z');
+    assert.deepEqual(db.tables.get('bot_api_attempts'),source.tables.get('bot_api_attempts'));
+    assert.deepEqual(db.tables.get('bot_usage_events'),source.tables.get('bot_usage_events'));
+  }
+  pass('Plain and whole-encrypted ZIPs preserve per-key API/token counters and bot message history exactly, while restored heartbeat sessions never reappear as live users');
+
+  const authPackets=await readAuthPackets(encryptedZip);assert.equal(authPackets.flatMap(packet=>packet.ids).length,source.tables.get('profiles')!.length);
+  const restoredAuth=await openAuthRecovery(authPackets[0].envelope,'fixture-password');assert.equal(restoredAuth.users.length,source.tables.get('profiles')!.length);
+  assert(restoredAuth.users.every(user=>user.password_hash.startsWith('$2b$')));
+  assert.equal(JSON.parse(await encryptedZip.file('LOGIN-RECOVERY.json')!.async('string')).recoverable,source.tables.get('profiles')!.length);
+  pass('Actual encrypted full ZIP includes server-encrypted Auth hashes/IDs with complete profile coverage and recoverable-count metadata');
   const encryptedSchema=await encryptedZip.file('schema.sql')!.async('string');assert.equal(encryptedSchema,archivedSchema);
   const encryptedSqlInventory=JSON.parse(await encryptedZip.file('SQL-INVENTORY.json')!.async('string'));
   assert.deepEqual(encryptedSqlInventory.sourceFiles,sqlInventory.sourceFiles);assert.equal(encryptedSqlInventory.dataEncrypted,true);
   assert.equal(encryptedSqlInventory.schemaSha256,await sha256Hex(encryptedSchema));
   assert.equal(await encryptedZip.file('SQL-INSTALLATION-SI.txt')!.async('string'),sqlGuide);
   pass('Encrypted ZIP retains all SQL source bytes/inventory and safe run-order instructions without executing imported SQL');
-  await verifyRequiredEmailRestore(plain,encryptedSchema);
+  assert.deepEqual(parseBackupSql(plain).filter(row=>row.table==='profiles'),parseBackupSql(generated.sql).filter(row=>row.table==='profiles'));
   for(const art of ['mail-approved.png','mail-notification.png'])assert.deepEqual(await encryptedZip.file('site-assets/public/images/'+art)!.async('uint8array'),new Uint8Array(readFileSync('public/images/'+art)));
   pass('Encrypted ZIP recovers the same required-email SQL/profile behavior and exact professional-email artwork, while preserving private-media encryption');
 

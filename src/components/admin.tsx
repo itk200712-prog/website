@@ -1,4 +1,6 @@
 "use client";
+import { AdminText, useAdminLocale } from "@/lib/admin-locale";
+
 
 // ============================================================================
 // Admin shared helpers — sidebar nav, stat cards, CRUD (Supabase + fallback)
@@ -42,6 +44,7 @@ const NAV = [
   { href: "/admin/gallery", label: "Gallery Moderation", icon: Images, badge: "", key: "gallery" },
   { href: "/admin/messages", label: "Messages & Inquiries", icon: Mail, badge: "", key: "messages" },
   { href: "/admin/emails", label: "Emails", icon: AtSign, badge: "", key: "emails" },
+  { href: "/admin/bot-usage", label: "Bot Usage & Api", icon: Activity, badge: "NEW", key: "botusage" },
   { href: "/admin/live-chat", label: "Live Chat", icon: MessageCircle, badge: "", key: "livechat" },
   { href: "/admin/businesses", label: "Businesses & Services", icon: Building2, badge: "", key: "businesses" },
   { href: "/admin/animation", label: "Animation", icon: Sparkles, badge: "NEW", key: "animation" },
@@ -56,6 +59,7 @@ const NAV = [
 export const SECTION_KEYS = NAV.map((n) => n.key).filter((k) => k !== "dashboard" && k !== "profile" && k !== "backup" && k !== "activities");
 
 export function AdminSidebar() {
+  const { text: adminText } = useAdminLocale();
   const path = usePathname();
   const [allowed, setAllowed] = useState<string[] | null>(null); // null = loading
   const [isSuper, setIsSuper] = useState(false);
@@ -100,11 +104,11 @@ export function AdminSidebar() {
       <Link href="/admin" className="flex items-center gap-2.5 px-4 py-4 border-b border-white/10 hover:bg-white/5 transition-colors">
         <SiteLogoBadge size={32} className="!shadow-none" />
         <div className="min-w-0">
-          <div className="font-extrabold text-[11px] leading-tight truncate">PANDUWASNUWARA</div>
-          <div className="text-[8.5px] text-slate-400 tracking-wide">Admin Console</div>
+          <div className="font-extrabold text-[11px] leading-tight truncate"><AdminText source={"PANDUWASNUWARA"} /></div>
+          <div className="text-[8.5px] text-slate-400 tracking-wide"><AdminText source={"Admin Console"} /></div>
         </div>
       </Link>
-      <div className="px-4 pt-3.5 pb-1.5 text-[8.5px] font-bold tracking-[0.18em] text-slate-500">NAVIGATION</div>
+      <div className="px-4 pt-3.5 pb-1.5 text-[8.5px] font-bold tracking-[0.18em] text-slate-500"><AdminText source={"NAVIGATION"} /></div>
       {/* ✅ quick search — focus කරන තෙක් readOnly + අලුත් field නම නිසා browser/password-manager එක
           login නම (උදා: SUPERADMIN) මේකට auto-fill කරලා navigation එක හංගන්නේ නෑ */}
       <div className="px-2.5 pb-2">
@@ -113,7 +117,7 @@ export function AdminSidebar() {
             type="search"
             id="mpcs-panel-filter-7f3a"
             name="mpcs-panel-filter-7f3a"
-            aria-label="Search admin panels"
+            aria-label={adminText("Search admin panels")}
             autoComplete="off"
             autoCorrect="off"
             autoCapitalize="none"
@@ -140,7 +144,7 @@ export function AdminSidebar() {
               }
               setNavQ(value);
             }}
-            placeholder="Search panels…"
+            placeholder={adminText("Search panels…")}
             className="w-full rounded-lg bg-white/10 border border-white/10 text-white placeholder:text-slate-500 text-[10.5px] pl-7 pr-2 py-1.5 outline-none focus:border-indigo-400/60 focus:bg-white/15"
           />
           <svg className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /></svg>
@@ -148,7 +152,7 @@ export function AdminSidebar() {
       </div>
       <nav className="flex-1 px-2.5 space-y-0.5 overflow-y-auto pb-6">
         {items
-          .filter((n) => !navQ.trim() || n.label.toLowerCase().includes(navQ.trim().toLowerCase()))
+          .filter((n) => !navQ.trim() || (n.label + " " + adminText(n.label)).toLowerCase().includes(navQ.trim().toLowerCase()))
           .map((n) => {
             const active = path === n.href;
             return (
@@ -158,22 +162,23 @@ export function AdminSidebar() {
                 className={`admin-nav-item !text-[11.5px] !py-[7px] transition-all duration-150 ${active ? "active" : ""}`}
               >
                 <n.icon size={14} className={active ? "text-amber-300" : ""} />
-                <span className="flex-1">{n.label}</span>
+                <span className="flex-1">{adminText(n.label)}</span>
                 {n.badge && (
-                  <span className="text-[8px] font-bold rounded-full px-1.5 py-0.5 bg-indigo-500/30 text-indigo-200">{n.badge}</span>
+                  <span className="text-[8px] font-bold rounded-full px-1.5 py-0.5 bg-indigo-500/30 text-indigo-200">{adminText(n.badge)}</span>
                 )}
               </Link>
             );
           })}
       </nav>
       <div className="px-3 py-3 border-t border-white/10 text-[8.5px] text-slate-500">
-        © {new Date().getFullYear()} Panduwasnuwara MPCS
-      </div>
+        © {new Date().getFullYear()} <AdminText source={"Panduwasnuwara MPCS"} /></div>
     </aside>
   );
 }
 
 export function AdminTopbar({ title, sub }: { title: string; sub: string }) {
+  const { text: adminText } = useAdminLocale();
+  const { lang, setLang } = useAdminLocale();
   // ✅ hardcoded නම වෙනුවට sign-in වී ඉන්න සැබෑ admin ගේ නම + role + photo
   const [who, setWho] = useState<{ name: string; role: string; avatar: string }>({ name: "", role: "", avatar: "" });
   useEffect(() => {
@@ -200,15 +205,18 @@ export function AdminTopbar({ title, sub }: { title: string; sub: string }) {
   }, []);
   const initials = (who.name || "A").trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
   return (
-    <div className="flex flex-wrap items-center justify-between gap-4 mb-7">
+    <div className="workspace-topbar flex flex-wrap items-center justify-between gap-4 mb-7">
       <div>
-        <h1 className="text-2xl font-extrabold text-slate-900">{title}</h1>
-        <p className="text-slate-500 text-[12.5px] mt-0.5">{sub}</p>
+        <h1 className="text-2xl font-extrabold text-slate-900">{adminText(title)}</h1>
+        <p className="text-slate-500 text-[12.5px] mt-0.5">{adminText(sub)}</p>
       </div>
       <div className="flex flex-wrap items-center gap-2.5">
+        <div className="workspace-language" role="group" aria-label={adminText("Interface language")}>
+          {(["en","si"] as const).map(locale=><button type="button" key={locale} aria-pressed={lang===locale} onClick={()=>setLang(locale)}>{locale==="en"?"EN":"සිංහල"}</button>)}
+        </div>
+
         <a href="/" target="_blank" rel="noreferrer" className="btn btn-outline !py-2 !px-3.5 !text-[12px]">
-          <ExternalLink size={14} /> Live Website
-        </a>
+          <ExternalLink size={14} /> <AdminText source={"Live Website"} /></a>
         <a href="/admin/profile" className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 hover:border-indigo-300 transition-colors">
           <div className="w-8 h-8 rounded-full overflow-hidden bg-slate-900 text-white flex items-center justify-center text-[11px] font-black shrink-0">
             {who.avatar ? (
@@ -220,12 +228,12 @@ export function AdminTopbar({ title, sub }: { title: string; sub: string }) {
           </div>
           <div className="leading-tight min-w-0">
             <div className="text-[12px] font-bold text-slate-800 flex items-center gap-1.5 max-w-[160px]">
-              <span className="truncate">{who.name || "Loading…"}</span>
+              <span className="truncate">{who.name || adminText("Loading…")}</span>
               {who.role === "superadmin" && (
-                <span className="badge-amber rounded-full px-1.5 py-0.5 text-[8px] font-black shrink-0">SUPER</span>
+                <span className="badge-amber rounded-full px-1.5 py-0.5 text-[8px] font-black shrink-0"><AdminText source={"SUPER"} /></span>
               )}
             </div>
-            <div className="text-[10px] text-slate-400 capitalize">{who.role || "admin"}</div>
+            <div className="text-[10px] text-slate-400 capitalize">{adminText(who.role) || adminText("admin")}</div>
           </div>
         </a>
         <button
@@ -235,8 +243,7 @@ export function AdminTopbar({ title, sub }: { title: string; sub: string }) {
           }}
           className="btn btn-outline !py-2 !px-3.5 !text-[12px] !text-red-600 !border-red-200 hover:!bg-red-50"
         >
-          <LogOut size={14} /> Log Out
-        </button>
+          <LogOut size={14} /> <AdminText source={"Log Out"} /></button>
       </div>
     </div>
   );
@@ -248,6 +255,7 @@ export function AdminStatCard({
 }: {
   tag: string; value: string; label: string; sub?: string; icon: React.ReactNode; tone?: "blue" | "amber" | "green" | "red" | "slate";
 }) {
+  const { text: adminText } = useAdminLocale();
   const tones: Record<string, string> = {
     blue: "bg-indigo-50 text-indigo-700",
     amber: "bg-amber-50 text-amber-700",
@@ -258,12 +266,12 @@ export function AdminStatCard({
   return (
     <div className="card p-5">
       <div className="flex items-center justify-between">
-        <span className="text-[9.5px] font-bold tracking-[0.16em] uppercase text-slate-400">{tag}</span>
+        <span className="text-[9.5px] font-bold tracking-[0.16em] uppercase text-slate-400"><AdminText source={tag} /></span>
         <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${tones[tone]}`}>{icon}</div>
       </div>
       <div className="mt-3 text-3xl font-black text-slate-900 tabular-nums">{value}</div>
-      <div className="text-slate-700 text-[13px] font-semibold mt-0.5">{label}</div>
-      {sub && <div className="text-slate-400 text-[11px] mt-1">{sub}</div>}
+      <div className="text-slate-700 text-[13px] font-semibold mt-0.5"><AdminText source={label} /></div>
+      {sub && <div className="text-slate-400 text-[11px] mt-1"><AdminText source={sub} /></div>}
     </div>
   );
 }
@@ -273,6 +281,7 @@ export function AdminModal({
 }: {
   title: string; sub?: string; onClose: () => void; children: React.ReactNode; wide?: boolean;
 }) {
+  const { text: adminText } = useAdminLocale();
   return (
     <div className="fixed inset-0 z-[95] bg-slate-900/70 flex items-start justify-center p-4 overflow-y-auto no-print">
       <div className={`card w-full ${wide ? "max-w-3xl" : "max-w-xl"} p-0 my-6`} onClick={(e) => e.stopPropagation()}>
@@ -282,8 +291,8 @@ export function AdminModal({
               <Gauge size={20} />
             </div>
             <div>
-              <h2 className="text-xl font-extrabold text-slate-900">{title}</h2>
-              {sub && <p className="text-slate-500 text-[12px]">{sub}</p>}
+              <h2 className="text-xl font-extrabold text-slate-900"><AdminText source={title} /></h2>
+              {sub && <p className="text-slate-500 text-[12px]">{adminText(sub)}</p>}
             </div>
           </div>
           <button onClick={onClose} className="w-9 h-9 rounded-full bg-slate-100 flex items-center justify-center">
@@ -387,6 +396,7 @@ export async function dbDelete(
 }
 
 export function useNotice() {
+  const { text: adminText } = useAdminLocale();
   const [notice, setNotice] = useState<string | null>(null);
   const show = (m: string) => {
     setNotice(m);
@@ -394,7 +404,7 @@ export function useNotice() {
   };
   const node = notice ? (
     <div className="fixed bottom-5 right-5 z-[99] rounded-2xl bg-slate-900 text-white text-[13px] px-5 py-3.5 shadow-2xl">
-      {notice}
+      {adminText(notice)}
     </div>
   ) : null;
   return { show, node };

@@ -1,4 +1,6 @@
 "use client";
+import { AdminText, useAdminLocale } from "@/lib/admin-locale";
+
 
 // ============================================================================
 // Admin → floating Live Chat access (හැම admin page එකකම)
@@ -12,6 +14,7 @@ import { MessageImageIcon as MessageCircle } from "@/components/site-icons";
 import { authedClient } from "@/lib/supabase/client";
 
 export function AdminChatFab() {
+  const { text: adminText } = useAdminLocale();
   const [unread, setUnread] = useState(0);
   const [active, setActive] = useState(0);
 
@@ -47,7 +50,7 @@ export function AdminChatFab() {
     <Link
       href="/admin/live-chat"
       className="fixed bottom-5 right-5 z-40 flex items-center gap-2 rounded-full bg-gradient-to-r from-indigo-600 to-fuchsia-600 px-3.5 py-2.5 text-white shadow-[0_16px_40px_-12px_rgba(79,70,229,0.75)] hover:scale-[1.03] active:scale-95 transition no-print"
-      title="Live Chats"
+      title={adminText("Live Chats")}
     >
       <span className="relative">
         <MessageCircle size={17} />
@@ -57,7 +60,7 @@ export function AdminChatFab() {
           </span>
         )}
       </span>
-      <span className="text-[11.5px] font-extrabold">Live Chats</span>
+      <span className="text-[11.5px] font-extrabold"><AdminText source={"Live Chats"} /></span>
       <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[9.5px] font-bold">{active}</span>
     </Link>
   );

@@ -1,4 +1,6 @@
 "use client";
+import { AdminText, useAdminLocale } from "@/lib/admin-locale";
+
 
 // ============================================================================
 // User Dashboard — login වූ member කෙනෙකුගේ dashboard එක
@@ -27,6 +29,7 @@ interface Me {
 }
 
 export default function DashboardPage() {
+  const { text: adminText } = useAdminLocale();
   const r = useRouter();
   const { lang } = useLang();
   const [me, setMe] = useState<Me | null>(null);
@@ -139,30 +142,28 @@ export default function DashboardPage() {
     return (
       <>
         <SiteHeader />
-        <div className="min-h-[60vh] flex items-center justify-center text-slate-400 text-[13px] font-semibold">Loading dashboard...</div>
+        <div className="min-h-[60vh] flex items-center justify-center text-slate-400 text-[13px] font-semibold"><AdminText source={"Loading dashboard..."} /></div>
         <SiteFooter />
       </>
     );
   }
 
   return (
-    <>
+    <div className="member-workspace">
       <SiteHeader />
       <section className="hero-dark text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
-          <div className="section-badge !text-amber-300">USER DASHBOARD</div>
-          <h1 className="mt-3 text-3xl sm:text-4xl font-black">ආයුබෝවන්, {me?.full_name}!</h1>
-          <p className="mt-2 text-slate-300 text-[13.5px]">NIC: {me?.nic} · {me?.role}</p>
+          <div className="section-badge !text-amber-300"><AdminText source={"USER DASHBOARD"} /></div>
+          <h1 className="mt-3 text-3xl sm:text-4xl font-black"><AdminText source={"ආයුබෝවන්,"} /> {me?.full_name}!</h1>
+          <p className="mt-2 text-slate-300 text-[13.5px]"><AdminText source={"NIC:"} />{me?.nic} · {me?.role ? <AdminText source={me.role} /> : null}</p>
 
           {/* ✅ උඩ section එකේ options — F28 authenticate කරපු අයට පමනක් */}
           <div className="flex flex-wrap gap-2.5 mt-6">
             <Link href={`/${lang}/dashboard`} className="btn btn-primary !bg-white !text-slate-900 hover:!bg-slate-100">
-              <Home size={15} /> Dashboard
-            </Link>
+              <Home size={15} /> <AdminText source={"Dashboard"} /></Link>
             {me?.f28 && (
               <Link href={`/${lang}/dashboard/f28`} className="btn btn-primary !bg-amber-400 !text-amber-950 hover:!bg-amber-300">
-                <FileSpreadsheet size={15} /> F28
-              </Link>
+                <FileSpreadsheet size={15} /> <AdminText source={"F28"} /></Link>
             )}
             <button
               className="btn btn-outline !text-white/90 !border-white/30 hover:!bg-white/10"
@@ -170,8 +171,7 @@ export default function DashboardPage() {
                 await logout("/");
               }}
             >
-              <LogOut size={15} /> Log Out
-            </button>
+              <LogOut size={15} /> <AdminText source={"Log Out"} /></button>
           </div>
         </div>
       </section>
@@ -190,7 +190,7 @@ export default function DashboardPage() {
                     (me?.full_name || "M").trim().charAt(0).toUpperCase()
                   )}
                 </div>
-                <label className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center cursor-pointer shadow-md transition-colors" title="Photo එකක් දාන්න">
+                <label className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white flex items-center justify-center cursor-pointer shadow-md transition-colors" title={adminText("Photo එකක් දාන්න")}>
                   <Camera size={13} />
                   <input
                     type="file"
@@ -206,20 +206,20 @@ export default function DashboardPage() {
                 </label>
               </div>
               <div className="min-w-0">
-                <h3 className="font-extrabold text-slate-900">My Profile</h3>
+                <h3 className="font-extrabold text-slate-900"><AdminText source={"My Profile"} /></h3>
                 <p className="mt-0.5 text-slate-500 text-[12.5px] truncate">{me?.full_name} · {me?.nic}</p>
                 <p className="text-slate-500 text-[12.5px]">{me?.phone}</p>
               </div>
             </div>
-            {avatarBusy && <div className="mt-3 text-[11.5px] font-semibold text-indigo-600">Uploading…</div>}
-            {!avatarBusy && avatarMsg && (
+            {avatarBusy && <div className="mt-3 text-[11.5px] font-semibold text-indigo-600"><AdminText source={"Uploading…"} /></div>}
+            {!avatarBusy && adminText(avatarMsg) && (
               <div className={`mt-3 rounded-xl px-3 py-2 text-[11.5px] font-semibold ${avatarMsg.startsWith("✅") ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-600"}`}>
-                {avatarMsg}
+                {adminText(avatarMsg)}
               </div>
             )}
             <div className="mt-3 flex flex-wrap gap-2">
               <label className="btn btn-outline !py-1.5 !px-3 !text-[11.5px] cursor-pointer">
-                <Camera size={13} /> {me?.avatar ? "Photo එක වෙනස් කරන්න" : "Photo එකක් දාන්න"}
+                <Camera size={13} /> {me?.avatar ? adminText("Photo එක වෙනස් කරන්න") : adminText("Photo එකක් දාන්න")}
                 <input
                   type="file"
                   accept="image/*"
@@ -234,25 +234,24 @@ export default function DashboardPage() {
               </label>
               {me?.avatar && (
                 <button className="btn btn-outline !py-1.5 !px-3 !text-[11.5px] !text-rose-600 !border-rose-200 hover:!bg-rose-50" disabled={avatarBusy} onClick={removeAvatar}>
-                  ඉවත් කරන්න
-                </button>
+                  <AdminText source={"ඉවත් කරන්න"} /></button>
               )}
             </div>
           </div>
           <div className="card p-6">
             <div className="w-11 h-11 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center"><FileSpreadsheet size={20} /></div>
-            <h3 className="mt-3 font-extrabold text-slate-900">F28 — සමිතියේ ගිනුම්</h3>
+            <h3 className="mt-3 font-extrabold text-slate-900"><AdminText source={"F28 — සමිතියේ ගිනුම්"} /></h3>
             {me?.f28 ? (
-              <p className="mt-1 text-emerald-600 text-[12.5px] font-semibold">ඔබට access තියෙනවා — උඩ F28 button එකෙන් බලන්න.</p>
+              <p className="mt-1 text-emerald-600 text-[12.5px] font-semibold"><AdminText source={"ඔබට access තියෙනවා — උඩ F28 button එකෙන් බලන්න."} /></p>
             ) : (
-              <p className="mt-1 text-slate-400 text-[12.5px] flex items-center gap-1.5"><Lock size={13} /> මේ අංශය තෝරාගත් සාමාජිකයන්ට පමනක්.</p>
+              <p className="mt-1 text-slate-400 text-[12.5px] flex items-center gap-1.5"><Lock size={13} /> <AdminText source={"මේ අංශය තෝරාගත් සාමාජිකයන්ට පමනක්."} /></p>
             )}
           </div>
           <div className="card p-6">
             <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center"><Home size={20} /></div>
-            <h3 className="mt-3 font-extrabold text-slate-900">Website</h3>
-            <p className="mt-1 text-slate-500 text-[12.5px]">සමිතියේ නවතම පුවත්, සේවා සහ තොරතුරු බලන්න.</p>
-            <Link href="/si" className="btn btn-outline mt-3 !py-1.5 !text-[12px]">වෙබ් අඩවිය →</Link>
+            <h3 className="mt-3 font-extrabold text-slate-900"><AdminText source={"Website"} /></h3>
+            <p className="mt-1 text-slate-500 text-[12.5px]"><AdminText source={"සමිතියේ නවතම පුවත්, සේවා සහ තොරතුරු බලන්න."} /></p>
+            <Link href="/si" className="btn btn-outline mt-3 !py-1.5 !text-[12px]"><AdminText source={"වෙබ් අඩවිය →"} /></Link>
           </div>
         </div>
 
@@ -260,20 +259,19 @@ export default function DashboardPage() {
         <div className="grid gap-5 lg:grid-cols-2 mt-6">
           <div className="card p-6">
             <div className="flex items-center gap-2.5 text-slate-900 font-extrabold text-[16px]">
-              <UserRound size={19} className="text-indigo-700" /> මගේ විස්තර (My Details)
-            </div>
+              <UserRound size={19} className="text-indigo-700" /> <AdminText source={"මගේ විස්තර (My Details)"} /></div>
             <div className="border-t border-slate-100 my-4" />
             <div className="space-y-3">
               <div className="flex items-center justify-between rounded-2xl bg-slate-50 px-4 py-3">
-                <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">Name</span>
+                <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400"><AdminText source={"Name"} /></span>
                 <span className="text-[13.5px] font-extrabold text-slate-900">{me?.full_name || "—"}</span>
               </div>
               <div className="flex items-center justify-between rounded-2xl bg-slate-50 px-4 py-3">
-                <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">NIC</span>
+                <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400"><AdminText source={"NIC"} /></span>
                 <span className="text-[13.5px] font-extrabold text-slate-900 tabular-nums">{me?.nic || "—"}</span>
               </div>
               <div className="flex items-center justify-between rounded-2xl bg-slate-50 px-4 py-3">
-                <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">Phone</span>
+                <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400"><AdminText source={"Phone"} /></span>
                 <span className="text-[13.5px] font-extrabold text-slate-900 tabular-nums">{me?.phone || "—"}</span>
               </div>
             </div>
@@ -281,32 +279,31 @@ export default function DashboardPage() {
 
           <div className="card p-6">
             <div className="flex items-center gap-2.5 text-slate-900 font-extrabold text-[16px]">
-              <KeyRound size={19} className="text-amber-600" /> Password එක වෙනස් කරන්න
-            </div>
+              <KeyRound size={19} className="text-amber-600" /> <AdminText source={"Password එක වෙනස් කරන්න"} /></div>
             <div className="border-t border-slate-100 my-4" />
             <div className="space-y-3.5">
-              <p className="text-xs text-slate-500">Passwords are never displayed or stored in your profile. / මුරපද නැවත පෙන්වන්නේ නැත.</p>
+              <p className="text-xs text-slate-500"><AdminText source={"Passwords are never displayed or stored in your profile. / මුරපද නැවත පෙන්වන්නේ නැත."} /></p>
               <div>
-                <label className="field-label">අලුත් Password එක *</label>
-                <input className="field" type={showPw ? "text" : "password"} placeholder="අවම අකුරු 12ක්" value={newPw} onChange={(e) => setNewPw(e.target.value)} />
+                <label className="field-label"><AdminText source={"අලුත් Password එක *"} /></label>
+                <input className="field" type={showPw ? "text" : "password"} placeholder={adminText("අවම අකුරු 12ක්")} value={newPw} onChange={(e) => setNewPw(e.target.value)} />
               </div>
               <div>
-                <label className="field-label">අලුත් Password එක ආයේ *</label>
+                <label className="field-label"><AdminText source={"අලුත් Password එක ආයේ *"} /></label>
                 <input className="field" type={showPw ? "text" : "password"} value={confirmPw} onChange={(e) => setConfirmPw(e.target.value)} />
               </div>
-              {msg && (
+              {adminText(msg) && (
                 <div className={`rounded-xl px-4 py-2.5 text-[11.5px] font-semibold ${msg.startsWith("✅") ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-600"}`}>
-                  {msg}
+                  {adminText(msg)}
                 </div>
               )}
               <button className="btn btn-amber w-full disabled:opacity-60" disabled={busy} onClick={changePassword}>
-                <Save size={16} /> {busy ? "Updating…" : "Password එක වෙනස් කරන්න"}
+                <Save size={16} /> {adminText(busy ? "Updating…" : "Password එක වෙනස් කරන්න")}
               </button>
             </div>
           </div>
         </div>
       </section>
       <SiteFooter />
-    </>
+    </div>
   );
 }

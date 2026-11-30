@@ -42,4 +42,5 @@ export const PUBLIC_ASSET_FILES: string[] = [
   "images/sections/ristbury-tiara.png",
   "images/sections/rural-bank.png",
   "images/sections/transport.png",
+  "recovery/recover-backup.mjs",
 ];

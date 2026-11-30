@@ -1,4 +1,5 @@
 "use client";
+import {ScrollReveal} from '@/components/scroll-reveal';
 import { GazetteHomeSection } from "@/components/gazette-home-section";
 import type { Gazette } from "@/lib/gazettes";
 
@@ -229,7 +230,7 @@ export function HomeSections({
   return (
     <main>
       {/* ================= HERO ================= */}
-      <section className="hero-dark relative overflow-hidden text-white flex flex-col min-h-[calc(100vh-72px)]">
+      <section data-scroll-reveal className="hero-dark relative overflow-hidden text-white flex flex-col min-h-[calc(100vh-72px)]">
         <HeroSlideshow images={settings.hero_images} />
         <div className="hero-overlay" />
         <div className="relative z-30 max-w-7xl mx-auto w-full px-4 sm:px-6 pt-16 sm:pt-24 pb-10 sm:pb-12 flex-1 flex flex-col justify-center items-center text-center">
@@ -299,7 +300,7 @@ export function HomeSections({
       </section>
 
       {/* ================= BOARD DETAILS — photo එක ඉවර වෙන තැනින් පටන් ගන්නවා (animated gradient) ================= */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-slate-100 via-indigo-50/70 to-slate-50">
+      <section data-scroll-reveal className="relative overflow-hidden bg-gradient-to-b from-slate-100 via-indigo-50/70 to-slate-50">
         <div className="absolute -top-28 -left-28 w-[420px] h-[420px] rounded-full bg-indigo-300/30 blur-3xl" />
         <div className="absolute top-1/3 -right-28 w-[420px] h-[420px] rounded-full bg-fuchsia-300/25 blur-3xl" />
         <div className="absolute bottom-0 left-1/4 w-[420px] h-[420px] rounded-full bg-amber-200/30 blur-3xl" />
@@ -398,6 +399,7 @@ export function HomeSections({
               )}
               {galList.length > 1 && (
                 <>
+      <ScrollReveal/>
                   <button
                     onClick={() => galGo(-1)}
                     className="viewer-icon-btn absolute left-3 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/25 text-xl font-black text-white backdrop-blur hover:bg-white/45"
@@ -485,7 +487,7 @@ export function HomeSections({
       )}
 
       {/* ================= ABOUT — glass quality + live stats ================= */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-slate-50 via-white to-slate-100">
+      <section data-scroll-reveal className="relative overflow-hidden bg-gradient-to-b from-slate-50 via-white to-slate-100">
         <div className="absolute top-10 -right-24 w-[380px] h-[380px] rounded-full bg-sky-200/30 blur-3xl" />
         <div className="absolute bottom-0 -left-24 w-[380px] h-[380px] rounded-full bg-indigo-200/30 blur-3xl" />
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-14 sm:py-16">
@@ -551,7 +553,7 @@ export function HomeSections({
       </section>
 
       {/* ================= BUSINESSES ================= */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
+      <section data-scroll-reveal className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
         <SectionHead
           badge={c.bizBadge}
           title={c.bizTitle}
@@ -561,7 +563,7 @@ export function HomeSections({
       </section>
 
       {/* ================= GALLERY ================= */}
-      <section className="bg-white border-y border-slate-200">
+      <section data-scroll-reveal className="bg-white border-y border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
           <SectionHead
             badge={c.galleryBadge}
@@ -620,7 +622,7 @@ export function HomeSections({
 
       <GazetteHomeSection items={gazettes} />
       {/* ================= NEWS ================= */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
+      <section data-scroll-reveal className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
         <SectionHead
           badge={c.newsBadge}
           title={c.newsTitle}
@@ -680,7 +682,7 @@ export function HomeSections({
       </section>
 
       {/* ================= MEMBERSHIP CTA ================= */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-16">
+      <section data-scroll-reveal className="max-w-7xl mx-auto px-4 sm:px-6 pb-16">
         <div className="hero-dark rounded-[28px] p-10 sm:p-16 text-white relative overflow-hidden shadow-[0_32px_80px_-24px_rgba(15,23,42,0.55)]">
           {/* decorative glows */}
           <div className="absolute -top-24 -right-16 w-96 h-96 rounded-full bg-amber-400/20 blur-3xl" />
@@ -719,7 +721,7 @@ export function HomeSections({
       </section>
 
       {/* ================= CONTACT ================= */}
-      <section className="bg-white border-t border-slate-200">
+      <section data-scroll-reveal className="bg-white border-t border-slate-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-16">
           <SectionHead
             badge={c.contactBadge}

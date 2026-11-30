@@ -1,4 +1,5 @@
 "use client";
+import { memberSearchFilter, memberSearchRetry } from '@/lib/member-search-query';
 import { supportReply } from '@/lib/chatbot-support';
 
 // ============================================================================
@@ -188,6 +189,13 @@ export function LiveChat() {
   const si = lang === "si";
 
   const [open, setOpen] = useState(false);
+  const usageMessageRef=useRef('');
+  const usageReadyRef=useRef<Promise<unknown>>(Promise.resolve());
+  function trackBotQuestion(responseSi:boolean){
+    const id=crypto.randomUUID();usageMessageRef.current=id;
+    void usageReadyRef.current.then(()=>fetch('/api/bot/usage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'question',id,language:responseSi?'si':'en'}),keepalive:true})).catch(()=>undefined);
+  }
+
   const [tab, setTab] = useState<"chat" | "live" | "form">("chat");
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [typing, setTyping] = useState(false);
@@ -230,6 +238,15 @@ export function LiveChat() {
   const [liveBusy, setLiveBusy] = useState(false);
   const [liveErr, setLiveErr] = useState("");
   const [minimized, setMinimized] = useState(false);
+  useEffect(()=>{
+    if(!open||minimized||tab!=='chat')return;
+    const send=(action:string)=>fetch('/api/bot/usage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action}),keepalive:true}).catch(()=>undefined);
+    const beat=()=>{if(document.visibilityState==='visible')usageReadyRef.current=send('heartbeat');};
+    const visibility=()=>document.visibilityState==='visible'?beat():void send('close');
+    beat();const interval=setInterval(beat,25000);document.addEventListener('visibilitychange',visibility);
+    return()=>{clearInterval(interval);document.removeEventListener('visibilitychange',visibility);void send('close');};
+  },[open,minimized,tab]);
+
   const [soundOn, setSoundOn] = useState(true);
   const [agentTyping, setAgentTyping] = useState(false);
   const [liveUsed, setLiveUsed] = useState(false);
@@ -270,6 +287,7 @@ export function LiveChat() {
   // ✨ AI කතාවේ මතකය — follow-up ප්‍රශ්න තේරෙන්න (සාමාජික විස්තර වගේ සංවේදී දේ මෙතැන නෑ)
   const aiHistoryRef = useRef<AiHistoryTurn[]>([]);
   const knowledgeIndexRef = useRef<IndexedKnowledgeEntry[] | null>(null);
+  const knowledgeLoadedAtRef=useRef(0);
   const knowledgeLoadRef = useRef<Promise<IndexedKnowledgeEntry[]> | null>(null);
   const [autoScroll, setAutoScroll] = useState(true);
   const started = useRef(false);
@@ -1015,6 +1033,8 @@ export function LiveChat() {
     e.preventDefault();
     const raw = term.trim();
     if (!raw || busy) return;
+    const rsi=replyIsSi(raw,si,convoRef.current.replySi);
+    trackBotQuestion(rsi);
     push({ from: "me", text: raw });
     setTerm("");
     // NIC එකක් වගේ ගහලා තියෙනවා නම් format එක මුලින්ම බලනවා — වැරදි නම් හොයන්නේ නෑ.
@@ -1023,33 +1043,23 @@ export function LiveChat() {
     if (nicAttempt && validateNic(nicAttempt)) {
       push({
         from: "bot",
-        bold: si ? "⚠ NIC අංකය වැරදියි" : "⚠ Invalid NIC",
-        text: si
+        bold: rsi ? "⚠ NIC අංකය වැරදියි" : "⚠ Invalid NIC",
+        text: rsi
           ? "NIC එක ඉලක්කම් 9ක් + V (උදා: 123456789V) හෝ ඉලක්කම් 12ක් (උදා: 123456789012) විය යුතුයි.\nනමකින් හොයනවා නම් නම සම්පූර්ණයෙන් ලියන්න."
           : "A NIC must be 9 digits + V (e.g. 123456789V) or 12 digits (e.g. 123456789012).\nIf you're searching by name, type the full name.",
-        chips: si ? ["නැවත සොයන්න"] : ["Search again"],
+        chips: rsi ? ["නැවත සොයන්න"] : ["Search again"],
       });
       void logEvent("search_invalid_nic", "", 0, sessionRef.current);
       return;
     }
     setBusy(true);
     setTyping(true);
-    const safe = raw.replace(/[%,()*]/g, " ").replace(/\s+/g, " ").trim();
-    // ✅ නමේ වචන කිහිපයක් දුන්නොත් → ඒ වචන ඔක්කොම තියෙන සියලු අය (පිළිවෙළ වැදගත් නෑ)
-    const toks = tokens(raw).map((t) => t.replace(/[%,()*]/g, "")).filter(Boolean);
+    const q1=memberSearchFilter(raw);
+    if(!q1){setBusy(false);setTyping(false);push({from:'bot',...memberSearchRetry(rsi)});return;}
     const FIELDS = "member_no,full_name,nic,address,postal_address,gender,file_name";
-    const orFor = (t: string) => `or(full_name.ilike.*${t}*,nic.ilike.*${t}*,member_no.ilike.*${t}*)`;
-    // PostgREST nested logic — or=(and(or(...),or(...)))
-    const q1 = toks.length > 1 ? `(and(${toks.map(orFor).join(",")}))` : orFor(safe);
     try {
       const sb = createAnonClient();
       let { data, error } = await sb.from("member_rows").select(FIELDS).or(q1).limit(40);
-      // exact tokens වලින් නැත්නම් — වචනයක් වත් ගැළපෙන ඒවා
-      if (!error && (!data || data.length === 0) && toks.length > 1) {
-        const r2 = await sb.from("member_rows").select(FIELDS).or(`(${toks.map(orFor).join(",")})`).limit(40);
-        data = r2.data;
-        error = r2.error;
-      }
       setTyping(false);
       setBusy(false);
       if (error) throw new Error(error.message);
@@ -1058,8 +1068,8 @@ export function LiveChat() {
       if (rows.length) {
         push({
           from: "bot",
-          bold: si ? `✅ ප්‍රතිඵල ${rows.length}${rows.length >= 40 ? "+" : ""}` : `✅ ${rows.length}${rows.length >= 40 ? "+" : ""} result${rows.length > 1 ? "s" : ""}`,
-          text: si
+          bold: rsi ? `✅ ප්‍රතිඵල ${rows.length}${rows.length >= 40 ? "+" : ""}` : `✅ ${rows.length}${rows.length >= 40 ? "+" : ""} result${rows.length > 1 ? "s" : ""}`,
+          text: rsi
             ? `“${raw}” සමඟ ගැළපෙන සාමාජිකයන් ${rows.length}ක්. එක් අයෙකුගේ නම ඔබන්න — සම්පූර්ණ විස්තර පෙන්නන්නම්.`
             : `${rows.length} match${rows.length > 1 ? "es" : ""} for “${raw}”. Tap a name to see full details.`,
           card: "members",
@@ -1067,21 +1077,13 @@ export function LiveChat() {
           query: raw,
         });
       } else {
-        push({
-          from: "bot",
-          bold: si ? "❌ ප්‍රතිඵල නොමැත" : "❌ No results",
-          text: si
-            ? `“${raw}” සමඟ සාමාජිකයෙක් හමු නොවීය.\nනම සම්පූර්ණයෙන් හෝ NIC අංකය නිවැරදිද පරීක්ෂා කරන්න.`
-            : `No member found for “${raw}”.\nCheck the full name or NIC number and try again.`,
-          card: "apply",
-          chips: si ? ["නැවත සොයන්න"] : ["Search again"],
-        });
+        push({from:'bot',...memberSearchRetry(rsi)});
       }
     } catch (err) {
       setTyping(false);
       setBusy(false);
       void logEvent("search_error", nicAttempt ? "NIC search" : raw, 0, sessionRef.current);
-      push({ from: "bot", text: si ? `⚠ ${String((err as Error).message)}` : `⚠ ${String((err as Error).message)}` });
+      push({from:'bot',...memberSearchRetry(rsi,true)});
     }
   }
 
@@ -1507,7 +1509,7 @@ export function LiveChat() {
 
   /** Load public site content once, then answer from a cached search index. */
   function loadKnowledge(): Promise<IndexedKnowledgeEntry[]> {
-    if (knowledgeIndexRef.current) return Promise.resolve(knowledgeIndexRef.current);
+    if (knowledgeIndexRef.current&&Date.now()-knowledgeLoadedAtRef.current<30000) return Promise.resolve(knowledgeIndexRef.current);
     if (knowledgeLoadRef.current) return knowledgeLoadRef.current;
 
     knowledgeLoadRef.current = (async () => {
@@ -1656,9 +1658,9 @@ export function LiveChat() {
       } catch {
         index = buildKnowledgeIndex(seedKnowledgeData());
       }
-      knowledgeIndexRef.current = index;
+      knowledgeIndexRef.current = index;knowledgeLoadedAtRef.current=Date.now();
       return index;
-    })();
+    })().finally(()=>{knowledgeLoadRef.current=null;});
 
     return knowledgeLoadRef.current;
   }
@@ -1765,7 +1767,7 @@ export function LiveChat() {
       const res = await fetch("/api/baymax-ai", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: q, language: rsi ? "si" : "en", history: aiHistoryRef.current }),
+        body: JSON.stringify({ question: q, message_id:usageMessageRef.current, language: rsi ? "si" : "en", history: aiHistoryRef.current }),
         signal: controller.signal,
       });
       const data = (await res.json().catch(() => null)) as { ok?: boolean; answer?: string; reason?: string; link?: {href: string; label: string} } | null;
@@ -1823,6 +1825,7 @@ export function LiveChat() {
 
     const previous=convoRef.current;
     const rsi=replyIsSi(raw,si,previous.replySi);
+    trackBotQuestion(rsi);
     convoRef.current.replySi=rsi;
     if(previous.pendingKnowledge){
       const selection=resolveKnowledgeChoice(q,previous.pendingKnowledge);
@@ -1857,7 +1860,7 @@ export function LiveChat() {
       catch{if(flowRef.current===myFlow)push({from:'bot',text:rsi?'මේ මොහොතේ වේලාව තහවුරු කළ නොහැක. නැවත උත්සාහ කරන්න.':'Unable to verify service hours. Please try again.'});}finally{if(flowRef.current===myFlow)setTyping(false);}return;
     }
     // action shortcut
-    const hit = ACTIONS.find((a) => norm(a.en) === n || norm(a.si) === n || (a.key === "find" && /^(search again|නැවත සොයන්න)$/.test(n)));
+    const hit = ACTIONS.find((a) => norm(a.en) === n || norm(a.si) === n || (a.key === "find" && /^(search again|try again|නැවත සොයන්න|නැවත උත්සාහ කරන්න)$/.test(n)));
     if (hit) {
       await runAction(hit.key, rsi);
       return;
@@ -2513,7 +2516,7 @@ export function LiveChat() {
                     <button
                       key={a.key}
                       onClick={() => void runAction(a.key)}
-                      className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[10.5px] font-bold transition ${
+                      className={`chat-quick-action flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[10.5px] font-bold transition ${
                         a.key === "live"
                           ? "border-emerald-300 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
                           : a.key === "contact"

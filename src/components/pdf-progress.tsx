@@ -1,4 +1,5 @@
 "use client";
+import { useAdminLocale } from "@/lib/admin-locale";
 
 // ============================================================================
 // PDF Progress Overlay — "ඉතිරි වෙලාව" (time remaining) + powerful animation
@@ -44,6 +45,7 @@ export function PdfProgressOverlay({
   kind: "member" | "voter";
   lang?: "si" | "en";
 }) {
+  const { text: adminText } = useAdminLocale();
   const [reduce, setReduce] = useState(false);
   // 📈 තිරයේ පෙන්වන "smooth" අගයන් — report එකක් එනකන් බලා නොසිට තත්පරයේ කොටසකින් කොටසකට තමයි අඩු වෙන්නේ
   const [view, setView] = useState({ pct: state.pct, etaMs: state.etaMs, elapsedMs: state.elapsedMs });
@@ -145,9 +147,9 @@ export function PdfProgressOverlay({
           {/* header */}
           <div className="flex items-center justify-center gap-2 text-[10.5px] font-bold tracking-[0.22em] text-indigo-200/80">
             <FileText size={12} />
-            {kind === "member" ? (si ? "සාමාජික ලේඛනය" : "MEMBER REGISTER") : si ? "චන්ද හිමි ලේඛනය" : "VOTER REGISTER"}
+            {kind === "member" ? (si ? adminText("සාමාජික ලේඛනය") : adminText("MEMBER REGISTER")) : si ? adminText("චන්ද හිමි ලේඛනය") : adminText("VOTER REGISTER")}
           </div>
-          <div className="mt-1.5 truncate text-[13.5px] font-extrabold text-white/95">{state.label}</div>
+          <div className="mt-1.5 truncate text-[13.5px] font-extrabold text-white/95">{adminText(state.label)}</div>
 
           {/* progress ring + orbit dots */}
           <div className="relative mx-auto mt-6 h-[140px] w-[140px]">
@@ -200,7 +202,7 @@ export function PdfProgressOverlay({
                 <>
                   <div className="text-[26px] font-black leading-none tabular-nums text-white">{pct}%</div>
                   <div className="mt-1 text-[9.5px] font-bold tracking-[0.18em] text-indigo-200/70">
-                    {state.totalPages ? `${state.page} / ${state.totalPages} ${si ? "පිටු" : "pages"}` : si ? "සූදානම් වෙමින්" : "preparing"}
+                    {state.totalPages ? adminText(`${state.page} / ${state.totalPages} ${si ? "පිටු" : "pages"}`) : si ? adminText("සූදානම් වෙමින්") : adminText("preparing")}
                   </div>
                 </>
               )}
@@ -211,7 +213,7 @@ export function PdfProgressOverlay({
           <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-3.5">
             <div className="flex items-center justify-center gap-1.5 text-[10px] font-bold tracking-[0.2em] text-indigo-200/70">
               <Timer size={11} />
-              {state.done ? (si ? "ඉවරයි" : "FINISHED") : si ? "ඉතිරි වෙලාව" : "TIME REMAINING"}
+              {state.done ? (si ? adminText("ඉවරයි") : adminText("FINISHED")) : si ? adminText("ඉතිරි වෙලාව") : adminText("TIME REMAINING")}
             </div>
             <div
               key={etaText}
@@ -221,11 +223,11 @@ export function PdfProgressOverlay({
             </div>
             <div className="mt-1.5 flex items-center justify-center gap-3 text-[10.5px] font-semibold text-indigo-200/60 tabular-nums">
               <span>
-                {si ? "ගත විය" : "elapsed"} {formatClock(state.done ? state.elapsedMs : view.elapsedMs)}
+                {si ? adminText("ගත විය") : adminText("elapsed")} {formatClock(state.done ? state.elapsedMs : view.elapsedMs)}
               </span>
               <span className="h-1 w-1 rounded-full bg-indigo-300/40" />
               <span className="inline-flex items-center gap-1">
-                <Zap size={10} className="text-emerald-300" /> {stage}
+                <Zap size={10} className="text-emerald-300" /> {adminText(stage)}
               </span>
             </div>
           </div>
@@ -242,11 +244,11 @@ export function PdfProgressOverlay({
           <div className="mt-3 text-[10.5px] text-indigo-100/50">
             {state.done
               ? si
-                ? "PDF එක download වුණා — ලේඛනය සම්පූර්ණයි"
-                : "PDF downloaded — register complete"
+                ? adminText("PDF එක download වුණා — ලේඛනය සම්පූර්ණයි")
+                : adminText("PDF downloaded — register complete")
               : si
-                ? "සියලු විස්තර සහිතව නිල ලේඛනය සකසමින්…"
-                : "Building the official register with every detail…"}
+                ? adminText("සියලු විස්තර සහිතව නිල ලේඛනය සකසමින්…")
+                : adminText("Building the official register with every detail…")}
           </div>
         </div>
       </div>

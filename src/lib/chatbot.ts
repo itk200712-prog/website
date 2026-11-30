@@ -69,8 +69,11 @@ export function replyIsSi(raw: string, siteSi: boolean, previousSi?: boolean): b
   if (/^(?:english|en)$/i.test(raw.trim())) return false;
   if (/(?:\bin sinhala\b|\breply in sinhala\b|\bsinhala please\b)/i.test(raw)) return true;
   if (isSiMessage(raw)) return true;
+  if (/^(hi|hello|hey|thanks|thank you|thank you so much)$/i.test(cleanText(raw))) return false;
   if (/^[\d\s.,!?]+$/.test(raw) || /^(ok|okay|yes|no|hi|hello|thanks|thank you|thank you so much|please|more|next|first|second|third|more details|tell me more|give an example|make it shorter|can you explain more)$/i.test(cleanText(raw))) return previousSi ?? siteSi;
-  return siteSi;
+  // A clear English question must not inherit the site's Sinhala setting.
+  if (/[a-z]{2,}/i.test(raw)) return false;
+  return previousSi ?? siteSi;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

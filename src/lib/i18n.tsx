@@ -4,7 +4,7 @@
 // Bilingual dictionary (සිංහල / English) + React context
 // ============================================================================
 
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useMemo, useState, useEffect } from "react";
 import type { Lang } from "@/lib/types";
 
 export const dictionaries = {
@@ -171,7 +171,7 @@ export const dictionaries = {
     },
     contactPage: {
       title: "සම්බන්ධතා සහ නිල විමසුම්",
-      sub: "අපේ ප්‍රධාන කාර්යාල කළමනාකරුවන් හමුවන්න හෝ ඔබේ විමසුම්, ඉල්ලීම් සහ ප්‍රතිපෝෂණ සෘජුව ඉදිරිපත් කරන්න.",
+      sub: "",
       hq: "ප්‍රධාන කාර්යාලය සහ ලේකම් කාර්යාලය",
       formTitle: "විමසුමක් හෝ පණිවිඩයක් යවන්න",
       formSub: "පණිවිඩ ස්වයංක්‍රීයව වර්ගීකරණය කර අපේ පරිපාලන පෙට්ටියට යවනු ලැබේ.",
@@ -414,6 +414,7 @@ const LanguageContext = createContext<{ lang: Lang; t: Dict; setLang: (l: Lang) 
 
 export function LanguageProvider({ initialLang, children }: { initialLang: Lang; children: React.ReactNode }) {
   const [lang, setLangState] = useState<Lang>(initialLang);
+  useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   const setLang = useCallback((next: Lang) => {
     document.cookie = `lang=${next};path=/;max-age=31536000;samesite=lax`;
     setLangState(next);

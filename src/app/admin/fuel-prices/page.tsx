@@ -1,4 +1,6 @@
 "use client";
+import { AdminText, useAdminLocale } from "@/lib/admin-locale";
+
 
 // ============================================================================
 // Fuel Price Management — petrol 92 / super diesel / kerosene
@@ -20,6 +22,7 @@ const TYPE_LABEL: Record<string, string> = {
 };
 
 export default function AdminFuelPricesPage() {
+  const { text: adminText } = useAdminLocale();
   const { show, node } = useNotice();
   const [prices, setPrices] = useState(() =>
     Object.fromEntries(FUEL_PRICES.map((f) => [f.type, String(f.price)]))
@@ -81,7 +84,7 @@ export default function AdminFuelPricesPage() {
   }
 
   async function remove(id: string) {
-    if (!confirm("මේ live stock entry එක delete කරන්නද?")) return;
+    if (!confirm(adminText("මේ live stock entry එක delete කරන්නද?"))) return;
     const err = await dbDelete("fuel_stock", { id });
     if (err) return show(`⚠ ${err}`);
     setRows((rs) => rs.filter((r) => r.id !== id));
@@ -90,7 +93,7 @@ export default function AdminFuelPricesPage() {
 
   return (
     <div>
-      <AdminTopbar title="Fuel Price Management" sub="Fuel prices and live stock entries — F28 members ලට පෙනෙන දත්ත" />
+      <AdminTopbar title={adminText("Fuel Price Management")} sub={adminText("Fuel prices and live stock entries — F28 members ලට පෙනෙන දත්ත")} />
       {node}
 
       {/* ---------------- prices ---------------- */}
@@ -98,14 +101,12 @@ export default function AdminFuelPricesPage() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 className="text-2xl font-extrabold text-slate-900 flex items-center gap-2.5">
-              <Fuel size={22} className="text-amber-600" /> Today&apos;s Fuel Price Management
-            </h2>
+              <Fuel size={22} className="text-amber-600" /> <AdminText source={"Today's Fuel Price Management"} /></h2>
             <p className="text-slate-500 text-[12.5px] mt-1">
-              Update the official retail price per liter for the three designated fuel categories.
-            </p>
+              <AdminText source={"Update the official retail price per liter for the three designated fuel categories."} /></p>
           </div>
           <div className="text-[11px] text-slate-400 font-semibold">
-            Last stock update: {lastUpdate ? new Date(lastUpdate).toLocaleString() : "—"}
+            <AdminText source={"Last stock update:"} />{lastUpdate ? new Date(lastUpdate).toLocaleString() : "—"}
           </div>
         </div>
 
@@ -117,9 +118,9 @@ export default function AdminFuelPricesPage() {
                   <div className="font-extrabold text-slate-900">{f.name_en}</div>
                   <div className="text-slate-500 text-[11.5px]">{f.name_en} / {f.name_si}</div>
                 </div>
-                <span className="badge-amber rounded-full px-2.5 py-1 text-[9.5px] font-bold">LKR / L</span>
+                <span className="badge-amber rounded-full px-2.5 py-1 text-[9.5px] font-bold"><AdminText source={"LKR / L"} /></span>
               </div>
-              <label className="field-label mt-4">Price Per Liter (Rs.)</label>
+              <label className="field-label mt-4"><AdminText source={"Price Per Liter (Rs.)"} /></label>
               <input
                 value={prices[f.type]}
                 onChange={(e) => setPrices((p) => ({ ...p, [f.type]: e.target.value }))}
@@ -141,8 +142,7 @@ export default function AdminFuelPricesPage() {
               show(err ? `⚠ ${err}` : "✅ Fuel prices updated — public Fuel Station page එකේ live වේ");
             }}
           >
-            <Check size={17} /> Update Fuel Prices
-          </button>
+            <Check size={17} /> <AdminText source={"Update Fuel Prices"} /></button>
           <button
             className="btn btn-outline"
             onClick={() => {
@@ -150,19 +150,16 @@ export default function AdminFuelPricesPage() {
               show("Reloaded current prices");
             }}
           >
-            <RefreshCw size={15} /> Reset
-          </button>
+            <RefreshCw size={15} /> <AdminText source={"Reset"} /></button>
         </div>
       </div>
 
       {/* ---------------- live stock ---------------- */}
       <div className="card p-7 max-w-5xl mt-6">
         <h2 className="text-xl font-extrabold text-slate-900 flex items-center gap-2.5">
-          <ListOrdered size={20} className="text-indigo-700" /> Enter Live Stock (තෙල් වර්ග තුන වෙන වෙනම)
-        </h2>
+          <ListOrdered size={20} className="text-indigo-700" /> <AdminText source={"Enter Live Stock (තෙල් වර්ග තුන වෙන වෙනම)"} /></h2>
         <p className="text-slate-500 text-[12px] mt-1">
-          දැනට තියෙන ලීටර් ගණන දාන්න — save කරාම F28 members ලට Fuel Station page එකේ Live Stock &amp; Value විදියට පේනවා.
-        </p>
+          <AdminText source={"දැනට තියෙන ලීටර් ගණන දාන්න — save කරාම F28 members ලට Fuel Station page එකේ Live Stock & Value විදියට පේනවා."} /></p>
 
         <div className="grid gap-4 sm:grid-cols-3 mt-5">
           {FUEL_PRICES.map((f) => (
@@ -172,38 +169,37 @@ export default function AdminFuelPricesPage() {
                 <input
                   className="field tabular-nums"
                   inputMode="decimal"
-                  placeholder="ලීටර් ගණන (amount)"
+                  placeholder={adminText("ලීටර් ගණන (amount)")}
                   value={stock[f.type]}
                   onChange={(e) => setStock((s) => ({ ...s, [f.type]: e.target.value }))}
                 />
-                <span className="text-[11px] font-bold text-slate-400">L</span>
+                <span className="text-[11px] font-bold text-slate-400"><AdminText source={"L"} /></span>
               </div>
             </div>
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-3 mt-4">
-          <input className="field !w-auto flex-1 min-w-[220px]" placeholder="සටහනක් (note — විකල්ප)" value={note} onChange={(e) => setNote(e.target.value)} />
+          <input className="field !w-auto flex-1 min-w-[220px]" placeholder={adminText("සටහනක් (note — විකල්ප)")} value={note} onChange={(e) => setNote(e.target.value)} />
           <button className="btn btn-primary" onClick={saveStock}>
-            <Plus size={16} /> Save Live Stock
-          </button>
+            <Plus size={16} /> <AdminText source={"Save Live Stock"} /></button>
         </div>
 
         {/* entries */}
         <div className="mt-6">
           <div className="text-[12px] font-bold text-slate-700 flex items-center gap-2">
-            <ListOrdered size={14} /> Recent Live Stock Entries ({rows.length})
+            <ListOrdered size={14} /> <AdminText source={"Recent Live Stock Entries ("} />{rows.length})
           </div>
           <div className="mt-3 space-y-2 max-h-[320px] overflow-y-auto pr-1">
-            {rows.length === 0 && <div className="text-slate-400 text-[12px] py-4 text-center">තාම entries නෑ — උඩින් ලීටර් ගණන් දාලා Save කරන්න</div>}
+            {rows.length === 0 && <div className="text-slate-400 text-[12px] py-4 text-center"><AdminText source={"තාම entries නෑ — උඩින් ලීටර් ගණන් දාලා Save කරන්න"} /></div>}
             {rows.map((r) => (
               <div key={r.id} className="flex items-center gap-3 rounded-xl border border-slate-100 px-4 py-2.5">
                 <span className="w-2.5 h-2.5 rounded-full" style={{ background: FUEL_PRICES.find((f) => f.type === r.fuel_type)?.color ?? "#94a3b8" }} />
                 <div className="flex-1 min-w-0">
                   <div className="text-[12.5px] font-bold text-slate-900">
-                    {TYPE_LABEL[r.fuel_type] ?? r.fuel_type} — <span className="tabular-nums">{Number(r.amount).toLocaleString()} L</span>
+                    {TYPE_LABEL[r.fuel_type] ?? r.fuel_type} — <span className="tabular-nums">{Number(r.amount).toLocaleString()} <AdminText source={"L"} /></span>
                   </div>
                   <div className="text-[10.5px] text-slate-400">
-                    {new Date(r.updated_at || r.created_at || Date.now()).toLocaleString()} {r.note ? `· ${r.note}` : ""}
+                    {new Date(r.updated_at || r.created_at || Date.now()).toLocaleString()} {r.note ? adminText(`· ${r.note}`) : ""}
                   </div>
                 </div>
                 {editId === r.id ? (
@@ -215,11 +211,9 @@ export default function AdminFuelPricesPage() {
                 ) : (
                   <div className="flex items-center gap-1.5">
                     <button className="btn btn-outline !py-1 !px-2.5 !text-[11px]" onClick={() => { setEditId(r.id); setEditAmt(String(r.amount)); }}>
-                      <Pencil size={12} /> Edit
-                    </button>
+                      <Pencil size={12} /> <AdminText source={"Edit"} /></button>
                     <button className="btn btn-outline !py-1 !px-2.5 !text-[11px] !text-rose-600" onClick={() => remove(r.id)}>
-                      <Trash2 size={12} /> Delete
-                    </button>
+                      <Trash2 size={12} /> <AdminText source={"Delete"} /></button>
                   </div>
                 )}
               </div>

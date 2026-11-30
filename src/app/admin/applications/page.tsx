@@ -1,4 +1,6 @@
 "use client";
+import { AdminText, useAdminLocale } from "@/lib/admin-locale";
+
 
 // Membership Applications Management — approve / reject / edit
 // Delete = superadmin පමණි (section access තියන සාමාන්‍ය admin ලාටවත් බෑ)
@@ -30,6 +32,7 @@ type EditForm = { name_si: string; name_en: string; nic: string; phone: string; 
 const STATUS_TABS = ["all", "pending", "approved", "rejected"] as const;
 
 export default function AdminApplicationsPage() {
+  const { text: adminText } = useAdminLocale();
   const { show, node } = useNotice();
   const [q, setQ] = useState("");
   const [tab, setTab] = useState<(typeof STATUS_TABS)[number]>("all");
@@ -142,7 +145,7 @@ export default function AdminApplicationsPage() {
       show("⚠ Application මකන්න පුළුවන් superadmin ට විතරයි");
       return;
     }
-    if (!confirm(`මේ application එක (${a.app_no} — ${a.name}) මකන්නද? මේක ආපසු ගන්න බෑ.`)) return;
+    if (!confirm(adminText(`මේ application එක (${a.app_no} — ${a.name}) මකන්නද? මේක ආපසු ගන්න බෑ.`))) return;
     setDeletingId(a.id);
     const err = await dbDelete("membership_applications", { id: a.id });
     setDeletingId("");
@@ -155,19 +158,19 @@ export default function AdminApplicationsPage() {
 
   return (
     <div>
-      <AdminTopbar title="Membership Applications Management" sub="Review, approve, edit, and manage member registration submissions and certified forms" />
+      <AdminTopbar title={adminText("Membership Applications Management")} sub={adminText("Review, approve, edit, and manage member registration submissions and certified forms")} />
       {node}
 
       {viewPhoto && (
         <div className="fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setViewPhoto(null)}>
           <div className="bg-white rounded-3xl p-5 max-w-lg w-full shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-3">
-              <div className="font-extrabold text-slate-900 text-[15px]">අයදුම්පතේ සහතික කළ ඡායාරූපය</div>
-              <button className="btn btn-outline !py-1 !px-3 !text-[11px]" onClick={() => setViewPhoto(null)}>✕ Close</button>
+              <div className="font-extrabold text-slate-900 text-[15px]"><AdminText source={"අයදුම්පතේ සහතික කළ ඡායාරූපය"} /></div>
+              <button className="btn btn-outline !py-1 !px-3 !text-[11px]" onClick={() => setViewPhoto(null)}><AdminText source={"✕ Close"} /></button>
             </div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={viewPhoto} alt="certified application" className="w-full rounded-2xl border border-slate-200" />
-            <a href={viewPhoto} target="_blank" rel="noreferrer" className="btn btn-primary w-full mt-3 !py-2 !text-[12px]">Full Size එකේ බලන්න →</a>
+            <a href={viewPhoto} target="_blank" rel="noreferrer" className="btn btn-primary w-full mt-3 !py-2 !text-[12px]"><AdminText source={"Full Size එකේ බලන්න →"} /></a>
           </div>
         </div>
       )}
@@ -177,45 +180,45 @@ export default function AdminApplicationsPage() {
           <div className="bg-white rounded-3xl p-6 max-w-xl w-full shadow-2xl max-h-[92vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-4">
               <div>
-                <div className="font-extrabold text-slate-900 text-[16px]">Application Details Edit කරන්න</div>
-                <div className="text-slate-400 text-[11.5px] mt-0.5">{editApp.app_no} — saved changes admin activities වල සටහන් වේ</div>
+                <div className="font-extrabold text-slate-900 text-[16px]"><AdminText source={"Application Details Edit කරන්න"} /></div>
+                <div className="text-slate-400 text-[11.5px] mt-0.5">{editApp.app_no} <AdminText source={"— saved changes admin activities වල සටහන් වේ"} /></div>
               </div>
-              <button className="btn btn-outline !py-1 !px-3 !text-[11px]" onClick={() => setEditApp(null)}>✕ Close</button>
+              <button className="btn btn-outline !py-1 !px-3 !text-[11px]" onClick={() => setEditApp(null)}><AdminText source={"✕ Close"} /></button>
             </div>
             <div className="grid sm:grid-cols-2 gap-3">
               <label className="block">
-                <div className="text-[11px] font-bold text-slate-500 mb-1">Name (English)</div>
+                <div className="text-[11px] font-bold text-slate-500 mb-1"><AdminText source={"Name (English)"} /></div>
                 <input className="field" value={editForm.name_en} onChange={(e) => setEditForm({ ...editForm, name_en: e.target.value })} />
               </label>
               <label className="block">
-                <div className="text-[11px] font-bold text-slate-500 mb-1">Name (Sinhala)</div>
+                <div className="text-[11px] font-bold text-slate-500 mb-1"><AdminText source={"Name (Sinhala)"} /></div>
                 <input className="field" value={editForm.name_si} onChange={(e) => setEditForm({ ...editForm, name_si: e.target.value })} />
               </label>
               <label className="block">
-                <div className="text-[11px] font-bold text-slate-500 mb-1">NIC</div>
+                <div className="text-[11px] font-bold text-slate-500 mb-1"><AdminText source={"NIC"} /></div>
                 <input className="field" value={editForm.nic} onChange={(e) => setEditForm({ ...editForm, nic: e.target.value })} />
               </label>
               <label className="block">
-                <div className="text-[11px] font-bold text-slate-500 mb-1">Phone</div>
+                <div className="text-[11px] font-bold text-slate-500 mb-1"><AdminText source={"Phone"} /></div>
                 <input className="field" value={editForm.phone} onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })} />
               </label>
               <label className="block sm:col-span-2">
-                <div className="text-[11px] font-bold text-slate-500 mb-1">Email</div>
+                <div className="text-[11px] font-bold text-slate-500 mb-1"><AdminText source={"Email"} /></div>
                 <input className="field" value={editForm.email} onChange={(e) => setEditForm({ ...editForm, email: e.target.value })} />
               </label>
               <label className="block sm:col-span-2">
-                <div className="text-[11px] font-bold text-slate-500 mb-1">Address</div>
+                <div className="text-[11px] font-bold text-slate-500 mb-1"><AdminText source={"Address"} /></div>
                 <input className="field" value={editForm.address} onChange={(e) => setEditForm({ ...editForm, address: e.target.value })} />
               </label>
               <label className="block sm:col-span-2">
-                <div className="text-[11px] font-bold text-slate-500 mb-1">Postal Address</div>
+                <div className="text-[11px] font-bold text-slate-500 mb-1"><AdminText source={"Postal Address"} /></div>
                 <input className="field" value={editForm.postal} onChange={(e) => setEditForm({ ...editForm, postal: e.target.value })} />
               </label>
             </div>
             <div className="flex justify-end gap-2 mt-5">
-              <button className="btn btn-outline !py-2 !px-4 !text-[12px]" onClick={() => setEditApp(null)}>Cancel</button>
+              <button className="btn btn-outline !py-2 !px-4 !text-[12px]" onClick={() => setEditApp(null)}><AdminText source={"Cancel"} /></button>
               <button className="btn btn-primary !py-2 !px-5 !text-[12px]" disabled={saving} onClick={saveEdit}>
-                {saving ? "Saving..." : "Save Changes"}
+                {saving ? adminText("Saving...") : adminText("Save Changes")}
               </button>
             </div>
           </div>
@@ -223,17 +226,17 @@ export default function AdminApplicationsPage() {
       )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <AdminStatCard tag="Total Applications" value={String(counts.all)} label="All incoming applications" icon={<FileText size={18} />} />
-        <AdminStatCard tag="Pending Review" value={String(counts.pending)} label="Awaiting admin decision" icon={<RefreshCw size={18} />} tone="amber" />
-        <AdminStatCard tag="Approved" value={String(counts.approved)} label="Officially sanctioned" icon={<CheckCircle2 size={18} />} tone="green" />
-        <AdminStatCard tag="Rejected" value={String(counts.rejected)} label="Declined / incomplete" icon={<XCircle size={18} />} tone="red" />
+        <AdminStatCard tag={adminText("Total Applications")} value={String(counts.all)} label={adminText("All incoming applications")} icon={<FileText size={18} />} />
+        <AdminStatCard tag={adminText("Pending Review")} value={String(counts.pending)} label={adminText("Awaiting admin decision")} icon={<RefreshCw size={18} />} tone="amber" />
+        <AdminStatCard tag={adminText("Approved")} value={String(counts.approved)} label={adminText("Officially sanctioned")} icon={<CheckCircle2 size={18} />} tone="green" />
+        <AdminStatCard tag={adminText("Rejected")} value={String(counts.rejected)} label={adminText("Declined / incomplete")} icon={<XCircle size={18} />} tone="red" />
       </div>
 
       <div className="card p-5 mt-6">
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative flex-1 min-w-[240px]">
             <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} className="field !pl-10" placeholder="Search by Name, NIC, Phone, or #APP ID..." />
+            <input value={q} onChange={(e) => setQ(e.target.value)} className="field !pl-10" placeholder={adminText("Search by Name, NIC, Phone, or #APP ID...")} />
           </div>
           <div className="flex flex-wrap gap-2">
             {STATUS_TABS.map((s) => (
@@ -258,15 +261,15 @@ export default function AdminApplicationsPage() {
         {filtered.length === 0 ? (
           <div className="py-16 text-center">
             <FileText size={40} className="mx-auto text-slate-300" />
-            <div className="text-slate-600 font-bold text-[15px] mt-3">No applications found</div>
-            <div className="text-slate-400 text-[12px]">No member applications submitted yet.</div>
+            <div className="text-slate-600 font-bold text-[15px] mt-3"><AdminText source={"No applications found"} /></div>
+            <div className="text-slate-400 text-[12px]"><AdminText source={"No member applications submitted yet."} /></div>
           </div>
         ) : (
           <div className="scroll-x">
             <table className="table-x">
               <thead>
                 <tr>
-                  <th>#APP ID</th><th>FULL NAME</th><th>NIC</th><th>PHONE</th><th>ADDRESS</th><th>PHOTO</th><th>STATUS</th><th>ACTIONS</th>
+                  <th><AdminText source={"#APP ID"} /></th><th><AdminText source={"FULL NAME"} /></th><th><AdminText source={"NIC"} /></th><th><AdminText source={"PHONE"} /></th><th><AdminText source={"ADDRESS"} /></th><th><AdminText source={"PHOTO"} /></th><th><AdminText source={"STATUS"} /></th><th><AdminText source={"ACTIONS"} /></th>
                 </tr>
               </thead>
               <tbody>
@@ -279,10 +282,10 @@ export default function AdminApplicationsPage() {
                     <td className="text-slate-500">{a.address}</td>
                     <td>
                       {a.photo ? (
-                        <button className="flex items-center gap-1.5" onClick={() => setViewPhoto(a.photo)} title="අයදුම්පතේ ඡායාරූපය බලන්න">
+                        <button className="flex items-center gap-1.5" onClick={() => setViewPhoto(a.photo)} title={adminText("අයදුම්පතේ ඡායාරූපය බලන්න")}>
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img src={a.photo} alt="application" className="w-10 h-10 rounded-lg object-cover border border-slate-200" />
-                          <span className="text-[10.5px] font-bold text-indigo-700 underline">View</span>
+                          <span className="text-[10.5px] font-bold text-indigo-700 underline"><AdminText source={"View"} /></span>
                         </button>
                       ) : (
                         <span className="text-slate-400 text-[11px]">—</span>
@@ -294,7 +297,7 @@ export default function AdminApplicationsPage() {
                           a.status === "approved" ? "badge-green" : a.status === "rejected" ? "badge-red" : "badge-amber"
                         }`}
                       >
-                        {a.status}
+                        {adminText(a.status)}
                       </span>
                     </td>
                     <td>
@@ -304,35 +307,33 @@ export default function AdminApplicationsPage() {
                           disabled={a.status === "approved"}
                           onClick={() => decide(a.id, "approved")}
                         >
-                          {a.status === "approved" ? "✓ Approved" : "Approve"}
+                          {a.status === "approved" ? adminText("✓ Approved") : adminText("Approve")}
                         </button>
                         {a.status === "approved" ? (
                           <span
                             className="btn btn-outline !py-1 !px-2.5 !text-[11px] !text-slate-400 opacity-60 cursor-not-allowed inline-flex items-center gap-1"
-                            title="Approved applications cannot be rejected"
+                            title={adminText("Approved applications cannot be rejected")}
                           >
-                            <Lock size={11} /> Reject
-                          </span>
+                            <Lock size={11} /> <AdminText source={"Reject"} /></span>
                         ) : (
                           <button
                             className={`btn !py-1 !px-2.5 !text-[11px] ${a.status === "rejected" ? "bg-red-600 text-white border-red-600 opacity-70 cursor-default" : "btn-outline !text-red-600"}`}
                             disabled={a.status === "rejected"}
                             onClick={() => decide(a.id, "rejected")}
                           >
-                            {a.status === "rejected" ? "✓ Rejected" : "Reject"}
+                            {a.status === "rejected" ? adminText("✓ Rejected") : adminText("Reject")}
                           </button>
                         )}
-                        <button className="btn btn-outline !py-1 !px-2.5 !text-[11px]" onClick={() => openEdit(a)} title="Edit application details">
-                          <Pencil size={11} /> Edit
-                        </button>
+                        <button className="btn btn-outline !py-1 !px-2.5 !text-[11px]" onClick={() => openEdit(a)} title={adminText("Edit application details")}>
+                          <Pencil size={11} /> <AdminText source={"Edit"} /></button>
                         {canDeleteApplications && (
                           <button
                             className="btn btn-outline !py-1 !px-2.5 !text-[11px] !border-rose-200 !text-rose-600 hover:!bg-rose-50 disabled:opacity-50"
                             onClick={() => void deleteApplication(a)}
                             disabled={deletingId === a.id}
-                            title="Application එක මකන්න (superadmin only)"
+                            title={adminText("Application එක මකන්න (superadmin only)")}
                           >
-                            <Trash2 size={11} /> {deletingId === a.id ? "Deleting…" : "Delete"}
+                            <Trash2 size={11} /> {deletingId === a.id ? adminText("Deleting…") : adminText("Delete")}
                           </button>
                         )}
                       </div>

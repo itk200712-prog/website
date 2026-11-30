@@ -48,7 +48,7 @@ export async function auditCapturedMedia(tables: { name: string; rows: Record<st
   const byPath = new Map(media.map((m) => [m.path, m]));
   const groups = new Map<string, { category: string; references: number; captured: number; missing: number }>();
   for (const name of ["board", "bot", "templates", "gazettes", "other"]) groups.set(name, { category: name, references: 0, captured: 0, missing: 0 });
-  for (const table of tables.filter((t) => t.name !== "site_images_backup")) for (const row of table.rows) {
+  for (const table of tables.filter((t) => t.name !== "site_images_backup" && t.name !== "backup_secrets")) for (const row of table.rows) {
     const group = groups.get(category(table.name, row))!;
     for (const ref of scanMediaReferences(row, publicPaths)) {
       group.references++;
@@ -90,7 +90,7 @@ export async function inspectBackupMedia(inserts: ParsedInsert[], publicPaths: r
       }
     }
   }
-  for (const [name, rows] of tables) if (name !== "site_images_backup") for (const row of rows) for (const ref of scanMediaReferences(row, publicPaths)) {
+  for (const [name, rows] of tables) if (name !== "site_images_backup" && name !== "backup_secrets") for (const row of rows) for (const ref of scanMediaReferences(row, publicPaths)) {
     const inline = inlineMedia(ref.source);
     if (inline) { const path = await inlineMediaPath(ref.source); if (!media.has(path)) media.set(path, { path, ...inline }); }
   }

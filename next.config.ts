@@ -37,6 +37,10 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: { '/api/**': ['./public/images/mail-approved.png', './public/images/mail-notification.png'] },
   // ⚡ lucide icons ටික විතරක් bundle එකට ගනී — page JS එක සැහැල්ලු වේ
   experimental: {
+    // Bound build concurrency for small recovery/CI machines; no runtime limits.
+    cpus: 1,
+    webpackMemoryOptimizations: true,
+    webpackBuildWorker: true,
     optimizePackageImports: ["lucide-react"],
   },
   images: {

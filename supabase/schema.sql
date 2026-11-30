@@ -257,6 +257,12 @@ create table if not exists public.data_files (
   kind text not null default 'member'      -- member | voter
 );
 
+-- PRIVATE REGISTER ORIGINALS — idempotent upgrade for byte-exact workbook recovery.
+alter table public.data_files add column if not exists original_file_url text;
+alter table public.data_files add column if not exists original_file_name text;
+alter table public.data_files add column if not exists original_file_size bigint;
+alter table public.data_files add column if not exists original_sha256 text;
+
 create table if not exists public.data_imports (
   id uuid primary key default gen_random_uuid(),
   kind text default 'member',
@@ -560,6 +566,23 @@ create policy "admin update site-images" on storage.objects
 drop policy if exists "admin delete site-images" on storage.objects;
 create policy "admin delete site-images" on storage.objects
   for delete using (bucket_id = 'site-images' and public.is_admin());
+
+-- Private workbook storage: no public or ordinary member access.
+insert into storage.buckets(id,name,public) values ('register-originals','register-originals',false)
+on conflict(id) do update set public=false;
+drop policy if exists "admin read register-originals" on storage.objects;
+create policy "admin read register-originals" on storage.objects for select to authenticated
+using(bucket_id='register-originals' and public.is_admin());
+drop policy if exists "admin insert register-originals" on storage.objects;
+create policy "admin insert register-originals" on storage.objects for insert to authenticated
+with check(bucket_id='register-originals' and public.is_admin());
+drop policy if exists "admin update register-originals" on storage.objects;
+create policy "admin update register-originals" on storage.objects for update to authenticated
+using(bucket_id='register-originals' and public.is_admin())
+with check(bucket_id='register-originals' and public.is_admin());
+drop policy if exists "admin delete register-originals" on storage.objects;
+create policy "admin delete register-originals" on storage.objects for delete to authenticated
+using(bucket_id='register-originals' and public.is_admin());
 
 -- ---------------------------------------------------------------------------
 -- system settings
@@ -2059,3 +2082,194 @@ update public.profiles set password_display='' where password_display is distinc
 notify pgrst,'reload schema';
 commit;
 -- PASSWORD PRIVACY HARDENING END
+
+
+-- ENCRYPTED AUTH RECOVERY SETUP START
+-- Owner-run installer. Does not change any account or password.
+begin;
+create or replace function public.backup_auth_hash_page(page_offset integer default 0, page_size integer default 500)
+returns table(id uuid,email text,password_hash text,email_confirmed boolean,mfa_enabled boolean,banned_until timestamptz)
+language sql stable security definer set search_path='' as $$
+ select p.id,u.email::text,u.encrypted_password::text,(u.email_confirmed_at is not null),
+ exists(select 1 from auth.mfa_factors f where f.user_id=u.id and f.status='verified'),u.banned_until
+ from public.profiles p left join auth.users u on u.id=p.id
+ order by p.id limit greatest(1,least(page_size,1000)) offset greatest(page_offset,0);
+$$;
+revoke all on function public.backup_auth_hash_page(integer,integer) from public,anon,authenticated;
+grant execute on function public.backup_auth_hash_page(integer,integer) to service_role;
+notify pgrst,'reload schema';
+commit;
+-- ENCRYPTED AUTH RECOVERY SETUP END
+
+-- BOT USAGE AND API OBSERVABILITY START
+-- Owner reviewed installer. Stores operational metadata only, never chat text/API keys.
+begin;
+create table if not exists public.bot_usage_sessions (
+ id uuid primary key,
+ first_seen timestamptz not null default now(),
+ last_seen timestamptz not null default now(),
+ active_until timestamptz not null default now()
+);
+create table if not exists public.bot_usage_events (
+ id uuid primary key,
+ session_id uuid,
+ language text not null check(language in ('si','en')),
+ created_at timestamptz not null default now()
+);
+create table if not exists public.bot_api_attempts (
+ id uuid primary key,
+ request_id uuid not null,
+ key_slot text not null check(key_slot in ('key1','key2','key3','key4','key5','environment')),
+ model text not null check(length(model)<=80),
+ status integer not null check(status between 0 and 599),
+ elapsed_ms integer not null check(elapsed_ms>=0),
+ prompt_tokens bigint check(prompt_tokens>=0),
+ output_tokens bigint check(output_tokens>=0),
+ outcome text not null check(outcome in ('accepted','rejected','empty','timeout','network')),
+ created_at timestamptz not null default now()
+);
+create index if not exists bot_usage_sessions_live_idx on public.bot_usage_sessions(active_until);
+create index if not exists bot_usage_events_time_idx on public.bot_usage_events(created_at);
+create index if not exists bot_api_attempts_time_idx on public.bot_api_attempts(created_at,key_slot);
+create or replace function public.can_view_bot_usage() returns boolean language sql stable security definer set search_path='' as $$
+ select exists(select 1 from public.profiles p where p.id=auth.uid() and p.status='active' and (p.role='superadmin' or (p.role='admin' and (coalesce(trim(p.sections),'')='' or 'botusage'=any(string_to_array(replace(p.sections,' ',''),','))))));
+$$;
+revoke all on function public.can_view_bot_usage() from public;
+grant execute on function public.can_view_bot_usage() to authenticated,service_role;
+alter table public.bot_usage_sessions enable row level security;
+alter table public.bot_usage_events enable row level security;
+alter table public.bot_api_attempts enable row level security;
+drop policy if exists bot_usage_sessions_admin_read on public.bot_usage_sessions;
+create policy bot_usage_sessions_admin_read on public.bot_usage_sessions for select to authenticated using(public.can_view_bot_usage());
+drop policy if exists bot_usage_events_admin_read on public.bot_usage_events;
+create policy bot_usage_events_admin_read on public.bot_usage_events for select to authenticated using(public.can_view_bot_usage());
+drop policy if exists bot_api_attempts_admin_read on public.bot_api_attempts;
+create policy bot_api_attempts_admin_read on public.bot_api_attempts for select to authenticated using(public.can_view_bot_usage());
+revoke all on public.bot_usage_sessions,public.bot_usage_events,public.bot_api_attempts from anon,authenticated;
+grant select on public.bot_usage_sessions,public.bot_usage_events,public.bot_api_attempts to authenticated;
+grant all on public.bot_usage_sessions,public.bot_usage_events,public.bot_api_attempts to service_role;
+grant insert,update on public.bot_usage_sessions to authenticated;
+drop policy if exists bot_usage_sessions_root_restore on public.bot_usage_sessions;
+create policy bot_usage_sessions_root_restore on public.bot_usage_sessions for all to authenticated using(public.is_superadmin() and public.can_view_bot_usage()) with check(public.is_superadmin() and public.can_view_bot_usage());
+grant insert,update on public.bot_usage_events to authenticated;
+drop policy if exists bot_usage_events_root_restore on public.bot_usage_events;
+create policy bot_usage_events_root_restore on public.bot_usage_events for all to authenticated using(public.is_superadmin() and public.can_view_bot_usage()) with check(public.is_superadmin() and public.can_view_bot_usage());
+grant insert,update on public.bot_api_attempts to authenticated;
+drop policy if exists bot_api_attempts_root_restore on public.bot_api_attempts;
+create policy bot_api_attempts_root_restore on public.bot_api_attempts for all to authenticated using(public.is_superadmin() and public.can_view_bot_usage()) with check(public.is_superadmin() and public.can_view_bot_usage());
+insert into public.system_settings(key,value) values('bot_usage_schema_version','1') on conflict(key) do nothing;
+create or replace function public.bot_usage_summary() returns jsonb language sql stable security definer set search_path='' as $$
+ select jsonb_build_object(
+ 'serverNow',statement_timestamp(),
+ 'activeWindowSeconds',75,
+ 'activeSessions',(select count(*) from public.bot_usage_sessions where active_until>statement_timestamp() and last_seen>statement_timestamp()-interval '75 seconds'),
+ 'questions24h',(select count(*) from public.bot_usage_events where created_at>=statement_timestamp()-interval '24 hours'),
+ 'visitors24h',(select count(*) from public.bot_usage_sessions where last_seen>=statement_timestamp()-interval '24 hours'),
+ 'apiRequests24h',(select count(distinct request_id) from public.bot_api_attempts where created_at>=statement_timestamp()-interval '24 hours'),
+ 'keys',(select jsonb_agg(jsonb_build_object('slot',k,'attempts',s.attempts,'accepted',s.accepted,'limited',s.limited,'promptTokens',s.pt,'outputTokens',s.ot,'reportedTokenAttempts',s.reported,'lastStatus',(select a.status from public.bot_api_attempts a where a.key_slot=k order by a.created_at desc,a.id desc limit 1),'lastAt',(select max(a.created_at) from public.bot_api_attempts a where a.key_slot=k))) from unnest(array['key1','key2','key3','key4','key5','environment']) k cross join lateral (select count(*) attempts,count(*) filter(where outcome='accepted') accepted,count(*) filter(where status=429) limited,coalesce(sum(prompt_tokens),0) pt,coalesce(sum(output_tokens),0) ot,count(*) filter(where prompt_tokens is not null or output_tokens is not null) reported from public.bot_api_attempts a where a.key_slot=k and a.created_at>=statement_timestamp()-interval '24 hours') s),
+ 'daily',(select coalesce(jsonb_agg(jsonb_build_object('day',d.bucket_day,'questions',d.n) order by d.bucket_day),'[]'::jsonb) from (select (created_at at time zone 'Asia/Colombo')::date as bucket_day,count(*) n from public.bot_usage_events where created_at>=statement_timestamp()-interval '7 days' group by 1) d)
+ );
+$$;
+revoke all on function public.bot_usage_summary() from public,anon,authenticated;
+grant execute on function public.bot_usage_summary() to service_role;
+notify pgrst,'reload schema';
+commit;
+-- BOT USAGE AND API OBSERVABILITY END
+
+-- ABSOLUTE MEMBER SESSION POLICY START
+-- Owner-run, idempotent. No user/session/password rows are modified.
+-- ALSO REQUIRED: enable public.member_access_token_hook in Auth > Hooks > Custom Access Token.
+-- Never automatically execute this installer from an uploaded backup.
+begin;
+create or replace function public.member_session_is_active()
+returns boolean language plpgsql stable security definer set search_path='' as $window$
+declare
+  uid uuid := auth.uid();
+  claims jsonb := coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb;
+  sid uuid;
+  started timestamptz;
+  member_role text;
+begin
+  if uid is null then return false; end if;
+  select role::text into member_role from public.profiles where id=uid;
+  if member_role in ('admin','superadmin') then return true; end if;
+  if member_role is distinct from 'member' then return false; end if;
+  begin sid := (claims->>'session_id')::uuid; exception when invalid_text_representation then return false; end;
+  if sid is null then return false; end if;
+  select created_at into started from auth.sessions where id=sid and user_id=uid;
+  return coalesce(started <= statement_timestamp() and statement_timestamp() < started + interval '6 hours',false);
+exception when undefined_table then return false;
+end $window$;
+revoke all on function public.member_session_is_active() from public;
+grant execute on function public.member_session_is_active() to anon,authenticated,service_role;
+
+-- Runs before ALL PostgREST operations, including SECURITY DEFINER RPCs that bypass RLS.
+create or replace function public.enforce_member_session_window()
+returns void language plpgsql stable security definer set search_path='' as $request$
+declare claims jsonb := coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb;
+begin
+  if claims->>'role'='authenticated' and not public.member_session_is_active() then
+    raise sqlstate 'PT401' using message='Member session expired. Sign in again.';
+  end if;
+end $request$;
+revoke all on function public.enforce_member_session_window() from public;
+grant execute on function public.enforce_member_session_window() to anon,authenticated,service_role;
+
+-- Access-token hook caps issuer-signed member exp at the original Auth session start + 6h.
+-- session_id is issued by Auth and stable across refresh. JWT iat is NEVER used as login age.
+create or replace function public.member_access_token_hook(event jsonb)
+returns jsonb language plpgsql stable security definer set search_path='' as $hook$
+declare claims jsonb := event->'claims'; uid uuid; sid uuid; started timestamptz; deadline bigint; member_role text;
+begin
+  uid := (event->>'user_id')::uuid;
+  if uid is null or (claims->>'sub')::uuid is distinct from uid then raise exception 'Invalid Auth hook identity'; end if;
+  select role::text into member_role from public.profiles where id=uid;
+  if member_role in ('admin','superadmin') then
+    claims := claims - 'mpcs_member_expires_at';
+    return jsonb_set(event,'{claims}',claims);
+  end if;
+  sid := (claims->>'session_id')::uuid;
+  select created_at into started from auth.sessions where id=sid and user_id=uid;
+  if started is null or started > statement_timestamp() then raise exception 'Auth session unavailable'; end if;
+  deadline := floor(extract(epoch from started + interval '6 hours'))::bigint;
+  if floor(extract(epoch from statement_timestamp()))::bigint >= deadline then raise exception 'Member session expired. Sign in again.'; end if;
+  claims := jsonb_set(claims,'{exp}',to_jsonb(least((claims->>'exp')::bigint,deadline)));
+  claims := jsonb_set(claims,'{mpcs_member_expires_at}',to_jsonb(deadline));
+  return jsonb_set(event,'{claims}',claims);
+end $hook$;
+revoke all on function public.member_access_token_hook(jsonb) from public,anon,authenticated,service_role;
+grant usage on schema public to supabase_auth_admin;
+grant execute on function public.member_access_token_hook(jsonb) to supabase_auth_admin;
+
+-- AND/RESTRICTIVE policies cannot be bypassed by an existing permissive OR policy.
+-- They cover private Storage and Realtime Postgres Changes reads as well as direct table REST.
+do $policies$
+declare obj record;
+begin
+  for obj in select n.nspname,c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace
+    where c.relkind in ('r','p') and c.relrowsecurity and
+      (n.nspname='public' or (n.nspname='storage' and c.relname='objects'))
+  loop
+    execute format('drop policy if exists mpcs_absolute_member_window on %I.%I',obj.nspname,obj.relname);
+    execute format('create policy mpcs_absolute_member_window on %I.%I as restrictive for all to authenticated using ((select public.member_session_is_active())) with check ((select public.member_session_is_active()))',obj.nspname,obj.relname);
+  end loop;
+end $policies$;
+
+-- Do not silently replace a provider/owner's existing pre-request security hook.
+-- Compose the two hooks manually before installing if this raises a conflict.
+do $install$
+declare existing text;
+begin
+  if exists(select 1 from pg_roles where rolname='authenticator') then
+    select substring(config from length('pgrst.db_pre_request=')+1) into existing
+      from pg_db_role_setting s cross join lateral unnest(s.setconfig) config
+      where s.setrole=(select oid from pg_roles where rolname='authenticator') and config like 'pgrst.db_pre_request=%'
+      and config not in ('pgrst.db_pre_request=','pgrst.db_pre_request=public.enforce_member_session_window') limit 1;
+    if existing is not null then raise exception 'Existing PostgREST pre-request hook found. Owner must compose it with public.enforce_member_session_window before installation.'; end if;
+    alter role authenticator set pgrst.db_pre_request='public.enforce_member_session_window';
+  end if;
+end $install$;
+notify pgrst,'reload config';
+notify pgrst,'reload schema';
+commit;
+-- ABSOLUTE MEMBER SESSION POLICY END

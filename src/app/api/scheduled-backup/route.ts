@@ -30,6 +30,7 @@ import {
   backupDueDecision,
   lkMidnightMs,
   parseScheduleSettings,
+  parseScheduleSecrets,
   nextRunLabel,
   SCHEDULE_LAST_SUCCESS_KEY,
   SCHEDULE_SECRET_KEYS,
@@ -87,13 +88,7 @@ async function loadSecrets(): Promise<{ cronSecret: string; megaEmail: string; m
   const rows = (await restGet(`backup_secrets?select=key,value&key=in.(${keys})`, SERVICE_KEY)) as
     | { key: string; value: string }[]
     | null;
-  const map = new Map((rows ?? []).map((r) => [r.key, r.value]));
-  return {
-    cronSecret: (map.get(SCHEDULE_SECRET_KEYS.cronSecret) ?? "").trim(),
-    megaEmail: (map.get(SCHEDULE_SECRET_KEYS.megaEmail) ?? "").trim(),
-    megaPassword: map.get(SCHEDULE_SECRET_KEYS.megaPassword) ?? "",
-    encryptionPassword: map.get(ENCRYPTION_SECRET_KEY) ?? "",
-  };
+  return parseScheduleSecrets(rows ?? []);
 }
 
 /** අන්තිම සාර්ථක scheduled backup එකේ **ISO වේලාව** — history එක prune වුණත් hidden setting එකෙන් මතකයි. */
