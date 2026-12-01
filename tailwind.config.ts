@@ -46,7 +46,7 @@ const config: Config = {
         },
       },
       fontFamily: {
-        sans: ["var(--font-jakarta)", "var(--font-sinhala)", "system-ui", "sans-serif"],
+        sans: ["var(--font-inter)", "var(--font-sinhala)", "system-ui", "sans-serif"],
         sinhala: ["var(--font-sinhala)", "Iskoola Pota", "system-ui", "sans-serif"],
       },
       boxShadow: {

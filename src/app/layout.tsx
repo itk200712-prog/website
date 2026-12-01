@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Abhaya_Libre, Inter, Noto_Sans_Sinhala } from "next/font/google";
+import localFont from "next/font/local";
 import { FloatingLang } from "@/components/floating-lang";
 import { OnlinePresence } from "@/components/online-presence";
 import { LiveChat } from "@/components/live-chat";
@@ -11,20 +11,19 @@ import { LanguageProvider } from "@/lib/i18n";
 import { isLinuxDesktopUserAgent } from "@/lib/motion-compat";
 import type { Lang } from "@/lib/types";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
-// ✅ "ඉස්කෝල පොත" (Iskoola Pota) වගේ serif Sinhala — PDF + සාමාජික දත්ත සඳහා
-const bookFont = Abhaya_Libre({
-  subsets: ["sinhala", "latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  variable: "--font-book",
-  display: "swap",
+// Bundle licensed fonts with the app: production builds never fetch Google CSS/fonts.
+const inter = localFont({ src: "../../public/fonts/Inter-Variable.ttf", weight: "100 900", variable: "--font-inter", display: "swap" });
+const bookFont = localFont({
+  src: [
+    { path: "../../public/fonts/AbhayaLibre-Regular.ttf", weight: "400" },
+    { path: "../../public/fonts/AbhayaLibre-Medium.ttf", weight: "500" },
+    { path: "../../public/fonts/AbhayaLibre-SemiBold.ttf", weight: "600" },
+    { path: "../../public/fonts/AbhayaLibre-Bold.ttf", weight: "700" },
+    { path: "../../public/fonts/AbhayaLibre-ExtraBold.ttf", weight: "800" },
+  ],
+  variable: "--font-book", display: "swap",
 });
-const sinhala = Noto_Sans_Sinhala({
-  subsets: ["sinhala"],
-  variable: "--font-sinhala",
-  display: "swap",
-  weight: ["400", "500", "600", "700", "800", "900"],
-});
+const sinhala = localFont({ src: "../../public/fonts/NotoSansSinhala-Variable.ttf", weight: "100 900", variable: "--font-sinhala", display: "swap" });
 
 export const metadata: Metadata = {
   title: "Panduwasnuwara MPCS",
