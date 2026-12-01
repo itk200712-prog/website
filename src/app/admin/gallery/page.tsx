@@ -1,4 +1,5 @@
 "use client";
+import {useLang} from "@/lib/i18n";
 import { AdminText, useAdminLocale } from "@/lib/admin-locale";
 
 
@@ -19,6 +20,8 @@ import { GALLERY } from "@/lib/seed";
 import type { GalleryComment, GalleryItem } from "@/lib/types";
 
 export default function AdminGalleryPage() {
+  const {lang}=useLang();
+  const [reviewing,setReviewing]=useState<string[]>([]);
   const { text: adminText } = useAdminLocale();
   const { show, node } = useNotice();
   const [modal, setModal] = useState(false);
@@ -56,8 +59,9 @@ export default function AdminGalleryPage() {
           ...g,
           comments: (cm ?? [])
             .filter((c: { item_id: string }) => c.item_id === g.id)
-            .map((c: { id: string; author: string; text: string; created_at: string; parent_id?: string | null; likes?: number }) => ({
+            .map((c: { id: string; author: string; text: string; created_at: string; parent_id?: string | null; likes?: number; reviewed_at?:string|null }) => ({
               id: String(c.id),
+              reviewed_at:c.reviewed_at??null,
               author: String(c.author ?? ""),
               text: String(c.text ?? ""),
               created_at: String(c.created_at ?? ""),
@@ -326,6 +330,12 @@ export default function AdminGalleryPage() {
             <Heart size={10} className="fill-rose-400 text-rose-400" /> {normalizeGalleryCount(c.likes).toLocaleString()}
           </span>
         </div>
+        {!c.reviewed_at&&<button type="button" disabled={reviewing.includes(c.id)} className="shrink-0 rounded-lg border border-indigo-200 bg-indigo-50 px-2 py-1 text-[10px] font-bold text-indigo-700 disabled:opacity-50" onClick={async()=>{
+          setReviewing(ids=>[...ids,c.id]);
+          try{const sb=createClient();const {data,error}=await sb.rpc('admin_review_gallery_comment',{p_id:c.id});if(error||data!==true)throw Error('review');await load();window.dispatchEvent(new Event('admin-pending-changed'));}
+          catch{show(lang==='si'?'සමාලෝචනය සුරැකිය නොහැක. SQL සැකසුම සහ අවසර බලන්න.':'Review could not be saved. Check SQL setup and access.');}
+          finally{setReviewing(ids=>ids.filter(id=>id!==c.id));}
+        }}>{lang==='si'?'සමාලෝචනය කළා':'Mark reviewed'}</button>}
         <button
           className="shrink-0 w-6 h-6 rounded-full bg-red-50 text-red-600 hover:bg-red-100 flex items-center justify-center transition-colors"
           title={isReply ? adminText("Delete reply") : adminText("Delete comment (replies ද මැකේ)")}

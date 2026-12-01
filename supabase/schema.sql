@@ -2176,6 +2176,123 @@ notify pgrst,'reload schema';
 commit;
 -- BOT USAGE AND API OBSERVABILITY END
 
+-- ADMIN SIDEBAR NOTIFICATIONS START
+-- Owner-run, non-destructive. Badges count outstanding work; opening a page never clears it.
+begin;
+alter table public.gallery_comments add column if not exists reviewed_at timestamptz;
+create index if not exists gallery_comments_unreviewed_idx on public.gallery_comments(created_at desc) where reviewed_at is null;
+create or replace function public.admin_notification_section_allowed(p_section text)
+returns boolean language sql stable security definer set search_path='' as $$
+ select p_section=any(array['messages','applications','livechat','gallery','gazettes']) and exists(
+  select 1 from public.profiles p where p.id=auth.uid() and p.status='active' and
+  (p.role='superadmin' or (p.role='admin' and (coalesce(trim(p.sections),'')='' or p_section=any(string_to_array(replace(p.sections,' ',''),','))))));
+$$;
+revoke all on function public.admin_notification_section_allowed(text) from public;
+grant execute on function public.admin_notification_section_allowed(text) to authenticated,service_role;
+-- Realtime publishes count-change signals only, never message text or private records.
+create table if not exists public.admin_sidebar_signals (
+ section text primary key check(section in ('messages','applications','livechat','gallery','gazettes')),
+ revision bigint not null default 0,
+ updated_at timestamptz not null default now()
+);
+alter table public.admin_sidebar_signals enable row level security;
+revoke all on public.admin_sidebar_signals from anon,authenticated;
+grant select,insert,update,delete on public.admin_sidebar_signals to authenticated;
+grant all on public.admin_sidebar_signals to service_role;
+drop policy if exists admin_sidebar_signals_read on public.admin_sidebar_signals;
+create policy admin_sidebar_signals_read on public.admin_sidebar_signals for select to authenticated using(public.admin_notification_section_allowed(section));
+drop policy if exists admin_sidebar_signals_restore on public.admin_sidebar_signals;
+create policy admin_sidebar_signals_restore on public.admin_sidebar_signals for all to authenticated
+ using(public.is_superadmin() and public.admin_notification_section_allowed(section))
+ with check(public.is_superadmin() and public.admin_notification_section_allowed(section));
+create or replace function public.signal_admin_pending_change()
+returns trigger language plpgsql security definer set search_path='' as $$
+declare target text;
+begin
+ target:=case tg_table_name when 'messages' then 'messages' when 'membership_applications' then 'applications' when 'chat_sessions' then 'livechat' when 'gallery_comments' then 'gallery' when 'gazette_access_requests' then 'gazettes' end;
+ if target is not null then
+  insert into public.admin_sidebar_signals(section,revision,updated_at) values(target,1,statement_timestamp())
+  on conflict(section) do update set revision=public.admin_sidebar_signals.revision+1,updated_at=excluded.updated_at;
+  if target='messages' then
+   insert into public.admin_sidebar_signals(section,revision,updated_at) values('livechat',1,statement_timestamp())
+   on conflict(section) do update set revision=public.admin_sidebar_signals.revision+1,updated_at=excluded.updated_at;
+  end if;
+ end if;
+ return null;
+end;
+$$;
+revoke all on function public.signal_admin_pending_change() from public;
+do $$ declare tab text;begin
+ foreach tab in array array['messages','membership_applications','chat_sessions','gallery_comments','gazette_access_requests'] loop
+  execute format('drop trigger if exists admin_pending_change_signal on public.%I',tab);
+  execute format('create trigger admin_pending_change_signal after insert or update or delete on public.%I for each statement execute function public.signal_admin_pending_change()',tab);
+ end loop;
+ if exists(select 1 from pg_publication where pubname='supabase_realtime' and not puballtables)
+  and not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='admin_sidebar_signals') then
+  alter publication supabase_realtime add table public.admin_sidebar_signals;
+ end if;
+end $$;
+create or replace function public.guard_gallery_review_state()
+returns trigger language plpgsql security definer set search_path='' as $$
+begin
+ if (tg_op='INSERT' and new.reviewed_at is not null) or (tg_op='UPDATE' and new.reviewed_at is distinct from old.reviewed_at) then
+  if coalesce(auth.role(),'')<>'service_role' and not public.admin_notification_section_allowed('gallery') then
+   raise insufficient_privilege using message='Gallery review requires an active gallery administrator';
+  end if;
+ end if;
+ return new;
+end;
+$$;
+revoke all on function public.guard_gallery_review_state() from public;
+drop trigger if exists gallery_review_state_guard on public.gallery_comments;
+create trigger gallery_review_state_guard before insert or update of reviewed_at on public.gallery_comments for each row execute function public.guard_gallery_review_state();
+create or replace function public.admin_review_gallery_comment(p_id uuid)
+returns boolean language plpgsql security definer set search_path='' as $$
+begin
+ if not public.admin_notification_section_allowed('gallery') then raise insufficient_privilege using message='Access denied';end if;
+ update public.gallery_comments set reviewed_at=statement_timestamp() where id=p_id and reviewed_at is null;
+ return found;
+end;
+$$;
+revoke all on function public.admin_review_gallery_comment(uuid) from public,anon;
+grant execute on function public.admin_review_gallery_comment(uuid) to authenticated;
+create or replace function public.admin_sidebar_notifications()
+returns jsonb language plpgsql stable security definer set search_path='' as $$
+declare sections jsonb:='{}'::jsonb; total bigint; latest timestamptz; more bigint; other_latest timestamptz;
+begin
+ if not exists(select 1 from public.profiles p where p.id=auth.uid() and p.status='active' and p.role in ('admin','superadmin')) then
+  raise insufficient_privilege using message='Access denied';
+ end if;
+ if public.admin_notification_section_allowed('messages') then
+  select count(*),max(created_at) into total,latest from public.messages where status='unread';
+  sections:=sections||jsonb_build_object('messages',jsonb_build_object('count',total,'latestAt',latest));
+ end if;
+ if public.admin_notification_section_allowed('applications') then
+  select count(*),max(created_at) into total,latest from public.membership_applications where status='pending';
+  sections:=sections||jsonb_build_object('applications',jsonb_build_object('count',total,'latestAt',latest));
+ end if;
+ if public.admin_notification_section_allowed('livechat') then
+  select coalesce(sum(greatest(unread_admin,0)),0),max(last_at) into total,latest from public.chat_sessions where status<>'closed' and unread_admin>0;
+  select count(*),max(created_at) into more,other_latest from public.messages where status='unread' and department in ('Live Chat','Live Chat Contact');
+  sections:=sections||jsonb_build_object('livechat',jsonb_build_object('count',total+more,'latestAt',greatest(latest,other_latest)));
+ end if;
+ if public.admin_notification_section_allowed('gallery') then
+  select count(*),max(created_at) into total,latest from public.gallery_comments where reviewed_at is null;
+  sections:=sections||jsonb_build_object('gallery',jsonb_build_object('count',total,'latestAt',latest));
+ end if;
+ if public.admin_notification_section_allowed('gazettes') then
+  select count(*),max(requested_at) into total,latest from public.gazette_access_requests where status='pending';
+  sections:=sections||jsonb_build_object('gazettes',jsonb_build_object('count',total,'latestAt',latest));
+ end if;
+ return jsonb_build_object('serverNow',statement_timestamp(),'sections',sections);
+end;
+$$;
+revoke all on function public.admin_sidebar_notifications() from public,anon;
+grant execute on function public.admin_sidebar_notifications() to authenticated;
+notify pgrst,'reload schema';
+commit;
+-- ADMIN SIDEBAR NOTIFICATIONS END
+
 -- ABSOLUTE MEMBER SESSION POLICY START
 -- Owner-run, idempotent. No user/session/password rows are modified.
 -- ALSO REQUIRED: enable public.member_access_token_hook in Auth > Hooks > Custom Access Token.

@@ -7,6 +7,9 @@ import { AdminText, useAdminLocale } from "@/lib/admin-locale";
 // ============================================================================
 
 import Link from "next/link";
+import {AdminNotificationBadge,useAdminNotifications} from "@/components/admin-notification-badge";
+import type {AdminNotificationKey} from "@/lib/admin-notifications";
+import {useLang} from "@/lib/i18n";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
@@ -61,6 +64,8 @@ export const SECTION_KEYS = NAV.map((n) => n.key).filter((k) => k !== "dashboard
 export function AdminSidebar() {
   const { text: adminText } = useAdminLocale();
   const path = usePathname();
+  const {lang}=useLang();
+  const {summary:pending,unavailable:notificationsUnavailable}=useAdminNotifications(path);
   const [allowed, setAllowed] = useState<string[] | null>(null); // null = loading
   const [isSuper, setIsSuper] = useState(false);
   const [navQ, setNavQ] = useState("");
@@ -150,6 +155,7 @@ export function AdminSidebar() {
           <svg className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-500" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /></svg>
         </div>
       </div>
+      {notificationsUnavailable&&<p role="status" className="mx-3 mb-2 text-[9px] text-amber-200">{lang==='si'?'දැනුම්දීම් යාවත්කාලීන කළ නොහැක.':'Notifications could not refresh.'}</p>}
       <nav className="flex-1 px-2.5 space-y-0.5 overflow-y-auto pb-6">
         {items
           .filter((n) => !navQ.trim() || (n.label + " " + adminText(n.label)).toLowerCase().includes(navQ.trim().toLowerCase()))
@@ -163,7 +169,8 @@ export function AdminSidebar() {
               >
                 <n.icon size={14} className={active ? "text-amber-300" : ""} />
                 <span className="flex-1">{adminText(n.label)}</span>
-                {n.badge && (
+                {pending?.sections[n.key as AdminNotificationKey]&&<AdminNotificationBadge entry={pending.sections[n.key as AdminNotificationKey]!}/>}
+                {n.badge && !pending?.sections[n.key as AdminNotificationKey]?.count && (
                   <span className="text-[8px] font-bold rounded-full px-1.5 py-0.5 bg-indigo-500/30 text-indigo-200">{adminText(n.badge)}</span>
                 )}
               </Link>
@@ -347,6 +354,7 @@ export async function dbUpdate(
     if (error) return error.message;
     if (!data || data.length === 0) return "rows 0ක් update වුණා — login/permission පරීක්ෂා කරන්න";
     void logActivity("UPDATE", `${table} — set ${brief(patch)} where ${brief(match)}`);
+    if(typeof window!=="undefined")window.dispatchEvent(new Event("admin-pending-changed"));
     return null;
   } catch (e) {
     return String(e);
@@ -389,6 +397,7 @@ export async function dbDelete(
     // error — otherwise the following inserts would be skipped entirely.
     if ((!data || data.length === 0) && !opts.allowEmpty) return "delete වුණේ නෑ — row එක හමු නොවුණා/permission නෑ";
     if (data && data.length > 0) void logActivity("DELETE", `${table} — where ${brief(match)}`);
+    if(typeof window!=="undefined")window.dispatchEvent(new Event("admin-pending-changed"));
     return null;
   } catch (e) {
     return String(e);

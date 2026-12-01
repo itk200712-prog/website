@@ -127,6 +127,7 @@ export interface NewsItem {
 
 export interface GalleryComment {
   id: string;
+  reviewed_at?: string | null;
   author: string;
   text: string;
   created_at: string;

@@ -210,6 +210,7 @@ source.tables.get('gazette_access_requests')!.push(
 source.tables.get('gazette_access_mail')!.push(
  {id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:requested:user',user_id:secondMember,request_id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',event:'requested',audience:'user',email:'pending@example.com',recipients:['pending@example.com'],accepted:['pending@example.com'],sent_at:'2026-10-18T01:00:02Z',cancelled_at:null,attempts:1,next_attempt_at:'2026-10-18T01:00:00Z',lease_id:null,lease_until:null,last_error:''},
  {id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb:approved:admin',user_id:thirdMember,request_id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',event:'approved',audience:'admin',email:'revoked@example.com',recipients:['admin@example.com'],accepted:[],sent_at:null,cancelled_at:'2026-10-18T03:00:00Z',attempts:0,next_attempt_at:'2026-10-18T02:01:00Z',lease_id:null,lease_until:null,last_error:''});
+source.tables.set('admin_sidebar_signals',[{section:'gallery',revision:3,updated_at:'2026-10-18T01:00:00.000Z'}]);
 source.tables.set('bot_usage_sessions',[{id:'11111111-aaaa-4aaa-8aaa-111111111111',first_seen:'2026-10-18T00:00:00Z',last_seen:'2026-10-18T01:00:00Z',active_until:'2099-01-01T00:00:00Z'}]);
 source.tables.set('bot_usage_events',[{id:'22222222-aaaa-4aaa-8aaa-222222222222',session_id:'11111111-aaaa-4aaa-8aaa-111111111111',language:'si',created_at:'2026-10-18T01:00:00Z'}]);
 source.tables.set('bot_api_attempts',[{id:'33333333-aaaa-4aaa-8aaa-333333333333',request_id:'22222222-aaaa-4aaa-8aaa-222222222222',key_slot:'key5',model:'fixture-model',status:200,elapsed_ms:55,prompt_tokens:42,output_tokens:17,outcome:'accepted',created_at:'2026-10-18T01:00:00Z'}]);
@@ -559,6 +560,8 @@ try {
   assert.equal(allTarget.tables.get('system_settings')!.find(row=>row.key==='fixture-settings')!.value,whole.tables.get('system_settings')![0].value);
   assert.equal(allSnapshot.loginRecovery.recoverable,0);assert(!allSnapshot.sql.includes('INSERT INTO auth.users'));assert(!allSnapshot.sql.includes(btoa('fixture-only')));assert(!allSnapshot.sql.includes('fixture-only'));
   pass('Entire generated table catalog traverses encrypted SQL export/import: accounts/roles/grants, settings, business, news, Excel metadata, F28, fuel, contacts, chat and logs (payload fixtures; not a production DB restore)');
+source.tables.set('gallery_items',[{id:'notification-photo',title:'Synthetic notification photo',image:''}]);
+source.tables.set('gallery_comments',[{id:'notification-comment',item_id:'notification-photo',parent_id:null,author:'Synthetic',text:'Review state fixture',reviewed_at:'2026-10-18T01:00:00.000Z'}]);
   const zip = await JSZip.loadAsync(await (await generateBackupZip(progress, zipOptions)).arrayBuffer());
   assert.deepEqual(await zip.file(`media/${encodedKey}`)!.async('uint8array'), imageBytes);
   const manifest = JSON.parse(await zip.file('manifest.json')!.async('string'));
@@ -757,6 +760,11 @@ try {
     assert.deepEqual(db.tables.get('bot_api_attempts'),source.tables.get('bot_api_attempts'));
     assert.deepEqual(db.tables.get('bot_usage_events'),source.tables.get('bot_usage_events'));
   }
+  for(const db of [plainZipTarget,encryptedTarget]){
+    assert.equal(db.tables.get('gallery_comments')![0].reviewed_at,'2026-10-18T01:00:00.000Z');
+    assert.deepEqual(db.tables.get('admin_sidebar_signals'),source.tables.get('admin_sidebar_signals'));
+  }
+  pass('Notification review metadata and count-only signal inventory survive actual plain/encrypted ZIP exports and imports; source workflow state remains backed up');
   pass('Plain and whole-encrypted ZIPs preserve per-key API/token counters and bot message history exactly, while restored heartbeat sessions never reappear as live users');
 
   const authPackets=await readAuthPackets(encryptedZip);assert.equal(authPackets.flatMap(packet=>packet.ids).length,source.tables.get('profiles')!.length);

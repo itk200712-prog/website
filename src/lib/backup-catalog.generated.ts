@@ -143,6 +143,10 @@ export const SCHEMA_BACKUP_TABLES = [
   {
     "name": "bot_api_attempts",
     "pk": "id"
+  },
+  {
+    "name": "admin_sidebar_signals",
+    "pk": "section"
   }
 ];
 export const SCHEMA_SELF_REFERENCES = [

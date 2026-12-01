@@ -2764,3 +2764,9 @@ body.cursor-fx-on .cursor-fx { opacity: 1; }
  .chat-quick-action:hover,.chat-quick-action:active {transform:none!important;}
 }
 @media print { .scroll-reveal-waiting,.scroll-reveal-entered {opacity:1!important;transform:none!important;animation:none!important;} }
+
+/* Actionable admin notifications: short attention cue, never an endless flashing loop. */
+.admin-pending-badge{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:30px;flex-shrink:0;border-radius:999px;padding:3px 6px;background:#e11d48;color:#fff;box-shadow:0 0 0 2px #0b1029;font-size:9px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.admin-pending-ring{transform-origin:50% 12%;animation:adminPendingRing .55s ease-in-out 4}
+@keyframes adminPendingRing{0%,100%{transform:rotate(0)}20%,60%{transform:rotate(19deg)}40%,80%{transform:rotate(-19deg)}}
+@media(prefers-reduced-motion:reduce){.admin-pending-ring{animation:none!important}}
