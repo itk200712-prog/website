@@ -47,11 +47,19 @@ process.env.NEXT_PUBLIC_SUPABASE_URL='https://bot-usage-fixture.invalid';process
 const {NextRequest}=await import('next/server');const {sealBotSession,botSession,BOT_COOKIE}=await import('../src/lib/bot-usage-server');const usageApi=await import('../src/app/api/bot/usage/route');const adminApi=await import('../src/app/api/admin/bot-usage/route');const ai=await import('../src/app/api/baymax-ai/route');
 const cookie=sealBotSession(user);assert.equal(botSession(cookie),user);assert.equal(botSession(cookie.slice(0,-4)+'fake'),null);assert.equal(botSession(user),null);
 pass('Anonymous presence IDs use authenticated HttpOnly-cookie bridges; unsigned/tampered IDs cannot target another presence row');
-const originalFetch=globalThis.fetch;let actor='member',section='botusage',providerCalls:string[]=[],storedAttempts:any[]=[],writes:{path:string;body:any}[]=[],keyReadFailure=false;
+const {geminiRetryAfterMs}=await import('../src/lib/gemini-retry');
+assert.equal(geminiRetryAfterMs('120',null),120000);assert.equal(geminiRetryAfterMs(null,{error:{details:[{'@type':'type.googleapis.com/google.rpc.RetryInfo',retryDelay:'2.5s'}]}}),2500);assert.equal(geminiRetryAfterMs('invalid',null),60000);assert.equal(geminiRetryAfterMs('999999999',null),86400000);assert.equal(geminiRetryAfterMs('Wed, 01 Jan 2031 00:00:30 GMT',null,Date.parse('2031-01-01T00:00:00Z')),30000);
+pass('Retry metadata parser accepts bounded Retry-After seconds/date and typed Google RetryInfo while never exposing provider error messages');
+const originalFetch=globalThis.fetch,originalNow=Date.now;let clock=originalNow();Date.now=()=>clock;let providerMode='normal',providerModels:string[]=[];let actor='member',section='botusage',providerCalls:string[]=[],storedAttempts:any[]=[],writes:{path:string;body:any}[]=[],keyReadFailure=false;
 const keys=['fixture-key-one','fixture-key-two','fixture-key-three','fixture-key-four','fixture-key-five'];
 const request=(path:string,body?:object,token='valid-session')=>new NextRequest('https://app.invalid'+path,{method:body?'POST':'GET',headers:{host:'app.invalid',origin:'https://app.invalid',Authorization:'Bearer '+token,'Content-Type':'application/json',cookie:BOT_COOKIE+'='+cookie},...(body?{body:JSON.stringify(body)}:{})});
 try{
- globalThis.fetch=(async(url:any,init?:RequestInit)=>{const u=new URL(String(url)),headers=new Headers(init?.headers);if(u.hostname==='generativelanguage.googleapis.com'){const key=headers.get('x-goog-api-key')!;providerCalls.push(key);if(key!==keys[4])return Response.json({error:{status:'RESOURCE_EXHAUSTED'}},{status:429});const payload=JSON.parse(String(init?.body));assert(JSON.stringify(payload).includes('PUBLIC WEBSITE EVIDENCE'));return Response.json({candidates:[{content:{parts:[{text:'A clear grounded answer.'}]},finishReason:'STOP'}],usageMetadata:{promptTokenCount:42,candidatesTokenCount:17}});}
+ globalThis.fetch=(async(url:any,init?:RequestInit)=>{const u=new URL(String(url)),headers=new Headers(init?.headers);if(u.hostname==='generativelanguage.googleapis.com'){const key=headers.get('x-goog-api-key')!;providerCalls.push(key);const model=decodeURIComponent(u.pathname.split('/models/')[1].split(':')[0]);providerModels.push(model);
+ if(providerMode!=='normal'){
+  if(providerMode==='all429'||model==='gemini-2.5-flash')return Response.json({error:{status:'RESOURCE_EXHAUSTED',details:[{'@type':'type.googleapis.com/google.rpc.RetryInfo',retryDelay:'120s'}]}},{status:429,headers:{'Retry-After':'120'}});
+  return Response.json({candidates:[{content:{parts:[{text:'Fallback model answer.'}]},finishReason:'STOP'}]});
+ }
+ if(key!==keys[4])return Response.json({error:{status:'RESOURCE_EXHAUSTED'}},{status:429});const payload=JSON.parse(String(init?.body));assert(JSON.stringify(payload).includes('PUBLIC WEBSITE EVIDENCE'));return Response.json({candidates:[{content:{parts:[{text:'A clear grounded answer.'}]},finishReason:'STOP'}],usageMetadata:{promptTokenCount:42,candidatesTokenCount:17}});}
  assert.equal(u.hostname,'bot-usage-fixture.invalid','Unexpected outbound network');
  if(u.pathname==='/auth/v1/user')return Response.json({id:user});
  if(u.pathname==='/rest/v1/profiles')return Response.json([{role:actor,status:'active',sections:section}]);
@@ -76,9 +84,18 @@ try{
  pass('Four quota-limited keys rotate immediately to slot five; every actual HTTP attempt/status/provider token count is recorded once under a server request ID without raw keys or double-counting the widget message');
  providerCalls=[];res=await ai.POST(request('/api/baymax-ai',{question:'Please explain evaporation clearly',language:'en'}));assert.equal((await res.json()).ok,true);assert.deepEqual(providerCalls,[keys[4]]);
  pass('Server-instance cooldown skips recently rejected keys on the next request instead of repeatedly exhausting the same key');
+ clock+=301000;providerMode='fallback';providerCalls=[];providerModels=[];storedAttempts=[];
+ res=await ai.POST(request('/api/baymax-ai',{question:'Explain photosynthesis for a student',language:'en'}));body=await res.json();assert.equal(body.ok,true);assert.equal(body.answer,'Fallback model answer.');assert.deepEqual(providerCalls.slice(0,5),keys);assert.equal(providerCalls.length,6);assert(providerModels.slice(0,5).every(m=>m==='gemini-2.5-flash'));assert.notEqual(providerModels[5],'gemini-2.5-flash');assert.equal(storedAttempts.length,6);assert.equal(storedAttempts[5].status,200);
+ pass('All five primary-model quota failures rotate in order before trying an available fallback model; model-scoped cooldown does not incorrectly disable a usable key on another model');
+ clock+=301000;providerMode='all429';providerCalls=[];providerModels=[];storedAttempts=[];
+ res=await ai.POST(request('/api/baymax-ai',{question:'Explain how rainbows are formed',language:'en'}));body=await res.json();assert.equal(body.ok,false);assert.equal(body.reason,'quota_exceeded');assert.equal(body.attemptedSlots,5);assert.equal(body.fallbackModelsTried,3);assert.equal(providerCalls.length,15);assert.equal(storedAttempts.length,15);assert.equal(body.retryAfterSeconds,120);for(let i=0;i<3;i++)assert.deepEqual(providerCalls.slice(i*5,i*5+5),keys);assert(!JSON.stringify(body).includes('RESOURCE_EXHAUSTED'));
+ pass('Exhausted provider quota returns honest failure after bounded key/model attempts, with safe retry timing and actual per-attempt telemetry instead of pretending rotation is unlimited');
+ providerCalls=[];clock+=61000;res=await ai.POST(request('/api/baymax-ai',{question:'Explain how clouds form',language:'en'}));body=await res.json();assert.equal(body.reason,'quota_exceeded');assert.equal(body.retryAfterSeconds,59);assert.equal(body.attemptedSlots,0);assert.equal(providerCalls.length,0);
+ pass('Provider Retry-After/RetryInfo is respected beyond the old hard-coded minute; repeated questions do not hammer cooling keys/models on the same warm server instance');
+
  res=await ai.POST(request('/api/baymax-ai',{question:'map link please',language:'en'}));body=await res.json();assert.equal(body.link.href,SITE.map_url);
  pass('Direct bot API returns the verified clickable society map rather than inventing or searching for a different location');
-}finally{globalThis.fetch=originalFetch;}
+}finally{globalThis.fetch=originalFetch;Date.now=originalNow;}
 const widget=readFileSync('src/components/live-chat.tsx','utf8'),css=readFileSync('src/app/globals.css','utf8');assert(widget.includes("memberSearchRetry(rsi,true)"));assert(!widget.includes('or(`(${toks.map'));assert(widget.includes('usageReadyRef'));assert(widget.includes('25000'));assert(css.includes('prefers-reduced-motion:reduce'));assert(css.includes('gazetteEditorialFloat'));assert(readFileSync('src/components/scroll-reveal.tsx','utf8').includes('IntersectionObserver'));assert(!readFileSync('src/app/contact/page.tsx','utf8').includes('ප්‍රතිපෝෂණ'));assert(!readFileSync('src/components/gazette-library.tsx','utf8').includes('දැනුමට මඟ. අවස්ථාවට දොරටුව.'));
 pass('Widget safe retry, presence lifecycle, accessible motion and the exact screenshot text removals are wired into current source');
 console.log(`\n${passed} Bot Usage/language/search/rotation tests passed (isolated PostgreSQL/HTTP/provider fixtures; no production writes or real AI calls).`);

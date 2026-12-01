@@ -1770,7 +1770,7 @@ export function LiveChat() {
         body: JSON.stringify({ question: q, message_id:usageMessageRef.current, language: rsi ? "si" : "en", history: aiHistoryRef.current }),
         signal: controller.signal,
       });
-      const data = (await res.json().catch(() => null)) as { ok?: boolean; answer?: string; reason?: string; link?: {href: string; label: string} } | null;
+      const data = (await res.json().catch(() => null)) as { ok?: boolean; answer?: string; reason?: string; retryAfterSeconds?:number; link?: {href: string; label: string} } | null;
       setTyping(false);
       if (flowRef.current !== myFlow) return true; // conversation reset වුණා — නිහඬව ඉන්නවා
       if (data?.reason === "disabled") {
@@ -1782,9 +1782,9 @@ export function LiveChat() {
         push({
           from: "bot",
           bold: rsi ? "✨ Baymax AI" : "✨ Baymax AI",
-          text: rsi
-            ? "මේ වෙලාවේ AI සේවයේ සීමාව පැනලා තියෙනවා (quota). කරුණාකර ටික වෙලාවකින් ආයේ උත්සාහ කරන්න. 🙏\nසමිති කටයුත්තක් නම් පහත මෙනුවෙන් තෝරන්න, නැත්නම් නිලධාරියෙක්ට කතා කරන්නත් පුළුවන්."
-            : "The AI service has reached its limit for now (quota). Please try again in a little while. 🙏\nFor society matters, pick from the menu below — or request a call from an officer.",
+          text: data.reason==="rate_limited"?(rsi?"කෙටි කාලයකදී ඉල්ලීම් වැඩියි. විනාඩියකින් නැවත උත්සාහ කරන්න.":"Too many requests in a short time. Please wait a minute before trying again."):rsi
+            ? "ලබාගත හැකි AI keys/models උත්සාහ කළත් provider quota සීමාව නිසා පිළිතුරක් ලබාගත නොහැකි වුණා. කරුණාකර පසුව නැවත උත්සාහ කරන්න. 🙏\nසමිති කටයුත්තක් නම් පහත මෙනුවෙන් තෝරන්න, නැත්නම් නිලධාරියෙක්ට කතා කරන්නත් පුළුවන්."
+            : "Available AI keys/models could not provide an answer because of provider quota limits. Please try again later. 🙏\nFor society matters, pick from the menu below — or request a call from an officer.",
           chips: [...(rsi ? MENU_CHIPS_SI : MENU_CHIPS_EN), rsi ? "ඇමතුමක් ඉල්ලන්න" : "Request a Call"],
         });
         convoRef.current.lastIntent = "ai_quota";

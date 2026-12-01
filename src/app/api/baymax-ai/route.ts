@@ -1,3 +1,4 @@
+import {geminiRetryAfterMs} from '@/lib/gemini-retry';
 import {randomUUID,createHash} from 'node:crypto';
 import {recordBotQuestion,recordProviderAttempts,validUsageId,type ProviderAttempt} from '@/lib/bot-usage-server';
 import {loadPublicBotContext} from '@/lib/bot-site-context';
@@ -158,7 +159,7 @@ export async function GET(req: NextRequest) {
   });
 }
 
-type GeminiResult = { ok: true; answer: string } | { ok: false; status: number };
+type GeminiResult = { ok: true; answer: string } | { ok: false; status: number; retryAfterMs?:number };
 
 /** continuation කොටසක් පෙර පිළිතුරට අමුණනවා — වචනයක් මැදින් කැඩෙන්නේ නැතිව */
 function appendContinuation(current: string, next: string): string {
@@ -172,7 +173,9 @@ function appendContinuation(current: string, next: string): string {
 const GEMINI_ATTEMPT_TIMEOUT_MS = 14_000;
 const AI_TOTAL_DEADLINE_MS = 32_000;
 type AttemptTrace={requestId:string;slots:Map<string,string>;context:string;rows:ProviderAttempt[]};
+// Warm-instance only. Quota is model-scoped; invalid credentials are key-scoped.
 const cooldowns=new Map<string,{until:number;status:number}>();
+const cooldownId=(key:string,model:string)=>keyId(key)+":"+model;
 const keyId=(key:string)=>createHash("sha256").update(key).digest("hex");
 
 async function callGemini(
@@ -228,7 +231,7 @@ async function callGemini(
       const meta=(payload as {usageMetadata?:{promptTokenCount?:unknown;candidatesTokenCount?:unknown}}|null)?.usageMetadata;
       const token=(v:unknown)=>Number.isSafeInteger(v)&&Number(v)>=0?Number(v):null;
       trace?.rows.push({request_id:trace.requestId,key_slot:trace.slots.get(apiKey)??'environment',model,status:res.status,elapsed_ms:Date.now()-attemptStart,prompt_tokens:token(meta?.promptTokenCount),output_tokens:token(meta?.candidatesTokenCount),outcome:res.ok?(result.text?'accepted':'empty'):'rejected'});
-      if (!res.ok) return { ok: false, status: res.status };
+      if (!res.ok) return { ok: false, status: res.status, ...(res.status===429?{retryAfterMs:geminiRetryAfterMs(res.headers.get("retry-after"),payload)}:{}) };
       if (!result.text) return fullAnswer ? { ok: true, answer: withSourceLinks(fullAnswer, sources, language) } : { ok: false, status: 200 };
       fullAnswer = pass === 0 ? result.text : appendContinuation(fullAnswer, result.text);
       for (const s of result.sources) {
@@ -252,15 +255,11 @@ async function callGemini(
   return fullAnswer ? { ok: true, answer: withSourceLinks(fullAnswer, sources, language) } : { ok: false, status: 200 };
 }
 
-type GeminiAnswer = { ok: true; answer: string; model: string } | { ok: false; status: number };
+type GeminiAnswer = { ok: true; answer: string; model: string } | { ok: false; status: number; retryAfterMs?:number };
 
-/**
- * තෝරපු model එක මුලින්ම (Google Search එක්ක). Search එකට 400/429 ආවොත්
- * search නැතිවත් උත්සාහ කරනවා — search grounding quota එක වෙනම නිසා.
- * Model එකක් නැත්නම් (404) හෝ එහි quota ඉවර නම් (429) ඊළඟ model එකට යනවා;
- * quota එක model එක අනුව වෙනස් නිසා එකක් බ්ලොක් වුණත් අනිකෙන් උත්තරේ එන්න පුළුවන්.
+/** One model/key attempt (optional search downgrade on 400/timeout).
+ * Quota/auth failures return immediately to the outer key-first router.
  */
-/** එක් key එකකින් කෙටි model fallback chain එක උත්සාහ කරයි (deadline එක තුළ) */
 async function tryWithKey(
   apiKey: string,
   selectedModel: string,
@@ -271,7 +270,8 @@ async function tryWithKey(
   deadlineAt: number,
   trace?:AttemptTrace
 ): Promise<GeminiAnswer> {
-  const chain = modelFallbackChain(selectedModel);
+  // Outer router tries every available key before moving to another model.
+  const chain = [selectedModel];
   let lastStatus = 0;
 
   for (let i = 0; i < chain.length; i++) {
@@ -286,7 +286,7 @@ async function tryWithKey(
       const result = await callGemini(apiKey, model, question, language, useSearch, history, deadlineAt,trace);
       if (result.ok) return { ok: true, answer: result.answer, model };
       lastStatus = result.status;
-      if([401,403,429].includes(lastStatus))return {ok:false,status:lastStatus};
+      if([401,403,429].includes(lastStatus))return result;
       // search එක්ක ගැටලුවක් නම් විතරක් search නැති උත්සාහයට යනවා
       if (useSearch && ![400, 408, 429].includes(result.status)) break;
     }
@@ -316,18 +316,36 @@ async function callGeminiWithFallbacks(
   const model = preferredAiModel(question, selectedModel);
   const searchPreferred = needsWebSearch(question);
   let lastStatus = 0;
-  for (const apiKey of apiKeys) {
-    if (Date.now() >= deadlineAt) break;
-    const cooldown=cooldowns.get(keyId(apiKey));if(cooldown&&cooldown.until>Date.now()){lastStatus=cooldown.status;continue;}
-    const result = await tryWithKey(apiKey, model, question, language, history, searchPreferred, deadlineAt,trace);
-    if (result.ok) return result;
-    lastStatus = result.status;
-    if([401,403,429].includes(lastStatus)){if(cooldowns.size>100)cooldowns.clear();cooldowns.set(keyId(apiKey),{until:Date.now()+(lastStatus===429?60000:300000),status:lastStatus});}
-    // quota/key/model/timeout/network ගැටලුවක් නම් ඊළඟ key එකට යනවා;
-    // මුළු උත්සාහයම deadline එකෙන් සීමා වී ඇති නිසා chat එක එල්ලිලා තියෙන්නේ නෑ.
-    if (![0, 400, 401, 403, 404, 408, 429].includes(lastStatus) && lastStatus < 500) break;
+  let earliestQuotaRetry=Infinity;
+  for(const candidateModel of modelFallbackChain(model)){
+    for (const apiKey of apiKeys) {
+      if (Date.now() >= deadlineAt) break;
+      const now=Date.now();
+      for(const id of [keyId(apiKey),cooldownId(apiKey,candidateModel)]){
+        const entry=cooldowns.get(id);if(entry&&entry.until<=now)cooldowns.delete(id);
+      }
+      const cooldown=cooldowns.get(keyId(apiKey))??cooldowns.get(cooldownId(apiKey,candidateModel));
+      if(cooldown&&cooldown.until>now){lastStatus=cooldown.status;if(lastStatus===429)earliestQuotaRetry=Math.min(earliestQuotaRetry,cooldown.until);continue;}
+      const result = await tryWithKey(apiKey, candidateModel, question, language, history, searchPreferred, deadlineAt,trace);
+      if (result.ok) return result;
+      lastStatus = result.status;
+      if([401,403,429].includes(lastStatus)){
+        // Bounded instance-local cache, never a distributed provider quota guarantee.
+        if(cooldowns.size>=512){const first=cooldowns.keys().next().value;if(first)cooldowns.delete(first);}
+        const until=Date.now()+(lastStatus===429?(result.retryAfterMs??60000):300000);
+        cooldowns.set(lastStatus===429?cooldownId(apiKey,candidateModel):keyId(apiKey),{until,status:lastStatus});
+        if(lastStatus===429)earliestQuotaRetry=Math.min(earliestQuotaRetry,until);
+      }
+      // Rotate keys immediately; only after this pass try another bounded model.
+      if (![0, 400, 401, 403, 404, 408, 429].includes(lastStatus) && lastStatus < 500) return result;
+    }
+    if(Date.now()>=deadlineAt)break;
   }
-  return { ok: false, status: lastStatus };
+  // A missing fallback model must not hide quota exhaustion on an existing model.
+  return Number.isFinite(earliestQuotaRetry)
+    ? {ok:false,status:429,retryAfterMs:Math.max(1000,earliestQuotaRetry-Date.now())}
+    : { ok: false, status: lastStatus };
+
 }
 
 export async function POST(req: NextRequest) {
@@ -374,5 +392,6 @@ export async function POST(req: NextRequest) {
               ? "invalid_key"
               : "ai_error",
     status: result.status || undefined,
+    ...(result.status===429?{retryAfterSeconds:Math.ceil((result.retryAfterMs??60000)/1000),attemptedSlots:new Set(trace.rows.map(row=>row.key_slot)).size,fallbackModelsTried:new Set(trace.rows.map(row=>row.model)).size}:{}),
   });
 }
