@@ -2,6 +2,8 @@
 import { AdminText, useAdminLocale } from "@/lib/admin-locale";
 
 import { readAuthPackets, restoreAuthPackets, type AuthPacket } from "@/lib/backup-auth-client";
+import {BackupFileStatus} from '@/components/backup-file-status';
+import {applyRestoreFileEvent,beginFileRestore,buildBackupFileInventory,finishFileRestore,originalFileNames,originalNamesFromInserts,type BackupFileItem} from '@/lib/backup-file-status';
 import { openBackupArchive } from "@/lib/backup-whole-archive";
 
 import { verifyBackupArchive } from "@/lib/backup-archive-security";
@@ -71,6 +73,9 @@ function formatHistoryTime(iso: string): string {
 export default function AdminBackupPage() {
   const { text: adminText } = useAdminLocale();
   const { show, node } = useNotice();
+  const [fileItems,setFileItems]=useState<BackupFileItem[]>([]);
+  const [statusBackupName,setStatusBackupName]=useState('');
+  const [filePhase,setFilePhase]=useState<'empty'|'reading'|'ready'|'exported'|'restoring'|'success'|'partial'|'failed'>('empty');
   const [role, setRole] = useState<string | null>(null);
   const [secrets, setSecrets] = useState<{ download: string; importPw: string; encryption: string } | null>(null);
   const [showPw, setShowPw] = useState(false);
@@ -469,6 +474,8 @@ export default function AdminBackupPage() {
     if (dlPw !== secrets.download) return show("⚠ Download password එක වැරදියි ❌");
     setBusy(true);
     setAnim({ pct: 0, msg: "Preparing backup…", done: false });
+    setFileItems([]);setStatusBackupName('');setFilePhase('reading');
+    await logActivity("BACKUP_DOWNLOAD_STARTED","",{status:"started"});
     try {
       // ✅ සම්පූර්ණ ZIP: schema.sql + database.sql(+logins) + registers + manifest + RECOVERY
       // Encrypt කරනවා නම් වෙනම save කර ඇති Encryption password එක භාවිතා වේ;
@@ -476,11 +483,13 @@ export default function AdminBackupPage() {
       const encryptionPassword = secrets.encryption || dlPw;
       const blob = await generateBackupZip(
         (msg, pct) => setAnim({ pct, msg, done: false }),
-        encryptDl ? { encryptPassword: encryptionPassword } : undefined
+        {encryptPassword:encryptDl?encryptionPassword:undefined,
+         onInventory:(paths,mediaPaths,originalFiles)=>setFileItems(buildBackupFileInventory(paths,mediaPaths,originalFileNames(originalFiles)))}
       );
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
       a.download = `mpcs-full-backup-${new Date().toISOString().slice(0, 10)}.zip`;
+      setStatusBackupName(a.download);setFilePhase("exported");
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 4000);
       setLastBackup(new Date().toISOString());
@@ -492,10 +501,13 @@ export default function AdminBackupPage() {
         detail: encryptDl ? "Encrypted full ZIP backup (v3 · site design package සහිතයි)" : "Full ZIP backup (v3 · site design package සහිතයි)",
       });
       if (historyEntry) setHistory((xs) => [historyEntry, ...xs].slice(0, BACKUP_HISTORY_KEEP));
-      void logActivity("BACKUP_DOWNLOAD", `Full ZIP backup v3 (schema.sql + database.sql + logins + images + site CSS/cursor/icons package + registers + manifest${encryptDl ? " + ENCRYPTED" : ""}) — ${a.download}`);
+      const auditSaved=await logActivity("BACKUP_DOWNLOAD","",{status:"success",files:1});
+      if(!auditSaved)window.dispatchEvent(new Event("admin-audit-unavailable"));
       setAnim({ pct: 100, msg: "Backup downloaded ✅", done: true });
       setTimeout(() => setAnim(null), 1800);
     } catch (e) {
+      await logActivity("BACKUP_DOWNLOAD_FAILED","",{status:"failed"});
+      setFilePhase("failed");
       setAnim(null);
       show(`⚠ ${(e as Error).message}`);
     }
@@ -509,7 +521,9 @@ export default function AdminBackupPage() {
     if (!/\.(sql|zip)$/i.test(file.name)) return show("⚠ .sql හෝ .zip backup file එකක් තෝරන්න");
     setBusy(true);
     setAnim({ pct: 0, msg: "Reading backup file…", done: false });
+    setPreview(null);setSelected({});setFileItems([]);setFilePhase('reading');setStatusBackupName(file.name);
     try {
+      let archivePaths:string[]=[file.name];
       let rawSql: string;
       let manifest: BackupManifest | null = null;
       // Format v3 site update package (site-assets + site-source) — පරණ backup වල නෑ
@@ -533,6 +547,7 @@ export default function AdminBackupPage() {
           try { manifest = JSON.parse(await manEntry.async("string")) as BackupManifest; } catch { throw new Error("manifest.json is corrupt — import stopped"); }
         }
         manifest = await verifyBackupArchive(zip, manEntry ? manifest : undefined);
+        archivePaths=Object.values(zip.files).filter(f=>!f.dir).map(f=>f.name);
         authPackets = await readAuthPackets(zip);
         rawSql = await entry.async("string");
         if (mediaEntry) encryptedMedia = await mediaEntry.async("string");
@@ -625,6 +640,7 @@ export default function AdminBackupPage() {
         });
       const sel: Record<string, boolean> = {};
       for (const t of tables) sel[t.name] = t.known;
+      setFileItems(buildBackupFileInventory(archivePaths,inspected.media.map(f=>f.path),originalNamesFromInserts(inserts)));setFilePhase('ready');
       setSelected(sel);
       setConfirmText("");
       setPreview({ fileName: file.name, authPackets, fileSize: file.size, inserts, tables, totalRows, manifest, manifestMsg, encrypted, siteAssets, mediaFiles, tableCounts, inspectedMedia: inspected.media, mediaAudit: inspected.audit, siteSourceCount, sitePublicSqlCount, siteHashState });
@@ -634,6 +650,7 @@ export default function AdminBackupPage() {
         : "";
       show(`📋 Preview ලෑස්තියි — ${file.name}: tables ${tables.length}, rows ${totalRows}${siteNote}. පරීක්ෂා කර RESTORE කරන්න.`);
     } catch (e) {
+      setFilePhase("failed");setFileItems([]);
       setAnim(null);
       show(`⚠ ${(e as Error).message}`);
     }
@@ -648,6 +665,8 @@ export default function AdminBackupPage() {
     const chosen = preview.tables.filter((t) => t.known && selected[t.name]).map((t) => t.name);
     if (!chosen.length) return show("⚠ restore කරන්න එක table එකක්වත් තෝරන්න");
     setBusy(true);
+    setFileItems(items=>beginFileRestore(items));setFilePhase("restoring");
+    await logActivity("BACKUP_IMPORT_STARTED","",{status:"started",tables:chosen.length});
     try {
       // 🛡 මුලින්ම දැන් තියන site එකේ safety backup එකක් auto-download
       if (safetyFirst) {
@@ -670,9 +689,11 @@ export default function AdminBackupPage() {
             detail: `Safety backup before importing ${preview.fileName}`,
           });
           if (safetyEntry) setHistory((xs) => [safetyEntry, ...xs].slice(0, BACKUP_HISTORY_KEEP));
-          void logActivity("BACKUP_DOWNLOAD", `Auto SAFETY backup before import — ${a.download}`);
+          await logActivity("BACKUP_SAFETY_DOWNLOAD","",{files:1});
         } catch (e) {
+          await logActivity("BACKUP_SAFETY_FAILED","",{status:"failed"});
           if (!confirm(adminText(`⚠ Safety backup එක ගන්න බැරි වුණා (${(e as Error).message}). Safety backup එකක් නැතිව restore කරන්නද?`))) {
+            await logActivity("BACKUP_IMPORT_CANCELLED","",{status:"cancelled"});setFilePhase("ready");
             setAnim(null);
             setBusy(false);
             return;
@@ -681,7 +702,7 @@ export default function AdminBackupPage() {
       }
       if (chosen.includes("profiles") && preview.authPackets.length) {
         const profileIds = preview.inserts.filter(row => row.table === "profiles").map(row => String(row.values[row.cols.indexOf("id")]));
-        if (!confirm(adminText("Restore missing Auth accounts with the backed-up password hashes? Existing accounts/passwords will NOT be overwritten. / නැති Auth accounts පමණක් පරණ password සමඟ restore කරන්නද?"))) { setBusy(false); setAnim(null); return; }
+        if (!confirm(adminText("Restore missing Auth accounts with the backed-up password hashes? Existing accounts/passwords will NOT be overwritten. / නැති Auth accounts පමණක් පරණ password සමඟ restore කරන්නද?"))) { await logActivity("BACKUP_IMPORT_CANCELLED","",{status:"cancelled"});setFilePhase("ready");setBusy(false); setAnim(null); return; }
         const recovered = await restoreAuthPackets(preview.authPackets, encPw, profileIds, msg => setAnim({ pct: 48, msg, done: false }));
         show(`Auth recovery: ${recovered.created} created, ${recovered.preserved} existing accounts/passwords preserved`);
       }
@@ -691,7 +712,7 @@ export default function AdminBackupPage() {
         preview.inserts,
         (msg, pct) => setAnim({ pct: 50 + Math.round(pct * 0.5), msg, done: false }),
         // 🌐 Format v3: ZIP එකේ site-assets (icons/images) ටිකත් restore එකට යවයි
-        { onlyTables: chosen, siteAssets: preview.siteAssets, mediaFiles: preview.mediaFiles, tableCounts: preview.tableCounts }
+        { onlyTables: chosen, siteAssets: preview.siteAssets, mediaFiles: preview.mediaFiles, tableCounts: preview.tableCounts,verifyFiles:true,onFile:event=>setFileItems(items=>applyRestoreFileEvent(items,event)) }
       );
       // Reload restored credentials/settings; do not keep the pre-import form values.
       setMegaPwInput("");
@@ -714,7 +735,11 @@ export default function AdminBackupPage() {
         verifyMsg = ` · (verify කරන්න බැරි වුණා: ${(e as Error).message})`;
       }
       if (verifyFailed) errors.push(`Restore verification incomplete${verifyMsg}`);
-      void logActivity("BACKUP_IMPORT", `${preview.fileName} — restored ${Object.keys(restored).length} tables / ${total} rows${restoredSiteAssets ? ` / site files ${restoredSiteAssets}` : ""}${partial ? " (partial)" : ""}`);
+      const completeDatabase=chosen.length===preview.tables.length;
+      setFilePhase(errors.length?"partial":"success");
+      setFileItems(items=>finishFileRestore(items,errors.length||!completeDatabase?"partial":"success",chosen.length>0));
+      const auditSaved=await logActivity("BACKUP_IMPORT","",{status:errors.length?"partial":"success",tables:Object.keys(restored).length,rows:total,issues:errors.length,files:restoredSiteAssets??0});
+      if(!auditSaved)window.dispatchEvent(new Event("admin-audit-unavailable"));
       const importEntry = await recordBackupHistory({
         action: "import",
         fileName: preview.fileName,
@@ -733,6 +758,8 @@ export default function AdminBackupPage() {
         ? `⚠ Restored with ${errors.length} issue(s): ${errors[0]}`
         : `✅ සියල්ල restore කළා — ${Object.keys(restored).length} tables, ${total} rows${restoredSiteAssets ? `, 🌐 site icons/images ${restoredSiteAssets}ක්` : ""}${verifyMsg}`);
     } catch (e) {
+      await logActivity("BACKUP_IMPORT_FAILED","",{status:"failed",tables:chosen.length});
+      setFilePhase("failed");setFileItems(items=>finishFileRestore(items,"failed",true));
       setAnim(null);
       show(`⚠ ${(e as Error).message}`);
     }
@@ -758,6 +785,7 @@ export default function AdminBackupPage() {
     <div>
       <AdminTopbar title={adminText("Backup & Restore")} sub={adminText("මුලු site එකම එක් ZIP එකක් ලෙස (data + schema + images + login passwords) හෝ backup එකකින් restore කරන්න")} />
       {node}
+      <BackupFileStatus key={statusBackupName} items={fileItems} backupName={statusBackupName} phase={filePhase}/>
       <div className="card p-4 mb-6 text-sm text-slate-700">
         <b><AdminText source={"Site එක නැති විට recovery:"} /></b> <AdminText source={"ZIP එකට අමතරව offline recovery tool එකත් වෙනම තබාගන්න."} /><a className="ml-2 underline font-semibold" href="/recovery/recover-backup.mjs" download="recover-backup.mjs"><AdminText source={"Offline recovery tool download"} /></a>
         <p className="mt-2 text-xs"><AdminText source={"Node.js 20+ මත පැරණි site/API/npm නොමැතිව decrypt/verify කර source project එක ගොඩනගයි. SQL/code auto-run නොවේ. Hosting/env/root setup තවම owner විසින් අවශ්‍යයි."} /></p>

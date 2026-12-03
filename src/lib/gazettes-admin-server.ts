@@ -1,3 +1,4 @@
+import {recordServerActivity} from '@/lib/activity-server';
 import { NextRequest } from 'next/server';
 import { gazetteError, gazetteJson, gazetteRest, requireGazetteAdmin, verifyStoredGazette, GazetteHttpError } from '@/lib/gazettes-server';
 import { validateGazetteInput } from '@/lib/gazettes';
@@ -12,5 +13,6 @@ export async function saveGazette(req:NextRequest,id?:string){try{
  const res=await gazetteRest(id?`gazettes?id=eq.${id}`:'gazettes',{method:id?'PATCH':'POST',headers:{Prefer:'return=representation'},body:JSON.stringify(row)});
  if(!res.ok)throw new GazetteHttpError(res.status===409?'මෙම ගැසට් එක දැනටමත් save වී ඇත. Refresh කර බලන්න.':'Gazette save අසාර්ථකයි. Database update / permissions බලන්න',res.status===409?409:503);
  const rows=await res.json();if(!rows.length)throw new GazetteHttpError('Gazette not found',404);
- return gazetteJson({ok:true,item:rows[0]},id?200:201);
+ const auditRecorded=await recordServerActivity(req,id?"GAZETTE_UPDATE":"GAZETTE_UPLOAD",{rows:1});
+ return gazetteJson({ok:true,item:rows[0],auditRecorded},id?200:201);
 }catch(e){return gazetteError(e);}}

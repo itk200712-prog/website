@@ -1,3 +1,4 @@
+import {recordServerActivity} from '@/lib/activity-server';
 import { NextRequest } from 'next/server';
 import { gazetteError,gazetteJson,gazetteRest,requireGazetteAdmin,GazetteHttpError } from '@/lib/gazettes-server';
 import { requireSameOrigin } from '@/lib/gazette-access-server';
@@ -20,7 +21,8 @@ export async function POST(req:NextRequest){try{
  }else if(body.action==='revoke'||body.action==='restore'){
   if(!validGazetteId(body.user_id))throw new GazetteHttpError('Invalid member');
   const res=await gazetteRest('rpc/manage_gazette_access',{method:'POST',body:JSON.stringify({p_user:body.user_id,p_restore:body.action==='restore'})});if(!res.ok)throw new GazetteHttpError('Access update failed',503);if(await res.json()!==true)throw new GazetteHttpError('Request not found',404);
- }else if(body.action==='retry-mail'){return gazetteJson({ok:true,...await flushGazetteAccessMail()});}
+ }else if(body.action==='retry-mail'){const result=await flushGazetteAccessMail();const auditRecorded=await recordServerActivity(req,'GAZETTE_MAIL_RETRY');return gazetteJson({ok:true,...result,auditRecorded});}
  else throw new GazetteHttpError('Invalid action');
- return gazetteJson({ok:true});
+ const auditRecorded=await recordServerActivity(req,'GAZETTE_ACCESS_'+body.action.toUpperCase());
+ return gazetteJson({ok:true,auditRecorded});
  }catch(e){return gazetteError(e);}}

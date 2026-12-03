@@ -1,3 +1,4 @@
+import type {RestoreFileEvent} from '@/lib/backup-file-status';
 import { separateBackupSqlSources, buildExternalRecoveryInventory } from "@/lib/backup-sql-files";
 import { verifyRegisterOriginals } from "@/lib/register-originals-backup";
 import { exportAuthPackets } from "@/lib/backup-auth-client";
@@ -387,6 +388,7 @@ export async function generateBackupSql(
   /** Format v3: ZIP එකේ site-assets/ files විදිහටත් දාන්න public assets ටික */
   siteAssets: SiteAssetFile[];
   /** ZIP registers වලට ආයෙත් fetch නොකර පාවිච්චි කරන්න (දෙපාරක් ගන්න එක නවත්වයි) */
+  originalFiles: Record<string, unknown>[];
   registerRows: { members: Record<string, unknown>[]; voters: Record<string, unknown>[] };
 }> {
   const sb = client ?? (await authedClient());
@@ -634,6 +636,7 @@ export async function generateBackupSql(
     loginRecovery: auditLoginRecovery(profilesRows),
     profileIds: profilesRows.map(row => String(row.id)),
     siteAssets,
+    originalFiles: gathered.find(g => g.name === "data_files")?.rows ?? [],
     registerRows: {
       members: gathered.find((g) => g.name === "member_rows")?.rows ?? [],
       voters: gathered.find((g) => g.name === "voter_rows")?.rows ?? [],
@@ -655,11 +658,16 @@ export async function restoreBackup(
     /** Format v3: ZIP එකේ site-assets/public/ files — SQL එකේ නැති ඒවා storage එකට restore වේ */
     siteAssets?: { path: string; bytes: Uint8Array }[];
     mediaFiles?: { path: string; bytes: Uint8Array }[];
+    // Opt-in exact storage readback verification for the manual Backup Status UI.
+    onFile?: (event: RestoreFileEvent) => void;
+    verifyFiles?: boolean;
   }
 ): Promise<{ restored: Record<string, number>; errors: string[]; siteAssets: number }> {
   const sb = opts?.client ?? await authedClient();
   const restored: Record<string, number> = {};
   const errors: string[] = [];
+  // Observers must never alter restore behavior.
+  const fileEvent=(path:string,state:RestoreFileEvent['state'])=>{try{opts?.onFile?.({path,state});}catch{/* UI observer only */}};
 
   const byTable = new Map<string, Record<string, unknown>[]>();
   for (const ins of inserts) {
@@ -791,6 +799,7 @@ export async function restoreBackup(
   for (let i = 0; i < imgRows.length; i++) {
     const r = imgRows[i];
     onProgress(`Image ${i + 1}/${imgRows.length} — ${String(r.path).slice(0, 40)}…`, 5 + Math.round((i / Math.max(imgRows.length, 1)) * 25));
+    fileEvent(String(r.path),"restoring");
     try {
       const b64 = String(r.data_base64 ?? "");
       const bin = atob(b64);
@@ -805,6 +814,12 @@ export async function restoreBackup(
       const storage = sb.storage.from(bucket);
       const { error } = await storage.upload(key, blob, { upsert: true });
       if (error) throw new Error(error.message);
+      if(opts?.verifyFiles){
+        const readback=await storage.download(key);
+        if(readback.error||!readback.data)throw new Error("Storage readback failed");
+        const actual=new Uint8Array(await readback.data.arrayBuffer());
+        if(actual.byteLength!==buf.byteLength||await sha256Hex(actual)!==await sha256Hex(buf))throw new Error("Storage byte/hash verification failed");
+      }
       let newUrl = "";
       if (bucket === "site-images") newUrl = storage.getPublicUrl(key).data.publicUrl;
       else {
@@ -823,7 +838,9 @@ export async function restoreBackup(
       // පරණ URL (backup rows වල තිබ්බ ඕන එකක්) path එකෙන් හඳුනාගමු — පස්සේ rewrite එකට
       if (!newUrl) throw new Error("No restored public URL returned");
       urlMap.set(String(r.path), newUrl);
+      if(opts?.verifyFiles)fileEvent(String(r.path),"restored");
     } catch (e) {
+      fileEvent(String(r.path),"failed");
       errors.push(`image ${r.path}: ${(e as Error).message}`);
     }
   }
@@ -847,7 +864,7 @@ export async function restoreBackup(
   // ⚠ profiles + backup_secrets සම්පූර්ණයෙන් wipe කරන්නේ නෑ: RLS policies profiles එකෙන්
   //    බලන නිසා ඒක හිස් කළොත් admin තමන්වම lock out වෙනවා. එම tables upsert එකෙන් update වේ.
   //    backup_history එකත් audit ඉතිහාසය නිසා wipe කරන්නේ නෑ — restore එකේදී merge වේ.
-  const NO_WIPE = new Set(["profiles", "backup_secrets", "backup_history", "bot_usage_sessions", "bot_usage_events", "bot_api_attempts"]);
+  const NO_WIPE = new Set(["profiles", "backup_secrets", "backup_history", "admin_activity_logs", "bot_usage_sessions", "bot_usage_events", "bot_api_attempts"]);
   for (const t of [...ordered].reverse()) {
     if (NO_WIPE.has(t.name)) continue;
     // not(pk, is, null) — uuid/text ඕන pk එකකට වැඩ කරයි (පරණ neq("__backup_wipe__") එක uuid වල fail වුණා)
@@ -983,7 +1000,7 @@ export async function verifyRestore(
       const actual = typeof res[idx]?.count === "number" ? (res[idx].count as number) : -1;
       const exp = expected[n] ?? 0;
       // dedupe/merge → අඩු වෙන්න පුළුවන්; නමුත් 0ක් වෙන්න හොඳ නෑ (exp > 0 නම්)
-      const mergeOnly = ["profiles", "backup_secrets", "bot_usage_sessions", "bot_usage_events", "bot_api_attempts"].includes(n);
+      const mergeOnly = ["profiles", "backup_secrets", "admin_activity_logs", "bot_usage_sessions", "bot_usage_events", "bot_api_attempts"].includes(n);
       const target = n === "backup_history" ? Math.min(exp, BACKUP_HISTORY_KEEP) : exp;
       const ok = actual >= 0 && (mergeOnly ? actual >= target : actual === target);
       out.push({ table: n, expected: exp, actual, ok });
@@ -1173,6 +1190,7 @@ export async function generateBackupZip(
     client?: BackupClient; // server scheduled-backup එක service-role client එක inject කරයි
     assetBaseUrl?: string; // Format v3: public/ assets fetch කරන site base URL එක (නැත්නම් browser origin/env)
     cronSecret?: string; // Server backup (scheduled) එකේදී schema.sql ගන්න x-backup-secret
+    onInventory?: (paths: string[], mediaPaths: string[], originalFiles: Record<string, unknown>[]) => void;
     onMeta?: (meta: { tableCounts: Record<string, number>; imageCount: number; mediaAudit: MediaAudit }) => void;
     readMedia?: BackupMediaReader;
   }
@@ -1200,7 +1218,7 @@ export async function generateBackupZip(
   }
 
   // 1) database.sql (images base64 + login accounts සමඟ)
-  const { sql, profileIds, tableCounts, imageCount, registerRows, siteAssets, mediaRows, mediaAudit, uninstalledFeatures, loginRecovery } = await generateBackupSql(
+  const { sql, profileIds, tableCounts, imageCount, registerRows, originalFiles, siteAssets, mediaRows, mediaAudit, uninstalledFeatures, loginRecovery } = await generateBackupSql(
     (msg, pct) => onProgress(msg, Math.round(pct * 0.72)),
     opts?.client,
     opts?.assetBaseUrl,
@@ -1530,6 +1548,7 @@ export async function generateBackupZip(
     )
   );
 
+  opts?.onInventory?.(Object.values(zip.files).filter(f=>!f.dir).map(f=>f.name),mediaRows.map(f=>f.path),originalFiles);
   onProgress("Creating ZIP archive…", 93);
   const archive = await zip.generateAsync({ type: "uint8array", compression: "DEFLATE", compressionOptions: { level: 3 } }, (meta) =>
     onProgress("Compressing… " + Math.round(meta.percent) + "%", 93 + Math.round(meta.percent * 0.07))

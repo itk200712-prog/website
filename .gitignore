@@ -29,3 +29,6 @@ yarn-error.log*
 
 # vercel
 .vercel
+
+# Local browser-test scratch files must not enter Git or backup source.
+.arena/

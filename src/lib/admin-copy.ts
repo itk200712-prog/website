@@ -1,5 +1,6 @@
 // Static UI translations only. No runtime translation service, records, credentials or environment values.
 export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
+  "Backup Status": {en:"Backup Status",si:"Backup Status"},
   "use client": {
     "en": "use client",
     "si": "use client"

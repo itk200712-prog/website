@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {PGlite} from '@electric-sql/pglite';
+import {buildBackupFileInventory,applyRestoreFileEvent,beginFileRestore,finishFileRestore,originalFileNames} from '../src/lib/backup-file-status';
+import {extractRegisterOriginalSetup,registerOriginalSetupMissing} from '../src/lib/register-originals-setup';
+let passed=0;const pass=(s:string)=>{passed++;console.log('PASS '+s);};
+const names=originalFileNames([{original_file_url:'https://fixture.invalid/storage/v1/object/authenticated/register-originals/voter/hash.xlsx',original_file_name:'ඡන්ද දායකයින්.xlsx'}]);
+const inventory=buildBackupFileInventory(['database.sql','schema.sql','site-source/a.tsx','registers/voters.xlsx','site-assets/public/logo.svg','media/site-buckets/register-originals/voter/hash.xlsx','manifest.json'],['site-public/logo.svg','site-buckets/register-originals/voter/hash.xlsx','gallery/photo.png','__backup_media_index__.json'],names);
+assert.equal(inventory.length,8);assert.equal(inventory.filter(i=>i.mediaPath==='site-public/logo.svg').length,1);assert.equal(inventory.find(i=>i.mediaPath?.includes('hash.xlsx'))?.name,'ඡන්ද දායකයින්.xlsx');assert(!inventory.some(i=>i.state==='restored'));assert(!inventory.some(i=>i.name.includes('media_index')));
+pass('Full archive names plus SQL-embedded photos/workbooks are inventoried without double-counting duplicates; original Sinhala Excel name is retained');
+let items=applyRestoreFileEvent(inventory,{path:'gallery/photo.png',state:'restoring'});assert.equal(items.find(i=>i.mediaPath==='gallery/photo.png')?.state,'restoring');items=applyRestoreFileEvent(items,{path:'gallery/photo.png',state:'restored'});assert.equal(items.filter(i=>i.state==='restored').length,1);assert.equal(items.find(i=>i.name==='voters.xlsx')?.state,'reference');
+pass('Only matching per-file verified restore event turns a name green; reading archive/Excel extracts/source does not claim deployment or restoration');
+items=applyRestoreFileEvent(items,{path:'site-public/logo.svg',state:'failed'});items=finishFileRestore(items,'failed',true);assert.equal(items.find(i=>i.mediaPath==='gallery/photo.png')?.state,'restored');assert.equal(items.find(i=>i.name==='logo.svg')?.state,'failed');assert.equal(items.find(i=>i.name==='database.sql')?.state,'failed');assert.equal(items.find(i=>i.name==='schema.sql')?.state,'reference');
+pass('A failed restore keeps true successful storage results, marks unverified files failed and never marks source/schema as applied');
+items=beginFileRestore(items);assert(!items.some(i=>i.state==='restored'||i.state==='failed'));items=finishFileRestore(items,'partial',true);assert.equal(items.find(i=>i.name==='database.sql')?.state,'partial');assert(items.filter(i=>i.kind==='media').every(i=>i.state==='skipped'));assert.equal(finishFileRestore(items,'success',false).find(i=>i.kind==='database')?.state,'skipped');
+pass('Retries reset old checkmarks; partial/unselected restores never claim full database or skipped-file success');
+const another=buildBackupFileInventory(['database.sql'],['new.png']);assert(!another.some(i=>i.name==='logo.svg'));assert.equal(another.length,2);assert.equal(buildBackupFileInventory([],['constructor'])[0].name,'constructor');assert.equal(buildBackupFileInventory(['old-backup.sql'],[])[0].kind,'database');
+pass('Selecting a different backup replaces the inventory; standalone legacy SQL still has a database status');
+for(const code of ['42703','42P01','PGRST204','PGRST205'])assert(registerOriginalSetupMissing({code}));for(const error of [{code:'42501',message:'permission denied'},{message:'Failed to fetch'},null])assert(!registerOriginalSetupMissing(error));
+pass('Missing original-workbook schema is distinguished from permission/network failures instead of misdiagnosing every error as SQL setup');
+const sql=extractRegisterOriginalSetup(readFileSync('supabase/schema.sql','utf8'));assert(sql.includes("notify pgrst, 'reload schema'"));assert(!/delete from|truncate|password_display|insert into public.profiles/i.test(sql));assert.throws(()=>extractRegisterOriginalSetup('untrusted empty text'));
+const pg=new PGlite();try{
+ await pg.exec('create role authenticated;create schema storage;create table data_files(id text primary key);insert into data_files values(\'existing-voter-sheet\');create table storage.buckets(id text primary key,name text,public boolean);create table storage.objects(id text,bucket_id text);create function is_admin() returns boolean language sql as $$select true$$;');
+ await pg.exec(sql);await pg.exec(sql);assert.equal((await pg.query('select count(*) as n from data_files')).rows[0].n,1);await pg.query('select original_file_url,original_file_name,original_file_size,original_sha256 from data_files');assert.equal((await pg.query("select public from storage.buckets where id='register-originals'")).rows[0].public,false);
+}finally{await pg.close();}
+pass('Downloadable setup extracted from canonical schema installs idempotently, adds all four missing Excel columns/private bucket/policies and preserves existing voter file metadata');
+const page=readFileSync('src/app/admin/backup/page.tsx','utf8');assert(page.includes('verifyFiles:true,onFile:'));assert(page.includes('setFileItems([]);setFilePhase(\'reading\')'));assert(page.includes('setPreview(null);setSelected({})'));assert(!readFileSync('src/components/backup-file-status.tsx','utf8').includes('localStorage'));assert(!readFileSync('src/lib/backup-file-status.ts','utf8').includes('localStorage'));
+pass('Manual import wires exact verification and status callbacks, clears stale previews on new selection and does not persist private inventory in local storage');
+assert(!/path: \"\.arena\//.test(readFileSync('src/lib/site-source.generated.ts','utf8')));
+pass('Backup source snapshot excludes transient browser harness files while retaining the actual feature modules');
+console.log(`\n${passed} backup file-status/upload setup tests passed (isolated fixtures; no production writes).`);

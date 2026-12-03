@@ -15,7 +15,9 @@ import { AdminTopbar, dbInsert, useNotice } from "@/components/admin";
 import { logActivity } from "@/lib/activity";
 import { authedClient } from "@/lib/supabase/client";
 import { MEMBER_FILES, SETTINGS, VOTER_FILES } from "@/lib/seed";
-import { preserveRegisterOriginal, validateRegisterOriginalFile } from "@/lib/register-originals";
+import {registerOriginalSetupMissing,extractRegisterOriginalSetup} from "@/lib/register-originals-setup";
+import {useLang} from "@/lib/i18n";
+import { RegisterOriginalStorageError, preserveRegisterOriginal, validateRegisterOriginalFile } from "@/lib/register-originals";
 import { isCompleteRegisterRow } from "@/lib/register-rows";
 import { PdfProgressOverlay, type PdfProgressState } from "@/components/pdf-progress";
 import type { RegisterPdfProgress } from "@/lib/pdf-register";
@@ -30,7 +32,7 @@ const MODES = [
 const BATCH = 500;
 
 function stripExt(name: string) {
-  return name.replace(/\.(xlsx|xls|csv)$/i, "");
+  return name.replace(/\.(xlsx|xls|xlsm|csv)$/i, "");
 }
 
 type ParsedRow = {
@@ -158,6 +160,19 @@ function downloadCsv(label: string, rows: ParsedRow[]) {
 function ImportPanel({ kind, title }: { kind: "member" | "voter"; title: string }) {
   const { text: adminText } = useAdminLocale();
   const { show, node } = useNotice();
+  const {lang}=useLang();
+  const [originalSetupRequired,setOriginalSetupRequired]=useState(false);
+  const [setupBusy,setSetupBusy]=useState(false);
+  async function downloadOriginalSetup(){
+    setSetupBusy(true);
+    try{
+      const sb=await authedClient();const {data}=await sb.auth.getSession();
+      const response=await fetch('/api/backup/schema',{headers:{Authorization:'Bearer '+(data.session?.access_token??'')},cache:'no-store'});
+      if(!response.ok)throw new Error(lang==='si'?'Setup SQL බාගැනීමට active superadmin ලෙස පිවිසෙන්න.':'Sign in as an active superadmin to download setup SQL.');
+      const sql=extractRegisterOriginalSetup(await response.text());
+      const url=URL.createObjectURL(new Blob([sql],{type:'text/plain;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='register-originals-setup.sql';a.click();setTimeout(()=>URL.revokeObjectURL(url),4000);
+    }catch(e){show(`⚠ ${(e as Error).message}`);}finally{setSetupBusy(false);}
+  }
   const [mode, setMode] = useState("append");
   const [chosen, setChosen] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
@@ -235,12 +250,19 @@ function ImportPanel({ kind, title }: { kind: "member" | "voter"; title: string 
     setBusy(true);
     try {
       const sb = await authedClient();
+      await logActivity("REGISTER_UPLOAD_STARTED","",{status:"started",files:chosen.length});
       const names = chosen.map((f) => stripExt(f.name));
 
       // Validate schema, parse ALL files and preserve original bytes BEFORE any
       // destructive replace. Old uploads without bytes cannot be reconstructed.
       const readiness = await sb.from("data_files").select("original_file_url,original_file_name,original_file_size,original_sha256").limit(0);
-      if (readiness.error) throw new Error("Original-file SQL setup අවශ්‍යයි. canonical schema.sql update එක run කර නැවත උත්සාහ කරන්න; දත්ත වෙනස් කර නැහැ.");
+      if (readiness.error) {
+        const missing=registerOriginalSetupMissing(readiness.error);setOriginalSetupRequired(missing);
+        throw new Error(missing
+          ?(lang==='si'?'Original Excel storage SQL setup අවශ්‍යයි. පහත Setup SQL download කර database owner මගින් run කර නැවත Upload කරන්න. පවතින rows වෙනස් කර නැහැ.':'Original Excel storage setup is missing. Download Setup SQL below, run it as database owner, then retry Upload. Existing rows have not changed.')
+          :(lang==='si'?'Upload අවසර/connection තහවුරු කළ නොහැක. නැවත sign in කර උත්සාහ කරන්න. පවතින rows වෙනස් කර නැහැ.':'Upload access/connection could not be verified. Sign in again and retry. Existing rows have not changed.'));
+      }
+      setOriginalSetupRequired(false);
       const prepared = [];
       for (const file of chosen) {
         validateRegisterOriginalFile(file);
@@ -289,10 +311,13 @@ function ImportPanel({ kind, title }: { kind: "member" | "voter"; title: string 
       // live totals -> main site counters
       const { sum } = await syncCounters(sb);
       await dbInsert("data_imports", { kind, mode, files: names.join(",") });
+      await logActivity("REGISTER_UPLOAD","",{status:"success",files:prepared.length,rows:prepared.reduce((n,f)=>n+f.rows.length,0)});
       show(`✅ ${chosen.length} file(s) processed — ${sum.toLocaleString()} ${kind === "member" ? "members" : "voters"} total`);
       setChosen([]);
       await loadFiles();
     } catch (e) {
+      if(e instanceof RegisterOriginalStorageError&&e.setupRequired)setOriginalSetupRequired(true);
+      await logActivity("REGISTER_UPLOAD_FAILED","",{status:"failed",files:chosen.length});
       show(`⚠ ${(e as Error).message}`);
     }
     setProg("");
@@ -412,6 +437,11 @@ function ImportPanel({ kind, title }: { kind: "member" | "voter"; title: string 
   return (
     <div className="card p-6">
       {node}
+      {originalSetupRequired&&<div role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-4 mb-4 text-sm text-amber-950">
+        <b>{lang==='si'?'Original Excel upload setup අවශ්‍යයි':'Original Excel upload setup required'}</b>
+        <p className="mt-2">{lang==='si'?'Database එකේ original workbook columns/private bucket setup එක සම්පූර්ණ නැහැ. Superadmin විසින් පහත SQL එක බාගෙන SQL Editor එකේ database owner ලෙස run කරන්න. ඊට පසු නැවත Upload කරන්න. මෙය පවතින register rows මකන්නේ නැහැ.':'Original workbook columns/private bucket setup is incomplete. A superadmin should download this SQL and run it in SQL Editor as database owner, then retry Upload. This does not delete existing register rows.'}</p>
+        <button type="button" disabled={setupBusy||busy} onClick={downloadOriginalSetup} className="btn btn-outline mt-3">{setupBusy?'…':lang==='si'?'Setup SQL බාගන්න':'Download Setup SQL'}</button>
+      </div>}
       <div className="flex items-center justify-between">
         <h3 className="text-lg font-extrabold text-slate-900 flex items-center gap-2.5">
           <Database size={19} className="text-indigo-700" /> {title}
@@ -433,7 +463,7 @@ function ImportPanel({ kind, title }: { kind: "member" | "voter"; title: string 
           <input
             type="file"
             multiple
-            accept=".csv,.xlsx,.xls"
+            accept=".csv,.xlsx,.xls,.xlsm"
             className="hidden"
             onChange={(e) => setChosen(Array.from(e.target.files ?? []))}
           />

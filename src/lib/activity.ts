@@ -1,7 +1,8 @@
 // ============================================================================
-// Admin Activities — action logger (fire-and-forget) + txt export
+// Admin Activities — safe workflow logger + txt export
 // ============================================================================
 
+import {safeActivity,type ActivityMeta} from "@/lib/activity-safe";
 import { authedClient } from "@/lib/supabase/client";
 
 export type ActivityLog = {
@@ -13,26 +14,17 @@ export type ActivityLog = {
   created_at: string;
 };
 
-/** හැම admin ක්‍රියාවක්ම සටහන් කරයි — blocking නෑ (fire-and-forget) */
-export async function logActivity(action: string, detail = "") {
-  try {
-    const sb = await authedClient();
-    const { data: u } = await sb.auth.getUser();
-    if (!u?.user) return;
-    const { data: prof } = await sb
-      .from("profiles")
-      .select("full_name, role")
-      .eq("id", u.user.id)
-      .maybeSingle();
-    await sb.from("admin_activity_logs").insert({
-      actor: prof?.full_name || u.user.email || "admin",
-      actor_role: prof?.role ?? "",
-      action,
-      detail: detail.slice(0, 500),
-    });
-  } catch {
-    /* logging එක fail වුණත් ප්‍රධාන වැඩේ යනවා */
-  }
+/** Legacy details are intentionally not sent: they can contain passwords/private values.
+ * Table writes have transactional database audit coverage; this RPC records workflow events.
+ * Returns false on failure so important operations can show an explicit audit warning.
+ */
+export async function logActivity(action:string,_legacyDetail="",meta:ActivityMeta={}):Promise<boolean>{
+ try{
+  const sb=await authedClient();const event=safeActivity(action,meta);
+  const {error,data}=await sb.rpc('record_admin_activity',{p_action:event.action,p_metadata:event.metadata});
+  if(error||data!==true){if(typeof window!=="undefined")window.dispatchEvent(new Event('admin-audit-unavailable'));return false;}
+  if(typeof window!=="undefined")window.dispatchEvent(new Event('admin-activity-changed'));return true;
+ }catch{if(typeof window!=="undefined")window.dispatchEvent(new Event('admin-audit-unavailable'));return false;}
 }
 
 /** log එක txt file එකක් විදියට download කරයි */

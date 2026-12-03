@@ -21,16 +21,7 @@ import { logout } from "@/lib/auth";
 import { SiteLogoBadge } from "@/components/site-logo";
 import { logActivity } from "@/lib/activity";
 
-function brief(v: Record<string, unknown>): string {
-  try {
-    return Object.entries(v)
-      .map(([k, x]) => `${k}=${String(x ?? "").slice(0, 40)}`)
-      .join(", ")
-      .slice(0, 300);
-  } catch {
-    return "";
-  }
-}
+function brief(v:Record<string,unknown>):string { return Object.keys(v).sort().join(", ").slice(0,300); }
 
 /* --------------------------------------------------------------- sidebar -- */
 const NAV = [
@@ -55,6 +46,7 @@ const NAV = [
   { href: "/admin/f28", label: "F28", icon: Lock, badge: "", key: "f28" },
   { href: "/admin/settings", label: "System Settings", icon: Settings, badge: "", key: "settings" },
   { href: "/admin/backup", label: "Backup & Restore", icon: Save, badge: "SUPER", key: "backup" },
+  { href: "/admin/backup#backup-status", label: "Backup Status", icon: ShieldCheck, badge: "", key: "backup" },
   { href: "/admin/activities", label: "Activities", icon: Activity, badge: "", key: "activities" },
 ];
 

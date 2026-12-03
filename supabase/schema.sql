@@ -2293,6 +2293,91 @@ notify pgrst,'reload schema';
 commit;
 -- ADMIN SIDEBAR NOTIFICATIONS END
 
+-- ADMIN CHANGE AUDIT START
+-- Transactional statement audit: safe metadata only, no row/form/credential values.
+begin;
+create or replace function public.record_admin_activity(p_action text,p_metadata jsonb default '{}'::jsonb)
+returns boolean language plpgsql security definer set search_path='' as $$
+declare who public.profiles%rowtype; meta jsonb; item text;
+begin
+ select * into who from public.profiles where id=auth.uid() and status='active' and role in ('admin','superadmin');
+ if not found then raise insufficient_privilege using message='Active administrator required';end if;
+ if p_action is null or p_action !~ '^[A-Z][A-Z0-9_]{0,63}$' or jsonb_typeof(p_metadata) is distinct from 'object' then raise exception 'Invalid audit metadata';end if;
+ meta:=jsonb_build_object('source','workflow','status',case when p_metadata->>'status' in ('success','failed','partial','started','cancelled') then p_metadata->>'status' else 'success' end,'actor_id',who.id);
+ foreach item in array array['tables','rows','issues','files'] loop
+  if (p_metadata->>item) ~ '^[0-9]{1,15}$' then meta:=meta||jsonb_build_object(item,(p_metadata->>item)::bigint);end if;
+ end loop;
+ insert into public.admin_activity_logs(actor,actor_role,action,detail) values(coalesce(nullif(who.full_name,''),who.id::text),who.role,p_action,meta::text);
+ return true;
+end;
+$$;
+revoke all on function public.record_admin_activity(text,jsonb) from public,anon;
+grant execute on function public.record_admin_activity(text,jsonb) to authenticated;
+create or replace function public.audit_admin_statement()
+returns trigger language plpgsql security definer set search_path='' as $$
+declare who public.profiles%rowtype; affected bigint; meta jsonb; worker boolean:=false;
+begin
+ select * into who from public.profiles where id=auth.uid() and status='active' and role in ('admin','superadmin');
+ if not found then
+  worker:=coalesce(auth.role(),'')='service_role';
+  if not worker then return null;end if;
+ end if;
+ if tg_op='DELETE' then select count(*) into affected from audit_old_rows;
+ else select count(*) into affected from audit_new_rows;end if;
+ if affected=0 then return null;end if;
+ meta:=jsonb_build_object('source','database','table',tg_table_schema||'.'||tg_table_name,'operation',tg_op,'rows',affected,'status','success');
+ if not worker then meta:=meta||jsonb_build_object('actor_id',who.id);end if;
+ insert into public.admin_activity_logs(actor,actor_role,action,detail)
+ values(case when worker then 'Server worker' else coalesce(nullif(who.full_name,''),who.id::text) end,case when worker then 'service_role' else who.role end,'DB_'||tg_op,meta::text);
+ return null;
+end;
+$$;
+revoke all on function public.audit_admin_statement() from public;
+-- Each bulk statement creates one entry, not one entry per imported member row.
+do $$ declare tab text;begin
+ foreach tab in array array['profiles','business_units','business_services','business_contacts','business_branches','board_members','news','gallery_items','gallery_comments','messages','membership_applications','member_rows','voter_rows','data_files','data_imports','fuel_prices','system_settings','f28_members','f28_items','special_download_access','backup_secrets','site_images_backup','backup_history','fuel_stock','chat_sessions','chat_messages','notify_emails','gazettes','gazette_access_requests','gazette_access_mail'] loop
+  if to_regclass('public.'||tab) is null then continue;end if;
+  execute format('drop trigger if exists admin_audit_insert on public.%I',tab);
+  execute format('drop trigger if exists admin_audit_update on public.%I',tab);
+  execute format('drop trigger if exists admin_audit_delete on public.%I',tab);
+  execute format('create trigger admin_audit_insert after insert on public.%I referencing new table as audit_new_rows for each statement execute function public.audit_admin_statement()',tab);
+  execute format('create trigger admin_audit_update after update on public.%I referencing old table as audit_old_rows new table as audit_new_rows for each statement execute function public.audit_admin_statement()',tab);
+  execute format('create trigger admin_audit_delete after delete on public.%I referencing old table as audit_old_rows for each statement execute function public.audit_admin_statement()',tab);
+ end loop;
+ if to_regclass('storage.objects') is not null then
+  drop trigger if exists admin_audit_insert on storage.objects;
+  drop trigger if exists admin_audit_update on storage.objects;
+  drop trigger if exists admin_audit_delete on storage.objects;
+  create trigger admin_audit_insert after insert on storage.objects referencing new table as audit_new_rows for each statement execute function public.audit_admin_statement();
+  create trigger admin_audit_update after update on storage.objects referencing old table as audit_old_rows new table as audit_new_rows for each statement execute function public.audit_admin_statement();
+  create trigger admin_audit_delete after delete on storage.objects referencing old table as audit_old_rows for each statement execute function public.audit_admin_statement();
+ end if;
+end $$;
+-- Trusted counts for UI readiness, never profile or record contents.
+create or replace function public.admin_activity_audit_status()
+returns jsonb language plpgsql stable security definer set search_path='' as $$
+begin
+ if not exists(select 1 from public.profiles where id=auth.uid() and status='active' and role in ('admin','superadmin')) then raise insufficient_privilege using message='Access denied';end if;
+ return jsonb_build_object('version',1,'statementTriggers',(select count(*) from pg_trigger where tgname in ('admin_audit_insert','admin_audit_update','admin_audit_delete') and not tgisinternal));
+end;
+$$;
+revoke all on function public.admin_activity_audit_status() from public,anon;
+grant execute on function public.admin_activity_audit_status() to authenticated;
+-- Remove the legacy broad write policy even when installing this block alone.
+drop policy if exists activity_admin_write on public.admin_activity_logs;
+-- Only trusted root restore may insert archived history directly; other admins use the verified RPC.
+drop policy if exists activity_insert on public.admin_activity_logs;
+create policy activity_insert on public.admin_activity_logs for insert to authenticated
+ with check(exists(select 1 from public.profiles where id=auth.uid() and role='superadmin' and status='active'));
+-- App audit history merges during restore; only active superadmins can update old entries.
+drop policy if exists activity_admin_update on public.admin_activity_logs;
+create policy activity_admin_update on public.admin_activity_logs for update to authenticated
+ using(exists(select 1 from public.profiles where id=auth.uid() and role='superadmin' and status='active'))
+ with check(exists(select 1 from public.profiles where id=auth.uid() and role='superadmin' and status='active'));
+notify pgrst,'reload schema';
+commit;
+-- ADMIN CHANGE AUDIT END
+
 -- ABSOLUTE MEMBER SESSION POLICY START
 -- Owner-run, idempotent. No user/session/password rows are modified.
 -- ALSO REQUIRED: enable public.member_access_token_hook in Auth > Hooks > Custom Access Token.

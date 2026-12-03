@@ -7,7 +7,8 @@ import { AdminText, useAdminLocale } from "@/lib/admin-locale";
 // txt download + log delete = superadmin only — original/newly-added දෙගොල්ලම)
 // ============================================================================
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback,useEffect, useMemo, useState } from "react";
+import {useLang} from "@/lib/i18n";
 import { Download, ListOrdered, RefreshCw, Search, ShieldCheck, Trash2 } from "lucide-react";
 import { AdminTopbar, useNotice } from "@/components/admin";
 import { authedClient } from "@/lib/supabase/client";
@@ -22,12 +23,21 @@ const ACTION_COLORS: Record<string, string> = {
   LOGIN: "bg-sky-100 text-sky-700",
   BACKUP_DOWNLOAD: "bg-purple-100 text-purple-700",
   BACKUP_IMPORT: "bg-purple-100 text-purple-700",
+  BACKUP_IMPORT_STARTED:"bg-sky-100 text-sky-700",
+  BACKUP_IMPORT_FAILED:"bg-rose-100 text-rose-700",
+  BACKUP_DOWNLOAD_FAILED:"bg-rose-100 text-rose-700",
+  DB_INSERT:"bg-emerald-100 text-emerald-700",
+  DB_UPDATE:"bg-amber-100 text-amber-700",
+  DB_DELETE:"bg-rose-100 text-rose-700",
   PASSWORD_CHANGE: "bg-orange-100 text-orange-700",
   DATA_IMPORT: "bg-teal-100 text-teal-700",
 };
 
 export default function AdminActivitiesPage() {
   const { text: adminText } = useAdminLocale();
+  const {lang}=useLang();
+  const [loadError,setLoadError]=useState(false);
+  const [auditReady,setAuditReady]=useState(false);
   const { show, node } = useNotice();
   const [logs, setLogs] = useState<ActivityLog[]>([]);
   const [q, setQ] = useState("");
@@ -37,25 +47,30 @@ export default function AdminActivitiesPage() {
   // Log මකන්න පුළුවන් superadmin ලාට විතරයි (original + අලුතින් එකතු වූ) — සාමාන්‍ය admin ලාට බෑ
   const canDeleteLogs = role === "superadmin";
 
-  async function load() {
+  const load=useCallback(async()=>{
+   try{
     const sb = await authedClient();
     const { data: u } = await sb.auth.getUser();
     if (u?.user) {
       const { data: prof } = await sb.from("profiles").select("role").eq("id", u.user.id).maybeSingle();
       setRole(prof?.role ?? "member");
     }
-    const { data } = await sb
+    const { data,error } = await sb
       .from("admin_activity_logs")
       .select("*")
       .order("created_at", { ascending: false })
       .limit(500);
-    setLogs((data as ActivityLog[]) ?? []);
-  }
+    if(error)throw Error('load');
+    setLogs((data as ActivityLog[]) ?? []);setLoadError(false);
+    const {data:status,error:statusError}=await sb.rpc('admin_activity_audit_status');setAuditReady(!statusError&&status?.version===1&&status.statementTriggers>0);
+   }catch{setLoadError(true);}
+  },[]);
 
-  useEffect(() => {
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  useEffect(()=>{
+    const refresh=()=>{if(document.visibilityState==='visible')void load();};refresh();const timer=setInterval(refresh,10000);
+    window.addEventListener('admin-activity-changed',refresh);document.addEventListener('visibilitychange',refresh);
+    return()=>{clearInterval(timer);window.removeEventListener('admin-activity-changed',refresh);document.removeEventListener('visibilitychange',refresh);};
+  },[load]);
 
   const filtered = useMemo(() => {
     const s = q.trim().toLowerCase();
@@ -130,6 +145,9 @@ export default function AdminActivitiesPage() {
     <div>
       <AdminTopbar title={adminText("Activities")} sub={adminText("See Log — every action performed by site administrators, with date & time")} />
       {node}
+      <div role="status" className={`mb-4 rounded-xl border p-3 text-xs ${loadError||!auditReady?'border-amber-200 bg-amber-50 text-amber-900':'border-emerald-200 bg-emerald-50 text-emerald-900'}`}>
+        {loadError?(lang==='si'?'Activities පූරණය කළ නොහැක. අවසර සහ connection පරීක්ෂා කරන්න.':'Activities could not load. Check access and connection.'):!auditReady?(lang==='si'?'සම්පූර්ණ database audit setup එක තහවුරු වී නැහැ. Canonical ADMIN CHANGE AUDIT SQL යොදන්න.':'Database audit coverage is not confirmed. Install canonical ADMIN CHANGE AUDIT SQL.'):(lang==='si'?'Database audit සක්‍රීයයි. අලුත්ම records 500 පෙන්වයි; තත්පර 10කට වරක් refresh වේ.':'Database audit active. Showing latest 500 records; refreshes every 10 seconds.')}
+      </div>
 
       <div className="card p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">

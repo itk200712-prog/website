@@ -112,6 +112,7 @@ const DENY = [
   /\.generated\.ts$/,
   /^\.env/,
   /\.(pem|key|crt|p12)$/,
+  /^\.arena\//,
   /^node_modules\//,
   /^\.next\//,
   /^supabase\//,
@@ -123,7 +124,7 @@ const isDenied = (rel) => DENY.some((re) => re.test(rel));
 
 function walk(dir, out) {
   for (const name of readdirSync(dir)) {
-    if (name === "node_modules" || name === ".next" || name === ".git") continue;
+    if (name === "node_modules" || name === ".next" || name === ".git" || name === ".arena") continue;
     const full = join(dir, name);
     let st;
     try {

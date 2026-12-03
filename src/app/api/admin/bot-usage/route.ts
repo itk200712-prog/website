@@ -1,3 +1,4 @@
+import {recordServerActivity} from '@/lib/activity-server';
 import {NextRequest,NextResponse} from 'next/server';
 import {requireBotAdmin,botRest} from '@/lib/bot-usage-server';
 import {GEMINI_API_KEY_SLOTS} from '@/lib/baymax-ai';
@@ -22,6 +23,7 @@ export async function POST(req:NextRequest){
  if(body.clear!==undefined&&(!Array.isArray(body.clear)||body.clear.some((v:unknown)=>!Number.isInteger(v)||Number(v)<0||Number(v)>4)))return json({ok:false},400);
  const rows=GEMINI_API_KEY_SLOTS.flatMap((key,i)=>body.clear?.includes(i)?[{key,value:''}]:body.keys[i].trim()?[{key,value:body.keys[i].trim()}]:[]);
  if(rows.length){const saved=await botRest('backup_secrets?on_conflict=key',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(rows)});if(!saved.ok)throw Error('save');}
- return json({ok:true,refreshAfterSeconds:30});
+ const auditRecorded=rows.length?await recordServerActivity(req,"AI_KEYS_UPDATED",{rows:rows.length}):true;
+ return json({ok:true,refreshAfterSeconds:30,auditRecorded});
  }catch{return json({ok:false,error:'Key update failed. No key values are returned.'},503);}
 }

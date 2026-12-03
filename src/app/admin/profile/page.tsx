@@ -107,6 +107,7 @@ export default function AdminProfilePage() {
         setBusy(false);
         return show(`⚠ ${authErr.message}`);
       }
+      await logActivity("PASSWORD_CHANGE","",{status:"success",rows:1});
       setNewPw("");
       setConfirmPw("");
       show("✅ Password updated — දැන් නව password එකෙන් login විය හැක (refresh කළත් නව එක ම තමයි)");

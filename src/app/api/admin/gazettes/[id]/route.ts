@@ -1,3 +1,4 @@
+import {recordServerActivity} from '@/lib/activity-server';
 import { NextRequest } from 'next/server';
 import { saveGazette } from '@/lib/gazettes-admin-server';
 import { gazetteError, gazetteJson, gazetteRest, requireGazetteAdmin, GazetteHttpError } from '@/lib/gazettes-server';
@@ -12,5 +13,6 @@ export async function DELETE(req:NextRequest,ctx:Context){try{
  const res=await gazetteRest(`gazettes?id=eq.${id}`,{method:'DELETE',headers:{Prefer:'return=representation'}});
  if(!res.ok)throw new GazetteHttpError('Delete failed',503);const rows=await res.json();if(!rows.length)throw new GazetteHttpError('Gazette not found',404);
  // Keep the private original as a recovery copy; removing the DB record immediately revokes public access.
- return gazetteJson({ok:true});
+ const auditRecorded=await recordServerActivity(req,"GAZETTE_DELETE",{rows:rows.length});
+ return gazetteJson({ok:true,auditRecorded});
 }catch(e){return gazetteError(e);}}

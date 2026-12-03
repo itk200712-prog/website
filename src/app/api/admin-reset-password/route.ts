@@ -1,3 +1,4 @@
+import {recordServerActivity} from '@/lib/activity-server';
 // ============================================================================
 //  POST /api/admin-reset-password — admin කෙනෙක්ට වෙනත් ගිණුමක password reset
 //  Browser එකෙන් කෙලින්ම වෙනත් අයෙකුගේ Auth password එක වෙනස් කරන්න බෑ —
@@ -209,8 +210,9 @@ export async function POST(req: NextRequest) {
     return json({ ok: false, reason: "profile_update_failed", status: profileUpdate.status || undefined }, 502);
   }
 
+  const auditRecorded=await recordServerActivity(req,"PASSWORD_RESET",{rows:1});
   return json({
-    ok: true,
+    ok: true,auditRecorded,
     targetRole: target.role ?? "member",
     createdLogin,
     loginEmail: loginEmail || undefined,

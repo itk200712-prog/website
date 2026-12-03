@@ -8,6 +8,7 @@ import { AdminText, useAdminLocale } from "@/lib/admin-locale";
 
 import { useEffect, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
+import {useLang} from "@/lib/i18n";
 import { Menu, X } from "lucide-react";
 import { AdminSidebar } from "@/components/admin";
 import { AdminChatFab } from "@/components/admin-chat-fab";
@@ -15,6 +16,9 @@ import { authedClient } from "@/lib/supabase/client";
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const { text: adminText } = useAdminLocale();
+  const {lang}=useLang();
+  const [auditWarning,setAuditWarning]=useState(false);
+  useEffect(()=>{const warn=()=>setAuditWarning(true);window.addEventListener("admin-audit-unavailable",warn);return()=>window.removeEventListener("admin-audit-unavailable",warn);},[]);
   const r = useRouter();
   const path = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -78,7 +82,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <AdminSidebar />
         {menuOpen && <button aria-label={adminText("Close menu")} onClick={() => setMenuOpen(false)} className="fixed left-[180px] top-2 z-[72] rounded-lg bg-slate-800 p-2 text-white md:hidden"><X size={16} /></button>}
       </div>
-      <main className="flex-1 min-w-0 px-4 sm:px-6 lg:px-9 py-6"><button type="button" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)} className="mb-5 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 md:hidden"><Menu size={17} /> <AdminText source={"Admin menu"} /></button>{children}</main>
+      <main className="flex-1 min-w-0 px-4 sm:px-6 lg:px-9 py-6"><button type="button" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)} className="mb-5 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 md:hidden"><Menu size={17} /> <AdminText source={"Admin menu"} /></button>{auditWarning&&<div role="alert" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">{lang==='si'?'ක්‍රියාවක activity record එක තහවුරු කළ නොහැක. Activities හි audit setup සහ connection පරීක්ෂා කරන්න.':'An activity record could not be confirmed. Check audit setup and connection in Activities.'}</div>}{children}</main>
       <AdminChatFab />
     </div>
   );

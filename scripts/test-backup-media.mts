@@ -211,6 +211,7 @@ source.tables.get('gazette_access_mail')!.push(
  {id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:requested:user',user_id:secondMember,request_id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',event:'requested',audience:'user',email:'pending@example.com',recipients:['pending@example.com'],accepted:['pending@example.com'],sent_at:'2026-10-18T01:00:02Z',cancelled_at:null,attempts:1,next_attempt_at:'2026-10-18T01:00:00Z',lease_id:null,lease_until:null,last_error:''},
  {id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb:approved:admin',user_id:thirdMember,request_id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',event:'approved',audience:'admin',email:'revoked@example.com',recipients:['admin@example.com'],accepted:[],sent_at:null,cancelled_at:'2026-10-18T03:00:00Z',attempts:0,next_attempt_at:'2026-10-18T02:01:00Z',lease_id:null,lease_until:null,last_error:''});
 source.tables.set('admin_sidebar_signals',[{section:'gallery',revision:3,updated_at:'2026-10-18T01:00:00.000Z'}]);
+source.tables.set('admin_activity_logs',[{id:'aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa',actor:'Synthetic Admin',actor_role:'superadmin',action:'BACKUP_IMPORT',detail:'{"status":"success","rows":23}',created_at:'2026-10-18T01:00:00Z'}]);
 source.tables.set('bot_usage_sessions',[{id:'11111111-aaaa-4aaa-8aaa-111111111111',first_seen:'2026-10-18T00:00:00Z',last_seen:'2026-10-18T01:00:00Z',active_until:'2099-01-01T00:00:00Z'}]);
 source.tables.set('bot_usage_events',[{id:'22222222-aaaa-4aaa-8aaa-222222222222',session_id:'11111111-aaaa-4aaa-8aaa-111111111111',language:'si',created_at:'2026-10-18T01:00:00Z'}]);
 source.tables.set('bot_api_attempts',[{id:'33333333-aaaa-4aaa-8aaa-333333333333',request_id:'22222222-aaaa-4aaa-8aaa-222222222222',key_slot:'key5',model:'fixture-model',status:200,elapsed_ms:55,prompt_tokens:42,output_tokens:17,outcome:'accepted',created_at:'2026-10-18T01:00:00Z'}]);
@@ -562,7 +563,11 @@ try {
   pass('Entire generated table catalog traverses encrypted SQL export/import: accounts/roles/grants, settings, business, news, Excel metadata, F28, fuel, contacts, chat and logs (payload fixtures; not a production DB restore)');
 source.tables.set('gallery_items',[{id:'notification-photo',title:'Synthetic notification photo',image:''}]);
 source.tables.set('gallery_comments',[{id:'notification-comment',item_id:'notification-photo',parent_id:null,author:'Synthetic',text:'Review state fixture',reviewed_at:'2026-10-18T01:00:00.000Z'}]);
-  const zip = await JSZip.loadAsync(await (await generateBackupZip(progress, zipOptions)).arrayBuffer());
+  let inventoryPaths:string[]=[],inventoryMediaPaths:string[]=[],inventoryOriginalFiles:any[]=[];
+  const zip = await JSZip.loadAsync(await (await generateBackupZip(progress, {...zipOptions,onInventory:(paths,mediaPaths,originalFiles)=>{inventoryPaths=paths;inventoryMediaPaths=mediaPaths;inventoryOriginalFiles=originalFiles;}})).arrayBuffer());
+  assert.deepEqual(inventoryPaths.sort(),Object.values(zip.files).filter(f=>!f.dir).map(f=>f.name).sort());
+  assert(inventoryMediaPaths.some(path=>path.includes('register-originals/')));assert.equal(inventoryOriginalFiles[0].original_file_name,originalMetadata.original_file_name);
+  pass('Manual download inventory callback enumerates every actual ZIP member plus embedded media and original Excel names, without reopening an encrypted archive');
   assert.deepEqual(await zip.file(`media/${encodedKey}`)!.async('uint8array'), imageBytes);
   const manifest = JSON.parse(await zip.file('manifest.json')!.async('string'));
   for(const file of [{path:'supabase/schema.sql',content:readFileSync('supabase/schema.sql','utf8')},...BACKUP_SQL_SUPPLEMENTS])assert.equal(await zip.file('sql/'+file.path)!.async('string'),file.content);
@@ -646,6 +651,8 @@ source.tables.set('gallery_comments',[{id:'notification-comment',item_id:'notifi
 
   assert.deepEqual(await zip.file(`media/site-buckets/gazettes/${gazettePath}`)!.async('uint8array'),gazetteBytes);
   const plainZipTarget=new FakeDB('https://plain-zip-target.invalid');
+  const targetAuditRow={id:'bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb',actor:'Current Admin',actor_role:'superadmin',action:'BACKUP_IMPORT_STARTED',detail:'{"status":"started"}',created_at:'2026-10-18T02:00:00Z'};
+  plainZipTarget.tables.set('admin_activity_logs',[targetAuditRow]);
   await restoreBackup(parseBackupSql(await zip.file('database.sql')!.async('string')),progress,{client:plainZipTarget as any});
   assert.deepEqual(plainZipTarget.files.get(`gazettes/${gazettePath}`)!.bytes,gazetteBytes);
   assert.equal(plainZipTarget.tables.get('gazettes')![0].downloads,2);
@@ -765,6 +772,28 @@ source.tables.set('gallery_comments',[{id:'notification-comment',item_id:'notifi
     assert.deepEqual(db.tables.get('admin_sidebar_signals'),source.tables.get('admin_sidebar_signals'));
   }
   pass('Notification review metadata and count-only signal inventory survive actual plain/encrypted ZIP exports and imports; source workflow state remains backed up');
+  for(const db of [plainZipTarget,encryptedTarget])assert(db.tables.get('admin_activity_logs')!.some(row=>row.id==='aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa'&&row.action==='BACKUP_IMPORT'));
+  assert(plainZipTarget.tables.get('admin_activity_logs')!.some(row=>row.id===targetAuditRow.id));assert(!plainZipTarget.deletes.includes('admin_activity_logs'));
+  pass('Actual plain/encrypted ZIP restore preserves archived admin activities and merges rather than wiping newer target restore-start history');
+  {
+    const rows=parseBackupSql(plain).filter(row=>row.table==='site_images_backup'&&['path','data_base64'].every(c=>row.cols.includes(c))).filter(row=>String(row.values[row.cols.indexOf('path')])==='site-buckets/register-originals/'+originalKey);
+    assert.equal(rows.length,1);
+    const verified=new FakeDB('https://file-verified.invalid'),events:any[]=[];
+    await restoreBackup(rows,progress,{client:verified as any,onlyTables:['site_images_backup'],verifyFiles:true,onFile:event=>events.push(event)});
+    assert.deepEqual(events.map(e=>e.state),['restoring','restored']);assert(verified.downloads.includes('register-originals/'+originalKey));assert.deepEqual(verified.files.get('register-originals/'+originalKey)!.bytes,originalWorkbookBytes);
+    pass('Backup Status green tick is emitted by the actual restore engine only after uploaded private XLSM bytes are read back and SHA-256 verified');
+    const failed=new FakeDB('https://file-failed.invalid'),failEvents:any[]=[];failed.failDownload=originalKey;
+    await assert.rejects(restoreBackup(rows,progress,{client:failed as any,onlyTables:['site_images_backup'],verifyFiles:true,onFile:event=>failEvents.push(event)}),/readback failed/);
+    assert.deepEqual(failEvents.map(e=>e.state),['restoring','failed']);assert.equal(failed.deletes.length,0);
+    pass('Upload success followed by denied storage readback yields a failed file, no green tick and no database wipe');
+    const corrupt=new FakeDB('https://file-corrupt.invalid'),corruptEvents:any[]=[];
+    const realFrom=corrupt.storage.from;
+    corrupt.storage.from=(bucket:string)=>({...realFrom(bucket),download:async()=>({data:new Blob(['corrupt']),error:null})});
+    await assert.rejects(restoreBackup(rows,progress,{client:corrupt as any,onlyTables:['site_images_backup'],verifyFiles:true,onFile:event=>corruptEvents.push(event)}),/byte\/hash verification failed/);
+    assert.deepEqual(corruptEvents.map(e=>e.state),['restoring','failed']);assert.equal(corrupt.deletes.length,0);
+    pass('Mismatched storage readback bytes cannot turn a filename green and stop before destructive database changes');
+  }
+
   pass('Plain and whole-encrypted ZIPs preserve per-key API/token counters and bot message history exactly, while restored heartbeat sessions never reappear as live users');
 
   const authPackets=await readAuthPackets(encryptedZip);assert.equal(authPackets.flatMap(packet=>packet.ids).length,source.tables.get('profiles')!.length);

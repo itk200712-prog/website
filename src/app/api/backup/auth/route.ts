@@ -1,3 +1,4 @@
+import {recordServerActivity} from '@/lib/activity-server';
 import { NextRequest, NextResponse } from 'next/server';
 import { timingSafeEqual } from 'node:crypto';
 import { sameRequestOrigin } from '@/lib/same-origin';
@@ -61,7 +62,8 @@ export async function POST(req: NextRequest) {
     const offset = body.offset ?? 0;
     if (!Number.isSafeInteger(offset) || offset < 0 || offset > users.length || offset % 20 !== 0) return json({ error: 'Invalid restore cursor' }, 400);
     const result = await restoreMissingAuthUsers(users.slice(offset, offset + 20), call);
-    return json({ ...result, total: users.length, nextOffset: offset + 20 < users.length ? offset + 20 : null });
+    const auditRecorded=await recordServerActivity(req,"AUTH_RESTORE_MISSING",{rows:result.created});
+    return json({ ...result,auditRecorded, total: users.length, nextOffset: offset + 20 < users.length ? offset + 20 : null });
   } catch {
     // No upstream error text, hashes, envelope passwords or request bodies in logs/responses.
     return json({ error: 'Auth recovery failed: invalid/unsupported credentials, wrong encryption password, identity conflict or upstream error. No existing password was overwritten. MFA-enabled missing users require separate owner-managed Auth/MFA recovery. Some new accounts may have been created; review and retry safely.' }, 409);

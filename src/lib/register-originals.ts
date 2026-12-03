@@ -12,6 +12,16 @@ export function validateRegisterOriginalFile(file: File) {
     throw new Error("Original spreadsheet must be XLSX/XLS/XLSM/CSV, nonempty and at most 32 MiB.");
 }
 
+export class RegisterOriginalStorageError extends Error {
+ readonly setupRequired:boolean;
+ constructor(error:unknown){
+  const e=error as {message?:string;statusCode?:string};
+  super('Original spreadsheet could not be stored privately. Check private register-originals setup/access and retry; existing register rows have not been cleared.');
+  this.name='RegisterOriginalStorageError';
+  this.setupRequired=/bucket.*(?:not found|does not exist)/i.test(e?.message??'');
+ }
+}
+
 export async function preserveRegisterOriginal(client: OriginalStorage, file: File, kind: "member" | "voter") {
   validateRegisterOriginalFile(file);
   const bytes = await file.arrayBuffer();
@@ -22,7 +32,7 @@ export async function preserveRegisterOriginal(client: OriginalStorage, file: Fi
   const storage = client.storage.from(REGISTER_ORIGINALS_BUCKET);
   // Content-addressed keys never replace unrelated uploads. Retrying is safe.
   const { error } = await storage.upload(key, new Blob([bytes], { type: file.type || "application/octet-stream" }), { upsert: true, contentType: file.type || "application/octet-stream" });
-  if (error) throw new Error("Original spreadsheet could not be stored privately. Apply canonical register-originals SQL before importing; existing register rows have not been cleared.");
+  if (error) throw new RegisterOriginalStorageError(error);
   // getPublicUrl only constructs a locator; the private bucket is NEVER public.
   const locator = new URL(storage.getPublicUrl(key).data.publicUrl);
   locator.pathname = `/storage/v1/object/authenticated/${REGISTER_ORIGINALS_BUCKET}/${key}`;
