@@ -46,7 +46,7 @@ const NAV = [
   { href: "/admin/f28", label: "F28", icon: Lock, badge: "", key: "f28" },
   { href: "/admin/settings", label: "System Settings", icon: Settings, badge: "", key: "settings" },
   { href: "/admin/backup", label: "Backup & Restore", icon: Save, badge: "SUPER", key: "backup" },
-  { href: "/admin/backup#backup-status", label: "Backup Status", icon: ShieldCheck, badge: "", key: "backup" },
+  { href: "/admin/backup-status", label: "Backup Status", icon: ShieldCheck, badge: "", key: "backup" },
   { href: "/admin/activities", label: "Activities", icon: Activity, badge: "", key: "activities" },
 ];
 

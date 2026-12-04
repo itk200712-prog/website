@@ -28,4 +28,7 @@ const page=readFileSync('src/app/admin/backup/page.tsx','utf8');assert(page.incl
 pass('Manual import wires exact verification and status callbacks, clears stale previews on new selection and does not persist private inventory in local storage');
 assert(!/path: \"\.arena\//.test(readFileSync('src/lib/site-source.generated.ts','utf8')));
 pass('Backup source snapshot excludes transient browser harness files while retaining the actual feature modules');
+const statusPage=readFileSync('src/app/admin/backup-status/page.tsx','utf8'),shell=readFileSync('src/app/admin/layout.tsx','utf8'),session=readFileSync('src/components/backup-status-session.tsx','utf8');
+assert(!page.includes('<BackupFileStatus'));assert(statusPage.includes('<BackupFileStatus'));assert(statusPage.includes("profile?.role==='superadmin'&&profile?.status==='active'"));assert(shell.includes('<BackupStatusSession>'));assert(page.includes('useBackupStatusSession()'));assert(statusPage.includes('useBackupStatusSession()'));assert(!/localStorage|sessionStorage/.test(session));assert(readFileSync('src/components/admin.tsx','utf8').includes('href: "/admin/backup-status"'));
+pass('Dedicated superadmin Backup Status route replaces the embedded panel and shares private memory-only state across admin navigation');
 console.log(`\n${passed} backup file-status/upload setup tests passed (isolated fixtures; no production writes).`);

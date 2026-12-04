@@ -2,8 +2,8 @@
 import { AdminText, useAdminLocale } from "@/lib/admin-locale";
 
 import { readAuthPackets, restoreAuthPackets, type AuthPacket } from "@/lib/backup-auth-client";
-import {BackupFileStatus} from '@/components/backup-file-status';
-import {applyRestoreFileEvent,beginFileRestore,buildBackupFileInventory,finishFileRestore,originalFileNames,originalNamesFromInserts,type BackupFileItem} from '@/lib/backup-file-status';
+import {useBackupStatusSession} from '@/components/backup-status-session';
+import {applyRestoreFileEvent,beginFileRestore,buildBackupFileInventory,finishFileRestore,originalFileNames,originalNamesFromInserts} from '@/lib/backup-file-status';
 import { openBackupArchive } from "@/lib/backup-whole-archive";
 
 import { verifyBackupArchive } from "@/lib/backup-archive-security";
@@ -73,9 +73,7 @@ function formatHistoryTime(iso: string): string {
 export default function AdminBackupPage() {
   const { text: adminText } = useAdminLocale();
   const { show, node } = useNotice();
-  const [fileItems,setFileItems]=useState<BackupFileItem[]>([]);
-  const [statusBackupName,setStatusBackupName]=useState('');
-  const [filePhase,setFilePhase]=useState<'empty'|'reading'|'ready'|'exported'|'restoring'|'success'|'partial'|'failed'>('empty');
+  const {setFileItems,setStatusBackupName,setFilePhase,busy,setBusy}=useBackupStatusSession();
   const [role, setRole] = useState<string | null>(null);
   const [secrets, setSecrets] = useState<{ download: string; importPw: string; encryption: string } | null>(null);
   const [showPw, setShowPw] = useState(false);
@@ -83,7 +81,6 @@ export default function AdminBackupPage() {
   const [dlPw, setDlPw] = useState("");
   const [imPw, setImPw] = useState("");
   const [anim, setAnim] = useState<{ pct: number; msg: string; done: boolean } | null>(null);
-  const [busy, setBusy] = useState(false);
 
   const [newDl, setNewDl] = useState("");
   const [newIm, setNewIm] = useState("");
@@ -785,7 +782,6 @@ export default function AdminBackupPage() {
     <div>
       <AdminTopbar title={adminText("Backup & Restore")} sub={adminText("මුලු site එකම එක් ZIP එකක් ලෙස (data + schema + images + login passwords) හෝ backup එකකින් restore කරන්න")} />
       {node}
-      <BackupFileStatus key={statusBackupName} items={fileItems} backupName={statusBackupName} phase={filePhase}/>
       <div className="card p-4 mb-6 text-sm text-slate-700">
         <b><AdminText source={"Site එක නැති විට recovery:"} /></b> <AdminText source={"ZIP එකට අමතරව offline recovery tool එකත් වෙනම තබාගන්න."} /><a className="ml-2 underline font-semibold" href="/recovery/recover-backup.mjs" download="recover-backup.mjs"><AdminText source={"Offline recovery tool download"} /></a>
         <p className="mt-2 text-xs"><AdminText source={"Node.js 20+ මත පැරණි site/API/npm නොමැතිව decrypt/verify කර source project එක ගොඩනගයි. SQL/code auto-run නොවේ. Hosting/env/root setup තවම owner විසින් අවශ්‍යයි."} /></p>
