@@ -2,7 +2,8 @@
 import { AdminText, useAdminLocale } from "@/lib/admin-locale";
 
 import { readAuthPackets, restoreAuthPackets, type AuthPacket } from "@/lib/backup-auth-client";
-import {useBackupStatusSession} from '@/components/backup-status-session';
+import {attachFileEvidence,describeBackupMedia} from '@/lib/backup-file-evidence';
+import {BackupStatusSession,useBackupStatusSession} from '@/components/backup-status-session';
 import {applyRestoreFileEvent,beginFileRestore,buildBackupFileInventory,finishFileRestore,originalFileNames,originalNamesFromInserts} from '@/lib/backup-file-status';
 import { openBackupArchive } from "@/lib/backup-whole-archive";
 
@@ -71,9 +72,13 @@ function formatHistoryTime(iso: string): string {
 }
 
 export default function AdminBackupPage() {
+  return <BackupStatusSession><BackupRestorePage/></BackupStatusSession>;
+}
+
+function BackupRestorePage() {
   const { text: adminText } = useAdminLocale();
   const { show, node } = useNotice();
-  const {fileItems,setFileItems,setStatusBackupName,setFilePhase,busy,setBusy,startStatusRun,persistence}=useBackupStatusSession();
+  const {fileItems,setFileItems,setStatusBackupName,setFilePhase,busy,setBusy,startStatusRun}=useBackupStatusSession();
   const [role, setRole] = useState<string | null>(null);
   const [secrets, setSecrets] = useState<{ download: string; importPw: string; encryption: string } | null>(null);
   const [showPw, setShowPw] = useState(false);
@@ -481,7 +486,7 @@ export default function AdminBackupPage() {
       const blob = await generateBackupZip(
         (msg, pct) => setAnim({ pct, msg, done: false }),
         {encryptPassword:encryptDl?encryptionPassword:undefined,
-         onInventory:(paths,mediaPaths,originalFiles)=>setFileItems(buildBackupFileInventory(paths,mediaPaths,originalFileNames(originalFiles)))}
+         onInventory:(paths,mediaPaths,originalFiles,evidence)=>setFileItems(attachFileEvidence(buildBackupFileInventory(paths,mediaPaths,originalFileNames(originalFiles)),evidence))}
       );
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
@@ -638,7 +643,8 @@ export default function AdminBackupPage() {
         });
       const sel: Record<string, boolean> = {};
       for (const t of tables) sel[t.name] = t.known;
-      setFileItems(buildBackupFileInventory(archivePaths,inspected.media.map(f=>f.path),originalNamesFromInserts(inserts)));setFilePhase('ready');
+      const evidence=await describeBackupMedia([...inspected.media,...siteAssets.map(f=>({path:'site-public/'+f.path.slice('site-assets/public/'.length),bytes:f.bytes})),...mediaFiles]);
+      setFileItems(attachFileEvidence(buildBackupFileInventory(archivePaths,evidence.map(f=>f.path),originalNamesFromInserts(inserts)),evidence));setFilePhase('ready');
       setSelected(sel);
       setConfirmText("");
       setPreview({ fileName: file.name, authPackets, fileSize: file.size, inserts, tables, totalRows, manifest, manifestMsg, encrypted, siteAssets, mediaFiles, tableCounts, inspectedMedia: inspected.media, mediaAudit: inspected.audit, siteSourceCount, sitePublicSqlCount, siteHashState });
@@ -785,7 +791,6 @@ export default function AdminBackupPage() {
     <div>
       <AdminTopbar title={adminText("Backup & Restore")} sub={adminText("මුලු site එකම එක් ZIP එකක් ලෙස (data + schema + images + login passwords) හෝ backup එකකින් restore කරන්න")} />
       {node}
-      {persistence==='unavailable'&&<div role="alert" className="mb-4 rounded-xl bg-amber-50 border border-amber-200 p-3 text-sm text-amber-900">{adminText("Backup Status history could not be saved. Install the canonical BACKUP FILE STATUS HISTORY SQL and check access/connection. Live file results do not prove history was saved.")}</div>}
       <div className="card p-4 mb-6 text-sm text-slate-700">
         <b><AdminText source={"Site එක නැති විට recovery:"} /></b> <AdminText source={"ZIP එකට අමතරව offline recovery tool එකත් වෙනම තබාගන්න."} /><a className="ml-2 underline font-semibold" href="/recovery/recover-backup.mjs" download="recover-backup.mjs"><AdminText source={"Offline recovery tool download"} /></a>
         <p className="mt-2 text-xs"><AdminText source={"Node.js 20+ මත පැරණි site/API/npm නොමැතිව decrypt/verify කර source project එක ගොඩනගයි. SQL/code auto-run නොවේ. Hosting/env/root setup තවම owner විසින් අවශ්‍යයි."} /></p>

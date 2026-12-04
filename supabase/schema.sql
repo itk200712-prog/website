@@ -2512,9 +2512,13 @@ begin
  -- Reject invalid entries rather than silently storing incomplete success inventories.
  for entry in select value from jsonb_array_elements(p_files) loop
   if jsonb_typeof(entry) is distinct from 'object' or jsonb_typeof(entry->'id') is distinct from 'string' or jsonb_typeof(entry->'name') is distinct from 'string' or jsonb_typeof(entry->'path') is distinct from 'string' or (entry ? 'mediaPath' and (jsonb_typeof(entry->'mediaPath') is distinct from 'string' or length(entry->>'mediaPath')>4096)) or coalesce(entry->>'id','')='' or length(entry->>'id')>4096 or coalesce(entry->>'name','')='' or length(entry->>'name')>2048 or coalesce(entry->>'path','')='' or length(entry->>'path')>4096 or entry->>'kind' is null or entry->>'kind' not in ('media','database','reference') or entry->>'state' is null or entry->>'state' not in ('ready','restoring','restored','failed','skipped','reference','partial') then raise exception 'Invalid backup file status';end if;
+  if entry ? 'expected' then
+   if jsonb_typeof(entry->'expected') is distinct from 'object' or coalesce(entry->'expected'->>'sha256','') !~ '^[a-f0-9]{64}$' or coalesce(entry->'expected'->>'bytes','') !~ '^[0-9]{1,9}$' then raise exception 'Invalid backup checksum evidence';end if;
+   if (entry->'expected'->>'bytes')::bigint>268435456 then raise exception 'Backup checksum size exceeds limit';end if;
+  end if;
  end loop;
  if (select count(distinct value->>'id') from jsonb_array_elements(p_files))<>jsonb_array_length(p_files) then raise exception 'Duplicate file status identity';end if;
- select coalesce(jsonb_agg(jsonb_build_object('id',value->>'id','name',value->>'name','path',value->>'path','kind',value->>'kind','state',value->>'state')||case when value ? 'mediaPath' then jsonb_build_object('mediaPath',value->>'mediaPath') else '{}'::jsonb end),'[]'::jsonb) into clean from jsonb_array_elements(p_files);
+ select coalesce(jsonb_agg(jsonb_build_object('id',value->>'id','name',value->>'name','path',value->>'path','kind',value->>'kind','state',value->>'state')||case when value ? 'mediaPath' then jsonb_build_object('mediaPath',value->>'mediaPath') else '{}'::jsonb end||case when value ? 'expected' then jsonb_build_object('expected',jsonb_build_object('bytes',(value->'expected'->>'bytes')::bigint,'sha256',value->'expected'->>'sha256')) else '{}'::jsonb end),'[]'::jsonb) into clean from jsonb_array_elements(p_files);
  insert into public.backup_file_runs(id,actor_id,actor,action,backup_name,phase,revision,files)
  values(p_id,case when worker then null else who.id end,case when worker then 'Server worker' else coalesce(nullif(who.full_name,''),who.id::text) end,p_action,p_name,p_phase,p_revision,clean)
  on conflict(id) do update set backup_name=excluded.backup_name,phase=excluded.phase,revision=excluded.revision,files=excluded.files,updated_at=clock_timestamp()
@@ -2527,8 +2531,22 @@ end;
 $$;
 revoke all on function public.save_backup_file_run(uuid,text,text,text,bigint,jsonb) from public,anon;
 grant execute on function public.save_backup_file_run(uuid,text,text,text,bigint,jsonb) to authenticated,service_role;
+-- Metadata-only keyset pages: no arbitrary latest-100 ceiling and no file JSON in date lists.
+create or replace function public.list_backup_file_runs(p_before timestamptz default null,p_before_id uuid default null)
+returns table(id uuid,created_at timestamptz,updated_at timestamptz,actor text,action text,backup_name text,phase text)
+language plpgsql stable security definer set search_path='' as $$
+begin
+ if not exists(select 1 from public.profiles where profiles.id=auth.uid() and role='superadmin' and status='active') then raise insufficient_privilege using message='Active superadmin required';end if;
+ if (p_before is null)<>(p_before_id is null) then raise exception 'Incomplete history cursor';end if;
+ return query select r.id,r.created_at,r.updated_at,r.actor,r.action,r.backup_name,r.phase from public.backup_file_runs r
+ where p_before is null or (r.created_at,r.id)<(p_before,p_before_id)
+ order by r.created_at desc,r.id desc limit 250;
+end;
+$$;
+revoke all on function public.list_backup_file_runs(timestamptz,uuid) from public,anon;
+grant execute on function public.list_backup_file_runs(timestamptz,uuid) to authenticated;
 -- Marker distinguishes not-yet-installed from permission/partial-schema failures during backup.
-insert into public.system_settings(key,value) values('backup_file_status_version','1') on conflict(key) do update set value=excluded.value;
+insert into public.system_settings(key,value) values('backup_file_status_version','2') on conflict(key) do update set value=excluded.value;
 notify pgrst,'reload schema';
 commit;
 -- BACKUP FILE STATUS HISTORY END

@@ -1,3 +1,4 @@
+import {attachFileEvidence} from '@/lib/backup-file-evidence';
 // ============================================================================
 //  POST /api/scheduled-backup — නියමිත දවස්/වෙලාවට auto backup (server only)
 //  · Supabase pg_cron එක විනාඩි 15කට වරක් මේ route එක කැඳවයි
@@ -173,7 +174,7 @@ async function buildFullBackupZip(
     assetBaseUrl,
     cronSecret: cronSecret || undefined,
     readMedia: async (url) => { const media = await readRemoteMedia(url); return { b64: media.bytes.toString("base64"), type: media.type }; },
-    onInventory:(paths,mediaPaths,originalFiles)=>{inventory=buildBackupFileInventory(paths,mediaPaths,originalFileNames(originalFiles));},
+    onInventory:(paths,mediaPaths,originalFiles,evidence)=>{inventory=attachFileEvidence(buildBackupFileInventory(paths,mediaPaths,originalFileNames(originalFiles)),evidence);},
     onMeta: (m) => {
       meta = m;
     },

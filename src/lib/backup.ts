@@ -1,3 +1,4 @@
+import {describeBackupMedia,type MediaEvidence} from '@/lib/backup-file-evidence';
 import type {RestoreFileEvent} from '@/lib/backup-file-status';
 import { separateBackupSqlSources, buildExternalRecoveryInventory } from "@/lib/backup-sql-files";
 import { verifyRegisterOriginals } from "@/lib/register-originals-backup";
@@ -1197,7 +1198,7 @@ export async function generateBackupZip(
     client?: BackupClient; // server scheduled-backup එක service-role client එක inject කරයි
     assetBaseUrl?: string; // Format v3: public/ assets fetch කරන site base URL එක (නැත්නම් browser origin/env)
     cronSecret?: string; // Server backup (scheduled) එකේදී schema.sql ගන්න x-backup-secret
-    onInventory?: (paths: string[], mediaPaths: string[], originalFiles: Record<string, unknown>[]) => void;
+    onInventory?: (paths: string[], mediaPaths: string[], originalFiles: Record<string, unknown>[],evidence:MediaEvidence[]) => void|Promise<void>;
     onMeta?: (meta: { tableCounts: Record<string, number>; imageCount: number; mediaAudit: MediaAudit }) => void;
     readMedia?: BackupMediaReader;
   }
@@ -1555,7 +1556,7 @@ export async function generateBackupZip(
     )
   );
 
-  opts?.onInventory?.(Object.values(zip.files).filter(f=>!f.dir).map(f=>f.name),mediaRows.map(f=>f.path),originalFiles);
+  if(opts?.onInventory)await opts.onInventory(Object.values(zip.files).filter(f=>!f.dir).map(f=>f.name),mediaRows.map(f=>f.path),originalFiles,await describeBackupMedia(mediaRows));
   onProgress("Creating ZIP archive…", 93);
   const archive = await zip.generateAsync({ type: "uint8array", compression: "DEFLATE", compressionOptions: { level: 3 } }, (meta) =>
     onProgress("Compressing… " + Math.round(meta.percent) + "%", 93 + Math.round(meta.percent * 0.07))

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,existsSync} from 'node:fs';
+import nextConfig from '../next.config';
 import {PGlite} from '@electric-sql/pglite';
 import {buildBackupFileInventory,applyRestoreFileEvent,beginFileRestore,finishFileRestore,originalFileNames} from '../src/lib/backup-file-status';
 import {extractRegisterOriginalSetup,registerOriginalSetupMissing} from '../src/lib/register-originals-setup';
@@ -24,11 +25,11 @@ const pg=new PGlite();try{
  await pg.exec(sql);await pg.exec(sql);assert.equal((await pg.query('select count(*) as n from data_files')).rows[0].n,1);await pg.query('select original_file_url,original_file_name,original_file_size,original_sha256 from data_files');assert.equal((await pg.query("select public from storage.buckets where id='register-originals'")).rows[0].public,false);
 }finally{await pg.close();}
 pass('Downloadable setup extracted from canonical schema installs idempotently, adds all four missing Excel columns/private bucket/policies and preserves existing voter file metadata');
-const page=readFileSync('src/app/admin/backup/page.tsx','utf8');assert(page.includes('verifyFiles:true,onFile:'));assert(page.includes("await startStatusRun('preview',file.name)"));assert(page.includes('setPreview(null);setSelected({})'));assert(!readFileSync('src/components/backup-file-status.tsx','utf8').includes('localStorage'));assert(!readFileSync('src/lib/backup-file-status.ts','utf8').includes('localStorage'));
+const page=readFileSync('src/app/admin/backup/page.tsx','utf8');assert(page.includes('verifyFiles:true,onFile:'));assert(page.includes("await startStatusRun('preview',file.name)"));assert(page.includes('setPreview(null);setSelected({})'));assert(!readFileSync('src/lib/backup-file-status.ts','utf8').includes('localStorage'));
 pass('Manual import wires exact verification and status callbacks, clears stale previews on new selection and does not persist private inventory in local storage');
 assert(!/path: \"\.arena\//.test(readFileSync('src/lib/site-source.generated.ts','utf8')));
 pass('Backup source snapshot excludes transient browser harness files while retaining the actual feature modules');
-const statusPage=readFileSync('src/app/admin/backup-status/page.tsx','utf8'),shell=readFileSync('src/app/admin/layout.tsx','utf8'),session=readFileSync('src/components/backup-status-session.tsx','utf8');
-assert(!page.includes('<BackupFileStatus'));assert(statusPage.includes('<BackupFileStatus'));assert(statusPage.includes("profile?.role==='superadmin'&&profile?.status==='active'"));assert(shell.includes('<BackupStatusSession>'));assert(page.includes('useBackupStatusSession()'));assert(statusPage.includes('useBackupStatusSession()'));assert(!/localStorage|sessionStorage/.test(session));assert(readFileSync('src/components/admin.tsx','utf8').includes('href: "/admin/backup-status"'));
-pass('Dedicated superadmin Backup Status route replaces the embedded panel and shares private memory-only state across admin navigation');
+const shell=readFileSync('src/app/admin/layout.tsx','utf8'),session=readFileSync('src/components/backup-status-session.tsx','utf8');
+assert(!page.includes('<BackupFileStatus'));assert(!page.includes('Backup Status history could not be saved'));assert(!existsSync('src/app/admin/backup-status/page.tsx'));assert.deepEqual((await ((nextConfig as unknown as {default?:typeof nextConfig}).default??nextConfig).redirects!()).find(rule=>rule.source==='/admin/backup-status'),{source:'/admin/backup-status',destination:'/admin/backup',permanent:false});assert(!shell.includes('BackupStatusSession'));assert(page.includes('<BackupStatusSession><BackupRestorePage/></BackupStatusSession>'));assert(page.includes('useBackupStatusSession()'));assert(!/localStorage|sessionStorage/.test(session));assert(!readFileSync('src/components/admin.tsx','utf8').includes('href: "/admin/backup-status"'));
+pass('Removed Backup Status navigation/panel; old bookmarks redirect to Backup & Restore, whose private operation state remains local and intact');
 console.log(`\n${passed} backup file-status/upload setup tests passed (isolated fixtures; no production writes).`);

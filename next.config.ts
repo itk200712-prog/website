@@ -50,6 +50,10 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "**.supabase.in" },
     ],
   },
+  // The owner removed the standalone status section; preserve old bookmarks.
+  async redirects() {
+    return [{source:'/admin/backup-status',destination:'/admin/backup',permanent:false}];
+  },
   async headers() {
     const isDev = process.env.NODE_ENV !== "production";
     return [

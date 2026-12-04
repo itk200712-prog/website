@@ -11,7 +11,6 @@ import { useRouter, usePathname } from "next/navigation";
 import {useLang} from "@/lib/i18n";
 import { Menu, X } from "lucide-react";
 import { AdminSidebar } from "@/components/admin";
-import {BackupStatusSession} from "@/components/backup-status-session";
 import { AdminChatFab } from "@/components/admin-chat-fab";
 import { authedClient } from "@/lib/supabase/client";
 
@@ -77,7 +76,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     );
   }
   return (
-    <BackupStatusSession><div className="admin-workspace flex min-h-screen bg-slate-50">
+    <div className="admin-workspace flex min-h-screen bg-slate-50">
       {menuOpen && <button aria-label={adminText("Close admin navigation")} className="fixed inset-0 z-[70] bg-slate-950/50 md:hidden" onClick={() => setMenuOpen(false)} />}
       <div className={menuOpen ? "fixed inset-y-0 left-0 z-[71] overflow-y-auto md:relative md:inset-auto md:z-auto md:block md:overflow-visible" : "hidden md:block"}>
         <AdminSidebar />
@@ -85,6 +84,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       </div>
       <main className="flex-1 min-w-0 px-4 sm:px-6 lg:px-9 py-6"><button type="button" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)} className="mb-5 inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 md:hidden"><Menu size={17} /> <AdminText source={"Admin menu"} /></button>{auditWarning&&<div role="alert" className="mb-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">{lang==='si'?'ක්‍රියාවක activity record එක තහවුරු කළ නොහැක. Activities හි audit setup සහ connection පරීක්ෂා කරන්න.':'An activity record could not be confirmed. Check audit setup and connection in Activities.'}</div>}{children}</main>
       <AdminChatFab />
-    </div></BackupStatusSession>
+    </div>
   );
 }

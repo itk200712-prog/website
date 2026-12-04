@@ -1,8 +1,9 @@
-// Session-only inventory: never persist private filenames in public manifests or browser storage.
+// Private inventory: names/checksums belong only in authorized history, not public manifests/browser storage.
 import {MEDIA_INDEX_PATH,mediaArchivePath,storageMediaRef} from '@/lib/backup-media';
 import type {ParsedInsert} from '@/lib/backup-utils';
 export type BackupFileState='ready'|'restoring'|'restored'|'failed'|'skipped'|'reference'|'partial';
-export type BackupFileItem={id:string;name:string;path:string;mediaPath?:string;kind:'media'|'database'|'reference';state:BackupFileState};
+export type BackupFileEvidence={bytes:number;sha256:string};
+export type BackupFileItem={id:string;name:string;path:string;mediaPath?:string;expected?:BackupFileEvidence;kind:'media'|'database'|'reference';state:BackupFileState};
 export type RestoreFileEvent={path:string;state:'restoring'|'restored'|'failed'};
 export function originalFileNames(rows:Record<string,unknown>[]){
  const names:Record<string,string>=Object.create(null);

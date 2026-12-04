@@ -12,12 +12,14 @@ type Session={
  filePhase:BackupStatusPhase;setFilePhase:Dispatch<SetStateAction<BackupStatusPhase>>;
  busy:boolean;setBusy:Dispatch<SetStateAction<boolean>>;
  startStatusRun:(action:BackupRunAction,name:string)=>Promise<void>;
+ activeRunId:string|null;
  persistence:'idle'|'saving'|'saved'|'unavailable';
 };
 const Context=createContext<Session|null>(null);
 export function BackupStatusSession({children}:{children:ReactNode}){
  const [fileItems,setFileItems]=useState<BackupFileItem[]>([]),[statusBackupName,setStatusBackupName]=useState('');
  const [filePhase,setFilePhase]=useState<BackupStatusPhase>('empty'),[busy,setBusy]=useState(false);
+ const [activeRunId,setActiveRunId]=useState<string|null>(null);
  const [persistence,setPersistence]=useState<Session['persistence']>('idle');
  const run=useRef<{id:string;action:BackupRunAction;revision:number}|null>(null),latest=useRef<Snapshot|null>(null);
  const persist=async(snapshot:Snapshot)=>{
@@ -27,7 +29,7 @@ export function BackupStatusSession({children}:{children:ReactNode}){
  };
  const startStatusRun=async(action:BackupRunAction,name:string)=>{
   if(latest.current)await persist(latest.current);
-  const current={id:crypto.randomUUID(),action,revision:1};run.current=current;
+  const current={id:crypto.randomUUID(),action,revision:1};run.current=current;setActiveRunId(current.id);
   const initial:Snapshot={id:current.id,action,name,phase:'reading',revision:1,files:[]};latest.current=initial;
   setFileItems([]);setStatusBackupName(name);setFilePhase('reading');await persist(initial);
  };
@@ -43,6 +45,6 @@ export function BackupStatusSession({children}:{children:ReactNode}){
   const retry=setTimeout(()=>{if(latest.current)void persist(latest.current);},10000);
   return()=>clearTimeout(retry);
  },[persistence]);
- return <Context.Provider value={{fileItems,setFileItems,statusBackupName,setStatusBackupName,filePhase,setFilePhase,busy,setBusy,startStatusRun,persistence}}>{children}</Context.Provider>;
+ return <Context.Provider value={{fileItems,setFileItems,statusBackupName,setStatusBackupName,filePhase,setFilePhase,busy,setBusy,startStatusRun,persistence,activeRunId}}>{children}</Context.Provider>;
 }
 export function useBackupStatusSession(){const session=useContext(Context);if(!session)throw Error('Backup status session unavailable');return session;}
