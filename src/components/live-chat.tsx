@@ -1,5 +1,5 @@
 "use client";
-import { memberSearchFilter, memberSearchRetry } from '@/lib/member-search-query';
+import { loadMemberSearch, memberSearchFilter, memberSearchRetry } from '@/lib/member-search-query';
 import { supportReply } from '@/lib/chatbot-support';
 
 // ============================================================================
@@ -69,7 +69,7 @@ import {
   ruralBranchesToBusinessBranches,
   withBranchPhotos,
 } from "@/lib/branch-settings";
-import { isAiEnabledValue, shouldAskAiFirst, type AiHistoryTurn } from "@/lib/baymax-ai";
+import { isAiEnabledValue, isGeneralAssistanceQuestion, shouldAskAiFirst, type AiHistoryTurn } from "@/lib/baymax-ai";
 import type {
   BoardMember,
   BusinessBranch,
@@ -1037,16 +1037,16 @@ export function LiveChat() {
     trackBotQuestion(rsi);
     push({ from: "me", text: raw });
     setTerm("");
-    // NIC එකක් වගේ ගහලා තියෙනවා නම් format එක මුලින්ම බලනවා — වැරදි නම් හොයන්නේ නෑ.
-    // (නමකින්/සාමාජික අංකයකින් හොයන අයට මෙයින් බාධාවක් නෑ.)
+    // Explicit V-suffixed NICs are validated; numeric member IDs are exact
+    // lookups too and must not be rejected just because their length is not a NIC.
     const nicAttempt = looksLikeNicAttempt(raw) ? normalizeNic(raw) : "";
-    if (nicAttempt && validateNic(nicAttempt)) {
+    if (nicAttempt && /[vV]$/.test(raw) && validateNic(nicAttempt)) {
       push({
         from: "bot",
         bold: rsi ? "⚠ NIC අංකය වැරදියි" : "⚠ Invalid NIC",
         text: rsi
-          ? "NIC එක ඉලක්කම් 9ක් + V (උදා: 123456789V) හෝ ඉලක්කම් 12ක් (උදා: 123456789012) විය යුතුයි.\nනමකින් හොයනවා නම් නම සම්පූර්ණයෙන් ලියන්න."
-          : "A NIC must be 9 digits + V (e.g. 123456789V) or 12 digits (e.g. 123456789012).\nIf you're searching by name, type the full name.",
+          ? "NIC එක ඉලක්කම් 9ක් + V (උදා: 123456789V) හෝ ඉලක්කම් 12ක් (උදා: 123456789012) විය යුතුයි.\nනමකින් හොයනවා නම් නමේ කොටසක් හෝ ලියන්න."
+          : "A NIC must be 9 digits + V (e.g. 123456789V) or 12 digits (e.g. 123456789012).\nFor a name search, part of the name is enough.",
         chips: rsi ? ["නැවත සොයන්න"] : ["Search again"],
       });
       void logEvent("search_invalid_nic", "", 0, sessionRef.current);
@@ -1056,19 +1056,18 @@ export function LiveChat() {
     setTyping(true);
     const q1=memberSearchFilter(raw);
     if(!q1){setBusy(false);setTyping(false);push({from:'bot',...memberSearchRetry(rsi)});return;}
-    const FIELDS = "member_no,full_name,nic,address,postal_address,gender,file_name";
+    const mySearchFlow=flowRef.current;
     try {
       const sb = createAnonClient();
-      let { data, error } = await sb.from("member_rows").select(FIELDS).or(q1).limit(40);
+      const rows=await loadMemberSearch(sb,raw,()=>flowRef.current!==mySearchFlow);
+      if(flowRef.current!==mySearchFlow)return;
       setTyping(false);
       setBusy(false);
-      if (error) throw new Error(error.message);
-      const rows = (data ?? []) as MemberRow[];
       void logEvent("search", nicAttempt ? "NIC search" : raw, rows.length, sessionRef.current);
       if (rows.length) {
         push({
           from: "bot",
-          bold: rsi ? `✅ ප්‍රතිඵල ${rows.length}${rows.length >= 40 ? "+" : ""}` : `✅ ${rows.length}${rows.length >= 40 ? "+" : ""} result${rows.length > 1 ? "s" : ""}`,
+          bold: rsi ? `✅ ප්‍රතිඵල ${rows.length}` : `✅ ${rows.length} result${rows.length > 1 ? "s" : ""}`,
           text: rsi
             ? `“${raw}” සමඟ ගැළපෙන සාමාජිකයන් ${rows.length}ක්. එක් අයෙකුගේ නම ඔබන්න — සම්පූර්ණ විස්තර පෙන්නන්නම්.`
             : `${rows.length} match${rows.length > 1 ? "es" : ""} for “${raw}”. Tap a name to see full details.`,
@@ -1080,6 +1079,7 @@ export function LiveChat() {
         push({from:'bot',...memberSearchRetry(rsi)});
       }
     } catch (err) {
+      if(flowRef.current!==mySearchFlow)return;
       setTyping(false);
       setBusy(false);
       void logEvent("search_error", nicAttempt ? "NIC search" : raw, 0, sessionRef.current);
@@ -1792,7 +1792,10 @@ export function LiveChat() {
         return true;
       }
       const answer = typeof data?.answer === "string" ? data.answer.trim() : "";
-      if (!res.ok || !data?.ok || !answer) return false;
+      if (!res.ok || !data?.ok || !answer) {
+        push({from:'bot',bold:'✨ Baymax AI',text:rsi?'මෙම ප්‍රශ්නයට AI පිළිතුර දැන් ලබාගත නොහැක. සුළු වේලාවකට පසු නැවත උත්සාහ කරන්න.':'An AI answer is temporarily unavailable for this question. Please try again shortly.'});
+        return true;
+      }
       push({
         from: "bot",
         bold: rsi ? "✨ Baymax AI පිළිතුර" : "✨ Baymax AI answer",
@@ -1811,8 +1814,10 @@ export function LiveChat() {
       void logEvent("ai_answer", q, 0, sessionRef.current);
       return true;
     } catch {
+      if(flowRef.current!==myFlow)return true;
       setTyping(false);
-      return flowRef.current !== myFlow;
+      push({from:'bot',bold:'✨ Baymax AI',text:rsi?'AI සේවාවට සම්බන්ධ විය නොහැක. සුළු වේලාවකට පසු නැවත උත්සාහ කරන්න.':'The AI service could not be reached. Please try again shortly.'});
+      return true;
     } finally {
       clearTimeout(timer);
     }
@@ -2123,6 +2128,8 @@ export function LiveChat() {
           return;
       }
     }
+
+    if(isGeneralAssistanceQuestion(q) && (await answerFromAI(q,rsi)))return;
 
     // ⛽ ඉන්ධන — වර්ගයක් සඳහන් නම් ඒ මිලම, නැත්නම් තෝරන මෙනුව
     const fuelHit = detectFuel(q);

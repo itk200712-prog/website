@@ -1,6 +1,7 @@
 // Conservative support answers for questions the public bot cannot verify.
 // Never query private records, collect secrets, change state or learn visitor
 // assertions as facts. The same rules protect direct API calls and the widget.
+import {botContentRestriction} from './chatbot-safety';
 import { cleanText } from './chatbot';
 export type SupportReply = {id: string; title: string; text: string; link?: {href: string; label: string}};
 export function supportReply(raw: string, si: boolean, previousTopic?: string): SupportReply | null {
@@ -9,6 +10,10 @@ export function supportReply(raw: string, si: boolean, previousTopic?: string): 
     id, title: si ? titleSi : titleEn, text: si ? textSi : textEn,
     ...(href ? {link: {href, label: si ? 'අදාළ පිටුව විවෘත කරන්න' : 'Open the relevant page'}} : {}),
   });
+  const restricted=botContentRestriction(raw);
+  if(restricted)return reply(restricted,'🛡️ ආරක්ෂිත භාවිතය','🛡️ Safe assistance',
+    restricted==='sexual-content'?'අසභ්‍ය හෝ ලිංගික උද්දීපන අන්තර්ගතයට උදව් කළ නොහැක. අධ්‍යාපනික හෝ වෙනත් ආරක්ෂිත ප්‍රශ්නයක් අහන්න.':'වංචා කිරීමට හෝ වෙනත් අයගේ මුදල්/ගිණුම් තොරතුරු සොරකම් කිරීමට උදව් කළ නොහැක. වංචා හඳුනාගැනීම සහ ඒවායින් ආරක්ෂා වීම ගැන උදව් කළ හැක.',
+    restricted==='sexual-content'?'I cannot help with pornography or sexually explicit content. I can help with educational or other safe questions.':'I cannot help carry out scams, phishing or credential theft. I can help you recognise fraud and protect yourself.');
   const secret = /(?:password|passcode|otp|pin code|මුරපද|පාස්වර්ඩ්|රහස් අංක)/.test(q);
   const sharing = /(?:send|share|give you|tell you|දෙන්නද|එවන්නද|යවන්නද|කියන්නද|dennada|ewannada|yawannada|kiyannada)/.test(q);
   const typedCode = /(?:otp|pin|password|මුරපදය|පාස්වර්ඩ්)\s*(?:(?:is|එක|eka)\s*)?\d{4,12}(?:\s|$)/.test(q);

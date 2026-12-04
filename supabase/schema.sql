@@ -2328,7 +2328,7 @@ begin
  meta:=jsonb_build_object('source','database','table',tg_table_schema||'.'||tg_table_name,'operation',tg_op,'rows',affected,'status','success');
  if not worker then meta:=meta||jsonb_build_object('actor_id',who.id);end if;
  insert into public.admin_activity_logs(actor,actor_role,action,detail)
- values(case when worker then 'Server worker' else coalesce(nullif(who.full_name,''),who.id::text) end,case when worker then 'service_role' else who.role end,'DB_'||tg_op,meta::text);
+ values(case when worker then 'Server worker' else coalesce(nullif(who.full_name,''),who.id::text) end,case when worker then 'service_role' else who.role::text end,'DB_'||tg_op,meta::text);
  return null;
 end;
 $$;

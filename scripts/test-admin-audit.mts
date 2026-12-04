@@ -12,8 +12,10 @@ try{
  create function auth.uid() returns uuid language sql as $$select (coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb->>'sub')::uuid$$;
  create function auth.role() returns text language sql as $$select coalesce(nullif(current_setting('request.jwt.claims',true),''),'{}')::jsonb->>'role'$$;
  grant usage on schema public,auth,storage to authenticated,anon,service_role;grant execute on function auth.uid(),auth.role() to authenticated,anon,service_role;
- create table profiles(id uuid primary key,full_name text,role text,status text);
+ create type public.user_role as enum ('member','admin','superadmin');
+ create table profiles(id uuid primary key,full_name text,role public.user_role,status text);
  insert into profiles values('${root}','Root Admin','superadmin','active'),('${admin}','Scoped Admin','admin','active'),('${member}','Member','member','active');
+ create table system_settings(key text primary key,value text);insert into system_settings values('backup_schedule_hours','[8]');
  create table messages(id integer primary key,body text);create table backup_secrets(key text primary key,value text);
  create table member_rows(id integer primary key,full_name text);create table storage.objects(id integer primary key,name text);
  create table admin_activity_logs(id uuid primary key default gen_random_uuid(),actor text,actor_role text,action text,detail text,created_at timestamptz default now());
@@ -41,6 +43,23 @@ try{
  const count=(await logs()).length;await login(admin);await db.exec('begin');await db.exec("insert into messages values(88,'Rolled back')");await db.exec('rollback');assert.equal((await logs()).length,count);
  pass('Database audit participates in the same transaction: a rolled-back change does not leave a false success log');
  await login(root);const status=(await db.query('select admin_activity_audit_status() as s')).rows[0]as any;assert(status.s.statementTriggers>=15);pass('Activities readiness RPC confirms installed triggers only to active administrators');
+ // Reproduce the reported schedule-save failure with the actual enum type, not a text-only stand-in.
+ const start=sql.indexOf('create or replace function public.audit_admin_statement()');
+ const end=sql.indexOf('revoke all on function public.audit_admin_statement()',start);
+ const fixed=sql.slice(start,end);assert(fixed.includes("else who.role::text end"));
+ await db.exec('reset role');await db.exec(fixed.replace('else who.role::text end','else who.role end'));
+ await login(root);const beforeScheduleLogs=(await logs()).length;
+ await assert.rejects(db.exec("insert into system_settings(key,value) values('backup_schedule_hours','[14]') on conflict(key) do update set value=excluded.value"),/invalid input value for enum.*user_role.*service_role/);
+ assert.equal((await db.query("select value from system_settings where key='backup_schedule_hours'")).rows[0].value,'[8]');assert.equal((await logs()).length,beforeScheduleLogs);
+ await db.exec('reset role');await db.exec(fixed);await db.exec(fixed);await login(root);
+ await db.exec("insert into system_settings(key,value) values('backup_schedule_hours','[14]') on conflict(key) do update set value=excluded.value");
+ assert.equal((await db.query("select value from system_settings where key='backup_schedule_hours'")).rows[0].value,'[14]');
+ result=await logs();const scheduleLog=result.filter(r=>JSON.parse(r.detail).table==='public.system_settings').at(-1);assert.equal(scheduleLog.actor_role,'superadmin');assert.equal(scheduleLog.actor,'Root Admin');
+ await login(null,'service_role');await db.exec("update system_settings set value='[16]' where key='backup_schedule_hours'");
+ result=await logs();const workerLog=result.filter(r=>JSON.parse(r.detail).table==='public.system_settings').at(-1);assert.equal(workerLog.actor_role,'service_role');assert.equal(workerLog.actor,'Server worker');
+ assert.equal((await db.query("select value from system_settings where key='backup_schedule_hours'")).rows[0].value,'[16]');
+ assert.deepEqual((await db.query("select enumlabel from pg_enum where enumtypid='public.user_role'::regtype order by enumsortorder")).rows.map(r=>r.enumlabel),['member','admin','superadmin']);
+ pass('Reproduces exact service_role enum error on schedule upsert; idempotent text-cast fix saves admin and server-worker schedule changes, retains auditing/data and does not add privileged user roles');
 }finally{await db.close();}
 assert.deepEqual(safeActivity('backup_import',{status:'partial',tables:3,rows:42,issues:1,...{password:'secret'}as any}),{action:'BACKUP_IMPORT',metadata:{status:'partial',tables:3,rows:42,issues:1}});assert.throws(()=>safeActivity('bad action'));assert.deepEqual(safeActivity('UPDATE',{rows:-1,...{detail:'private'}as any}).metadata,{status:'success'});
 pass('Shared browser/server metadata sanitizer allows action/outcome/numeric totals only, never arbitrary detail strings');

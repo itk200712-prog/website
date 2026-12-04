@@ -257,3 +257,13 @@ npm run build                 # production build
 තිබුණාත්, සමිතිය ගැන උත්තර සඳහා ප්‍රධාන මූලාශ්‍රය හැමවිටම මෙම verified
 site knowledge එකමයි — AI එක පාවිච්චි වෙන්නේ එහි උත්තරයක් නැති පොදු
 ප්‍රශ්නවලට විතරයි.
+
+
+## Exact identity lookup and broader safe assistance
+
+- The Find Member form treats numeric/alphanumeric member IDs and NICs as exact identities. Slashes, suffixes and leading zeroes are retained (`21/34` is not split into `21` and `34`). Member numbers use literal equality, NICs case-insensitive literal matching without wildcards. Name searches use only `full_name` substrings; multiple name parts must all be present. Unknown identifiers never fall back to unrelated names or partial NICs.
+- Matching names load in stable 250-row pages; the previous 40-result cutoff/approximate plus-count is removed. A defensive row check rejects unrelated transport results. Cancelled/failed reads do not show invented success or fallback records. Access remains subject to existing database RLS; no new member fields or private AI context sources are introduced.
+- Clearly general writing, translation, maths, coding, recipes and explanations reach AI before generic fuel/office/member keyword shortcuts. Website evidence is used only for verified society facts and must not limit unrelated safe questions. This is routing/prompt engineering, not model weight training.
+- No daily or per-conversation question-count allowance is introduced. The existing same-origin checks, payload bounds and brief 12-requests/minute per-instance/IP anti-abuse guard remain; provider quotas, Retry-After and bounded key/model fallbacks are still respected. Five keys in one provider project do not multiply its project-wide quota.
+- Shared widget/API checks locally decline clear pornography/explicit sexual and scam/phishing/credential-theft requests; fraud-prevention and ordinary health education remain allowed. These conservative patterns supplement, not replace, provider safety. Safe general-answer outages are reported as temporary AI availability problems, not as member searches or a claim that the visitor's question was unintelligible.
+- Regression coverage includes the actual widget screenshot cases, exact NIC/leading-zero matching, 560-name PostgreSQL pagination, 305-name browser pagination, empty/denied/stale searches, 42 additional safe mocked-provider turns, and server-side refusal before any provider calls. No live member queries or paid AI calls are needed for these tests.
