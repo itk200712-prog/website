@@ -14,6 +14,9 @@
 //    (manual encrypted backup එක වගේම Admin Import එකෙන් restore කළ හැක).
 // ============================================================================
 
+import {randomUUID} from 'node:crypto';
+import {buildBackupFileInventory,originalFileNames,type BackupFileItem} from '@/lib/backup-file-status';
+import {saveBackupFileRun} from '@/lib/backup-status-history';
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import ws from "ws";
@@ -152,27 +155,33 @@ async function storeLastScheduledSuccessDate(iso: string): Promise<void> {
 async function buildFullBackupZip(
   encryptPassword = "",
   assetBaseUrl?: string, // Format v3: public assets fetch කරන්න මේ request එකේම origin එක
-  cronSecret = "" // schema.sql embed කරන්න /api/backup/schema වලට (server-backup auth)
-): Promise<{ zip: Buffer; totalRows: number; tables: number; images: number; mediaCoverage: NonNullable<BackupReportInput["mediaCoverage"]> }> {
+  cronSecret = "", // schema.sql embed කරන්න /api/backup/schema වලට (server-backup auth)
+  backupName = "automatic-backup.zip"
+): Promise<{ inventoryRecorded:boolean; zip: Buffer; totalRows: number; tables: number; images: number; mediaCoverage: NonNullable<BackupReportInput["mediaCoverage"]> }> {
   const sb = createClient(SUPA_BASE, SERVICE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
     // Node runtime එකේ realtime init එකට ws ඕනේ (අපි realtime පාවිච්චි කරන්නේ නෑ)
     realtime: { transport: ws as never },
   });
   let meta: { tableCounts: Record<string, number>; imageCount: number; mediaAudit?: MediaAudit } = { tableCounts: {}, imageCount: 0 };
-  const blob = await generateBackupZip(() => {}, {
+  const runId=randomUUID();let inventory:BackupFileItem[]=[];
+  await saveBackupFileRun(sb,{id:runId,action:'scheduled',name:backupName,phase:'reading',revision:1,files:[]});
+  let blob:Blob;
+  try{blob = await generateBackupZip(() => {}, {
     client: sb as unknown as BackupClient,
     encryptPassword: encryptPassword || undefined,
     assetBaseUrl,
     cronSecret: cronSecret || undefined,
     readMedia: async (url) => { const media = await readRemoteMedia(url); return { b64: media.bytes.toString("base64"), type: media.type }; },
+    onInventory:(paths,mediaPaths,originalFiles)=>{inventory=buildBackupFileInventory(paths,mediaPaths,originalFileNames(originalFiles));},
     onMeta: (m) => {
       meta = m;
     },
-  });
+  });}catch(error){await saveBackupFileRun(sb,{id:runId,action:'scheduled',name:backupName,phase:'failed',revision:2,files:inventory});throw error;}
+  const inventoryRecorded=await saveBackupFileRun(sb,{id:runId,action:'scheduled',name:backupName,phase:'exported',revision:2,files:inventory});
   const zip = Buffer.from(await blob.arrayBuffer());
   const totalRows = Object.values(meta.tableCounts).reduce((a, b) => a + b, 0);
-  return { zip, totalRows, tables: Object.keys(meta.tableCounts).length, images: meta.imageCount, mediaCoverage: { files: meta.mediaAudit?.totalFiles ?? 0, board: meta.mediaAudit?.groups.find((g) => g.category === "board")?.captured ?? 0, bot: meta.mediaAudit?.groups.find((g) => g.category === "bot")?.captured ?? 0, templates: meta.mediaAudit?.groups.find((g) => g.category === "templates")?.captured ?? 0, gazettes: meta.mediaAudit?.groups.find((g) => g.category === "gazettes")?.captured ?? 0, missing: meta.mediaAudit?.groups.reduce((n, g) => n + g.missing, 0) ?? 0 } };
+  return { inventoryRecorded,zip, totalRows, tables: Object.keys(meta.tableCounts).length, images: meta.imageCount, mediaCoverage: { files: meta.mediaAudit?.totalFiles ?? 0, board: meta.mediaAudit?.groups.find((g) => g.category === "board")?.captured ?? 0, bot: meta.mediaAudit?.groups.find((g) => g.category === "bot")?.captured ?? 0, templates: meta.mediaAudit?.groups.find((g) => g.category === "templates")?.captured ?? 0, gazettes: meta.mediaAudit?.groups.find((g) => g.category === "gazettes")?.captured ?? 0, missing: meta.mediaAudit?.groups.reduce((n, g) => n + g.missing, 0) ?? 0 } };
 }
 
 // ── Supabase Storage destination ──
@@ -517,7 +526,7 @@ export async function POST(req: NextRequest) {
   let built: Awaited<ReturnType<typeof buildFullBackupZip>>;
   try {
     if (settings.encrypt && !encPw) throw new Error("Encryption is ON but the saved encryption password is missing; plaintext upload blocked");
-    built = await buildFullBackupZip(encPw, req.nextUrl.origin, secrets.cronSecret);
+    built = await buildFullBackupZip(encPw, req.nextUrl.origin, secrets.cronSecret,fileName);
   } catch (e) {
     const detail = `FULL ZIP build failed: ${(e as Error).message}`;
     let queueKey = "";
@@ -563,6 +572,7 @@ export async function POST(req: NextRequest) {
       ? "Manual test run"
       : `Every ${settings.intervalHours}h from save time (${nextRunLabel(settings)})`,
     `Media verified: Board ${built.mediaCoverage.board}, Bot ${built.mediaCoverage.bot}, Templates ${built.mediaCoverage.templates}, Gazette PDFs ${built.mediaCoverage.gazettes ?? 0}, missing ${built.mediaCoverage.missing}`,
+    ...(!built.inventoryRecorded?['Backup Status inventory NOT saved; check history SQL/setup/access.']:[]),
     `FULL ZIP = manual backup (schema + logins + ${built.images} images + registers)`,
     encrypted ? "🔒 Encrypted (Encryption Password)" : "Not encrypted",
     encryptWarning,
@@ -602,6 +612,7 @@ export async function POST(req: NextRequest) {
   return json({
     ok: true,
     file: fileName,
+    fileStatusHistoryRecorded:built.inventoryRecorded,
     size: built.zip.length,
     sizeFormatted: formatFileSize(built.zip.length),
     rows: built.totalRows,

@@ -1,5 +1,6 @@
 // Static UI translations only. No runtime translation service, records, credentials or environment values.
 export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
+  "Backup Status history could not be saved. Install the canonical BACKUP FILE STATUS HISTORY SQL and check access/connection. Live file results do not prove history was saved.": {en:"Backup Status history could not be saved. Install the canonical BACKUP FILE STATUS HISTORY SQL and check access/connection. Live file results do not prove history was saved.",si:"Backup Status history සුරැකිය නොහැක. Canonical BACKUP FILE STATUS HISTORY SQL setup එක යොදා අවසර/connection පරීක්ෂා කරන්න. Live file results පෙනීම history සුරැකුණු බවට සාක්ෂියක් නොවේ."},
   "Backup Status": {en:"Backup Status",si:"Backup Status"},
   "use client": {
     "en": "use client",

@@ -2475,3 +2475,60 @@ notify pgrst,'reload config';
 notify pgrst,'reload schema';
 commit;
 -- ABSOLUTE MEMBER SESSION POLICY END
+
+-- BACKUP FILE STATUS HISTORY START
+-- Private per-operation inventories; no file contents, credentials or raw URLs.
+begin;
+create table if not exists public.backup_file_runs (
+  id uuid primary key,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  actor_id uuid,
+  actor text not null,
+  action text not null check(action in ('download','import','scheduled','preview')),
+  backup_name text not null,
+  phase text not null check(phase in ('reading','ready','exported','restoring','success','partial','failed','cancelled')),
+  revision bigint not null default 1,
+  files jsonb not null default '[]'::jsonb
+);
+create index if not exists backup_file_runs_created_idx on public.backup_file_runs(created_at desc,id);
+alter table public.backup_file_runs enable row level security;
+drop policy if exists backup_file_runs_root on public.backup_file_runs;
+-- Root-only direct writes also support merging trusted archive history on disaster recovery.
+create policy backup_file_runs_root on public.backup_file_runs for all to authenticated
+ using(exists(select 1 from public.profiles where id=auth.uid() and role='superadmin' and status='active'))
+ with check(exists(select 1 from public.profiles where id=auth.uid() and role='superadmin' and status='active'));
+grant select,insert,update,delete on public.backup_file_runs to authenticated,service_role;
+create or replace function public.save_backup_file_run(p_id uuid,p_action text,p_name text,p_phase text,p_revision bigint,p_files jsonb)
+returns boolean language plpgsql security definer set search_path='' as $$
+declare who public.profiles%rowtype; worker boolean:=coalesce(auth.role(),'')='service_role'; clean jsonb; entry jsonb;
+begin
+ if not worker then
+  select * into who from public.profiles where id=auth.uid() and role='superadmin' and status='active';
+  if not found then raise insufficient_privilege using message='Active superadmin required';end if;
+ end if;
+ if p_id is null or p_action not in ('download','import','scheduled','preview') or p_action is null or p_phase is null or p_phase not in ('reading','ready','exported','restoring','success','partial','failed','cancelled') or p_revision is null or p_revision<1 or p_revision>9007199254740991 or p_name is null or length(p_name)>1024 or jsonb_typeof(p_files) is distinct from 'array' or jsonb_array_length(p_files)>30000 or octet_length(p_files::text)>16000000 then raise exception 'Invalid backup status metadata';end if;
+ clean:='[]'::jsonb;
+ -- Reject invalid entries rather than silently storing incomplete success inventories.
+ for entry in select value from jsonb_array_elements(p_files) loop
+  if jsonb_typeof(entry) is distinct from 'object' or jsonb_typeof(entry->'id') is distinct from 'string' or jsonb_typeof(entry->'name') is distinct from 'string' or jsonb_typeof(entry->'path') is distinct from 'string' or (entry ? 'mediaPath' and (jsonb_typeof(entry->'mediaPath') is distinct from 'string' or length(entry->>'mediaPath')>4096)) or coalesce(entry->>'id','')='' or length(entry->>'id')>4096 or coalesce(entry->>'name','')='' or length(entry->>'name')>2048 or coalesce(entry->>'path','')='' or length(entry->>'path')>4096 or entry->>'kind' is null or entry->>'kind' not in ('media','database','reference') or entry->>'state' is null or entry->>'state' not in ('ready','restoring','restored','failed','skipped','reference','partial') then raise exception 'Invalid backup file status';end if;
+ end loop;
+ if (select count(distinct value->>'id') from jsonb_array_elements(p_files))<>jsonb_array_length(p_files) then raise exception 'Duplicate file status identity';end if;
+ select coalesce(jsonb_agg(jsonb_build_object('id',value->>'id','name',value->>'name','path',value->>'path','kind',value->>'kind','state',value->>'state')||case when value ? 'mediaPath' then jsonb_build_object('mediaPath',value->>'mediaPath') else '{}'::jsonb end),'[]'::jsonb) into clean from jsonb_array_elements(p_files);
+ insert into public.backup_file_runs(id,actor_id,actor,action,backup_name,phase,revision,files)
+ values(p_id,case when worker then null else who.id end,case when worker then 'Server worker' else coalesce(nullif(who.full_name,''),who.id::text) end,p_action,p_name,p_phase,p_revision,clean)
+ on conflict(id) do update set backup_name=excluded.backup_name,phase=excluded.phase,revision=excluded.revision,files=excluded.files,updated_at=clock_timestamp()
+ where public.backup_file_runs.actor_id is not distinct from excluded.actor_id and public.backup_file_runs.action=excluded.action and public.backup_file_runs.revision<excluded.revision;
+ if not found then
+  return exists(select 1 from public.backup_file_runs where id=p_id and actor_id is not distinct from (case when worker then null else who.id end) and action=p_action and revision>=p_revision);
+ end if;
+ return true;
+end;
+$$;
+revoke all on function public.save_backup_file_run(uuid,text,text,text,bigint,jsonb) from public,anon;
+grant execute on function public.save_backup_file_run(uuid,text,text,text,bigint,jsonb) to authenticated,service_role;
+-- Marker distinguishes not-yet-installed from permission/partial-schema failures during backup.
+insert into public.system_settings(key,value) values('backup_file_status_version','1') on conflict(key) do update set value=excluded.value;
+notify pgrst,'reload schema';
+commit;
+-- BACKUP FILE STATUS HISTORY END

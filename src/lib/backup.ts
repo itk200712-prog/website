@@ -169,7 +169,7 @@ function ddlFor(t: BackupTable, cols: ColType[]): string {
 /* --------------------------------------------------------- image scan ---- */
 /** Public/signed/authenticated URLs, relative storage URLs and nested/stringified JSON. */
 export function scanImagePathsInRows(tables: { name: string; rows: Record<string, unknown>[] }[]): string[] {
-  return [...new Set(scanMediaReferences(tables.filter(t => t.name !== "backup_secrets")).filter((r) => r.bucket === "site-images").map((r) => r.key!))];
+  return [...new Set(scanMediaReferences(tables.filter(t => t.name !== "backup_secrets" && t.name !== "backup_file_runs")).filter((r) => r.bucket === "site-images").map((r) => r.key!))];
 }
 
 async function listAllStorageFiles(client?: BackupClient): Promise<string[]> {
@@ -480,6 +480,8 @@ export async function generateBackupSql(
   const botTables=['bot_usage_sessions','bot_usage_events','bot_api_attempts'];
   const botVersion=Number(gathered.find(t=>t.name==='system_settings')?.rows.find((r:any)=>r.key==='bot_usage_schema_version')?.value??0);
   if(botVersion<1&&botTables.every(name=>missingTableCodes.has(name))){for(const name of botTables)uninstalledTables.add(name);uninstalledFeatures.push('bot-usage-v1');}
+  const statusInstalled=gathered.find(t=>t.name==='system_settings')?.rows.some(r=>r.key==='backup_file_status_version');
+  if(!statusInstalled&&missingTableCodes.has('backup_file_runs')){uninstalledTables.add('backup_file_runs');uninstalledFeatures.push('backup-file-status-v1');}
   const tableFailures = gatherWarnings.filter((warning,i) => warning && !uninstalledTables.has(BACKUP_TABLES[i].name));
   if (uninstalledTables.size) {
     for (let i=gathered.length-1;i>=0;i--) if(uninstalledTables.has(gathered[i].name)) gathered.splice(i,1);
@@ -513,7 +515,7 @@ export async function generateBackupSql(
   // Capture bytes, not only URLs. Authenticated storage SDK reads work for
   // private/signed objects too; public HTTP fetches used to silently drop photos.
   onProgress("Downloading all stored files and referenced media…", 55);
-  const liveTables = gathered.filter((t) => t.name !== "site_images_backup" && t.name !== "backup_secrets");
+  const liveTables = gathered.filter((t) => t.name !== "site_images_backup" && t.name !== "backup_secrets" && t.name !== "backup_file_runs");
   const refs = scanMediaReferences(liveTables, PUBLIC_ASSET_PATHS);
   const paths = await listAllStorageFiles(sb);
   const aliases = new Map<string, string>();
@@ -730,10 +732,15 @@ export async function restoreBackup(
     if (ready.error || ready.data !== true) throw new Error("Restore stopped before any upload/deletion — Gazette access v3 SQL update is required. Run the canonical schema from this backup first.");
   }
 
+  if(selected('backup_file_runs')&&(byTable.has('backup_file_runs')||Object.hasOwn(opts?.tableCounts??{},'backup_file_runs'))){
+    const ready=await sb.from('backup_file_runs').select('id').limit(0);
+    if(ready.error)throw new Error('Restore stopped before upload/deletion: target BACKUP FILE STATUS HISTORY SQL setup is missing.');
+  }
+
   // 1) storage images first (URL rewrite එකට)
   onProgress("Restoring images to storage…", 5);
   for (const row of byTable.get("profiles") ?? []) row.password_display = ""; // Sanitize legacy imports too.
-  const selectedData = [...byTable].filter(([name]) => name !== "site_images_backup" && name !== "backup_secrets" && (!opts?.onlyTables || opts.onlyTables.includes(name))).map(([, rows]) => rows);
+  const selectedData = [...byTable].filter(([name]) => name !== "site_images_backup" && name !== "backup_secrets" && name !== "backup_file_runs" && (!opts?.onlyTables || opts.onlyTables.includes(name))).map(([, rows]) => rows);
   const wantImages = !opts?.onlyTables || opts.onlyTables.includes("site_images_backup") || scanMediaReferences(selectedData, PUBLIC_ASSET_PATHS).length > 0;
   const imgRows: Record<string, unknown>[] = wantImages ? [...(byTable.get("site_images_backup") ?? [])] : [];
   // Format v3: ZIP එකේ site-assets/public/ files ටික SQL image rows වලට merge
@@ -864,7 +871,7 @@ export async function restoreBackup(
   // ⚠ profiles + backup_secrets සම්පූර්ණයෙන් wipe කරන්නේ නෑ: RLS policies profiles එකෙන්
   //    බලන නිසා ඒක හිස් කළොත් admin තමන්වම lock out වෙනවා. එම tables upsert එකෙන් update වේ.
   //    backup_history එකත් audit ඉතිහාසය නිසා wipe කරන්නේ නෑ — restore එකේදී merge වේ.
-  const NO_WIPE = new Set(["profiles", "backup_secrets", "backup_history", "admin_activity_logs", "bot_usage_sessions", "bot_usage_events", "bot_api_attempts"]);
+  const NO_WIPE = new Set(["profiles", "backup_secrets", "backup_history", "admin_activity_logs", "bot_usage_sessions", "bot_usage_events", "bot_api_attempts", "backup_file_runs"]);
   for (const t of [...ordered].reverse()) {
     if (NO_WIPE.has(t.name)) continue;
     // not(pk, is, null) — uuid/text ඕන pk එකකට වැඩ කරයි (පරණ neq("__backup_wipe__") එක uuid වල fail වුණා)
@@ -877,7 +884,7 @@ export async function restoreBackup(
     const rows = byTable.get(t.name)!.map((r) => {
       const o: Record<string, unknown> = {};
       // Credentials are opaque strings, never media URLs (even if they look like one).
-      for (const [k, v] of Object.entries(r)) o[k] = t.name === "backup_secrets" ? v : rewrite(v);
+      for (const [k, v] of Object.entries(r)) o[k] = (t.name === "backup_secrets" || t.name === "backup_file_runs") ? v : rewrite(v);
       if(t.name==='bot_usage_sessions'&&'active_until' in o)o.active_until='1970-01-01T00:00:00.000Z';
       return o;
     });
@@ -1000,7 +1007,7 @@ export async function verifyRestore(
       const actual = typeof res[idx]?.count === "number" ? (res[idx].count as number) : -1;
       const exp = expected[n] ?? 0;
       // dedupe/merge → අඩු වෙන්න පුළුවන්; නමුත් 0ක් වෙන්න හොඳ නෑ (exp > 0 නම්)
-      const mergeOnly = ["profiles", "backup_secrets", "admin_activity_logs", "bot_usage_sessions", "bot_usage_events", "bot_api_attempts"].includes(n);
+      const mergeOnly = ["profiles", "backup_secrets", "admin_activity_logs", "bot_usage_sessions", "bot_usage_events", "bot_api_attempts", "backup_file_runs"].includes(n);
       const target = n === "backup_history" ? Math.min(exp, BACKUP_HISTORY_KEEP) : exp;
       const ok = actual >= 0 && (mergeOnly ? actual >= target : actual === target);
       out.push({ table: n, expected: exp, actual, ok });

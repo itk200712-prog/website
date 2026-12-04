@@ -147,6 +147,10 @@ export const SCHEMA_BACKUP_TABLES = [
   {
     "name": "admin_sidebar_signals",
     "pk": "section"
+  },
+  {
+    "name": "backup_file_runs",
+    "pk": "id"
   }
 ];
 export const SCHEMA_SELF_REFERENCES = [
@@ -164,5 +168,8 @@ export const SCHEMA_STRUCTURED_COLUMNS = {
   "gazette_access_mail": {
     "recipients": "text[]",
     "accepted": "text[]"
+  },
+  "backup_file_runs": {
+    "files": "jsonb"
   }
 };

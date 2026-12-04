@@ -211,6 +211,7 @@ source.tables.get('gazette_access_mail')!.push(
  {id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa:requested:user',user_id:secondMember,request_id:'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',event:'requested',audience:'user',email:'pending@example.com',recipients:['pending@example.com'],accepted:['pending@example.com'],sent_at:'2026-10-18T01:00:02Z',cancelled_at:null,attempts:1,next_attempt_at:'2026-10-18T01:00:00Z',lease_id:null,lease_until:null,last_error:''},
  {id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb:approved:admin',user_id:thirdMember,request_id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',event:'approved',audience:'admin',email:'revoked@example.com',recipients:['admin@example.com'],accepted:[],sent_at:null,cancelled_at:'2026-10-18T03:00:00Z',attempts:0,next_attempt_at:'2026-10-18T02:01:00Z',lease_id:null,lease_until:null,last_error:''});
 source.tables.set('admin_sidebar_signals',[{section:'gallery',revision:3,updated_at:'2026-10-18T01:00:00.000Z'}]);
+source.tables.set('backup_file_runs',[{id:'aaaaaaaa-2222-4222-8222-aaaaaaaaaaaa',created_at:'2026-10-18T01:00:00Z',updated_at:'2026-10-18T01:30:00Z',actor_id:null,actor:'Synthetic root',action:'import',backup_name:'සිංහල-backup.zip',phase:'partial',revision:3,files:[{id:'embedded:photo.png',name:'සිංහල photo.png',path:'photo.png',mediaPath:'photo.png',kind:'media',state:'restored'},{id:'ref:future.xlsx',name:'future.xlsx',path:'site-source/future.xlsx',kind:'reference',state:'reference'}]}]);
 source.tables.set('admin_activity_logs',[{id:'aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa',actor:'Synthetic Admin',actor_role:'superadmin',action:'BACKUP_IMPORT',detail:'{"status":"success","rows":23}',created_at:'2026-10-18T01:00:00Z'}]);
 source.tables.set('bot_usage_sessions',[{id:'11111111-aaaa-4aaa-8aaa-111111111111',first_seen:'2026-10-18T00:00:00Z',last_seen:'2026-10-18T01:00:00Z',active_until:'2099-01-01T00:00:00Z'}]);
 source.tables.set('bot_usage_events',[{id:'22222222-aaaa-4aaa-8aaa-222222222222',session_id:'11111111-aaaa-4aaa-8aaa-111111111111',language:'si',created_at:'2026-10-18T01:00:00Z'}]);
@@ -512,6 +513,10 @@ try {
   legacy.tables.set('system_settings',[]);legacy.missingTables = new Set(['gazette_events']);
   await assert.rejects(generateBackupSql(progress,legacy as any,'https://fixture-site.invalid'),/incomplete tables/);
   pass('An installed-but-unreadable Gazette feature or partial migration still aborts full backup; no silent data loss');
+  const preStatus=new FakeDB('https://pre-status.invalid');preStatus.missingTables.add('backup_file_runs');
+  const withoutStatus=await generateBackupSql(progress,preStatus as any,'https://fixture-site.invalid');assert(withoutStatus.uninstalledFeatures.includes('backup-file-status-v1'));assert(!Object.hasOwn(withoutStatus.tableCounts,'backup_file_runs'));
+  preStatus.tables.set('system_settings',[{key:'backup_file_status_version',value:'1'}]);await assert.rejects(generateBackupSql(progress,preStatus as any,'https://fixture-site.invalid'),/backup_file_runs/);
+  pass('Not-yet-installed file history does not break existing backups, while missing history after its installation marker fails visibly');
   const preAccess=new FakeDB('https://pre-access.invalid');preAccess.missingTables=new Set(['gazette_access_requests','gazette_access_mail']);preAccess.tables.set('system_settings',[{key:'gazette_schema_version',value:'2'}]);
   const preAccessSnapshot=await generateBackupSql(progress,preAccess as any,'https://fixture-site.invalid');
   assert.deepEqual(preAccessSnapshot.uninstalledFeatures,['gazette-access-v3']);assert(!Object.hasOwn(preAccessSnapshot.tableCounts,'gazette_access_mail'));assert(!preAccessSnapshot.sql.includes('-- Feature gazettes: NOT INSTALLED'));
@@ -653,6 +658,7 @@ source.tables.set('gallery_comments',[{id:'notification-comment',item_id:'notifi
   const plainZipTarget=new FakeDB('https://plain-zip-target.invalid');
   const targetAuditRow={id:'bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb',actor:'Current Admin',actor_role:'superadmin',action:'BACKUP_IMPORT_STARTED',detail:'{"status":"started"}',created_at:'2026-10-18T02:00:00Z'};
   plainZipTarget.tables.set('admin_activity_logs',[targetAuditRow]);
+  const liveRun={...source.tables.get('backup_file_runs')![0],id:'bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb',phase:'restoring'};plainZipTarget.tables.set('backup_file_runs',[liveRun]);
   await restoreBackup(parseBackupSql(await zip.file('database.sql')!.async('string')),progress,{client:plainZipTarget as any});
   assert.deepEqual(plainZipTarget.files.get(`gazettes/${gazettePath}`)!.bytes,gazetteBytes);
   assert.equal(plainZipTarget.tables.get('gazettes')![0].downloads,2);
@@ -775,6 +781,13 @@ source.tables.set('gallery_comments',[{id:'notification-comment',item_id:'notifi
   for(const db of [plainZipTarget,encryptedTarget])assert(db.tables.get('admin_activity_logs')!.some(row=>row.id==='aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa'&&row.action==='BACKUP_IMPORT'));
   assert(plainZipTarget.tables.get('admin_activity_logs')!.some(row=>row.id===targetAuditRow.id));assert(!plainZipTarget.deletes.includes('admin_activity_logs'));
   pass('Actual plain/encrypted ZIP restore preserves archived admin activities and merges rather than wiping newer target restore-start history');
+  for(const db of [plainZipTarget,encryptedTarget])assert.deepEqual(db.tables.get('backup_file_runs')!.find(r=>r.id==='aaaaaaaa-2222-4222-8222-aaaaaaaaaaaa'),source.tables.get('backup_file_runs')![0]);
+  assert(plainZipTarget.tables.get('backup_file_runs')!.some(r=>r.id===liveRun.id));assert(!plainZipTarget.deletes.includes('backup_file_runs'));
+  pass('Actual plain/encrypted ZIP round trips preserve exact dated per-file status inventories and merge newer target runs rather than wiping restore history');
+  const missingStatus=new FakeDB('https://missing-status.invalid');missingStatus.missingTables.add('backup_file_runs');
+  await assert.rejects(restoreBackup(parseBackupSql(plain),progress,{client:missingStatus as any,onlyTables:['backup_file_runs']}),/BACKUP FILE STATUS HISTORY/);assert.equal(missingStatus.uploads.length,0);assert.equal(missingStatus.deletes.length,0);
+  pass('Restoring archived file-status history requires its SQL before any file upload/database deletion');
+
   {
     const rows=parseBackupSql(plain).filter(row=>row.table==='site_images_backup'&&['path','data_base64'].every(c=>row.cols.includes(c))).filter(row=>String(row.values[row.cols.indexOf('path')])==='site-buckets/register-originals/'+originalKey);
     assert.equal(rows.length,1);

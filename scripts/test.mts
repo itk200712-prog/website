@@ -611,7 +611,7 @@ ok("backup: ZIP embeds canonical schema.sql (live chat DB logic + RLS) — serve
 ok("backup: recursive media discovery + authenticated downloads + recursive storage listing",
   backupSrc.includes("scanMediaReferences(liveTables") && backupSrc.includes("listAllStorageFiles") && backupSrc.includes("sb.storage.from(ref.bucket).download(ref.key)"));
 ok("restore: wipe uses not(pk,is,null) in reverse order; profiles never fully wiped (no RLS lockout)",
-  backupSrc.includes('.not(t.pk, "is", null)') && backupSrc.includes("[...ordered].reverse()") && backupSrc.includes('new Set(["profiles", "backup_secrets", "backup_history", "admin_activity_logs", "bot_usage_sessions", "bot_usage_events", "bot_api_attempts"])'));
+  backupSrc.includes('.not(t.pk, "is", null)') && backupSrc.includes("[...ordered].reverse()") && backupSrc.includes('new Set(["profiles", "backup_secrets", "backup_history", "admin_activity_logs", "bot_usage_sessions", "bot_usage_events", "bot_api_attempts", "backup_file_runs"])'));
 ok("restore: URL rewrite handles nested JSON values",
   backupSrc.includes("rewriteMediaValue(val, urlMap, aliases)") && readFileSync(join(root, "src/lib/backup-media.ts"), "utf8").includes("rewriteMediaValue(JSON.parse(s), urls, aliases)"));
 
@@ -1571,7 +1571,7 @@ ok("backup v3: public icons/images + CSS/cursor source in ZIP, manifest-hashed, 
   genSiteSourceSrc.includes('"src/app/admin/businesses/page.tsx"') &&
   packageJsonSrc.includes('"prebuild": "node scripts/gen-site-source.mjs"') &&
   packageJsonSrc.includes('"predev": "node scripts/gen-site-source.mjs"') &&
-  scheduledBackupSrc.includes("buildFullBackupZip(encPw, req.nextUrl.origin, secrets.cronSecret)") &&
+  scheduledBackupSrc.includes("buildFullBackupZip(encPw, req.nextUrl.origin, secrets.cronSecret,fileName)") &&
   scheduledBackupSrc.includes("assetBaseUrl,") &&
   adminBackupSrc.includes("site-assets/public/") &&
   adminBackupSrc.includes("siteSourceCount") &&

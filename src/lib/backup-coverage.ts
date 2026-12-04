@@ -89,6 +89,7 @@ export const BACKUP_COVERAGE: CoverageGroup[] = [
       { key: "live_chat_events", label: "Live chat log", kind: "table" },
       { key: "admin_activity_logs", label: "Admin ක්‍රියා log", kind: "table" },
       { key: "backup_history", label: "Backup history", kind: "table" },
+      { key: "backup_file_runs", label: "Backup Status file inventory / restore dates", kind: "table" },
     ],
   },
 ];
