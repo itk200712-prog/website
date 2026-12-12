@@ -19,5 +19,11 @@
       "binding": "WORKER_SELF_REFERENCE",
       "service": "website"
     }
-  ]
+  ],
+  "observability": {
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true
+    }
+  }
 }
