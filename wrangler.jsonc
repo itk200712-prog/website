@@ -6,6 +6,10 @@
   "compatibility_flags": [
     "nodejs_compat"
   ],
+  "vars": {
+    "NEXT_PUBLIC_SITE_URL": "https://website.itk200712.workers.dev",
+    "NEXT_PUBLIC_SUPABASE_URL": "https://gdablxopbyzyqdyphtib.supabase.co"
+  },
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
