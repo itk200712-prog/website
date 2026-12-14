@@ -1,0 +1,6 @@
+Iskoola Pota Regular
+Copyright metadata: © 2004 Microsoft Corporation. All rights reserved.
+Owner-supplied original TrueType font, preserved without modification.
+SHA-256: 7130de48ef707b363137a88c37a9c5d8ea2414a7b60bb67a40a4a177b4ced9ef
+
+The supplied archive did not contain a webfont licence. This notice is not a licence grant. The site owner must ensure that deployment, public web serving, redistribution through the source repository, and backup use are authorised by the applicable font licence. Font embedding flags alone do not establish those rights.

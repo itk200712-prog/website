@@ -66,7 +66,7 @@ globalThis.fetch = (async (url: any, init?: RequestInit) => {
   assert(PUBLIC_ASSET_FILES.includes(decodeURIComponent(u.pathname.slice(1))), `Unexpected fixture asset ${u.pathname}`);
   if (u.pathname === httpFailure) return new Response('not found', { status: 404 });
   const assetPath = decodeURIComponent(u.pathname.slice(1));
-  const assetBytes = ['images/mail-approved.png', 'images/mail-notification.png', 'recovery/recover-backup.mjs'].includes(assetPath)
+  const assetBytes = ['images/mail-approved.png', 'images/mail-notification.png', 'recovery/recover-backup.mjs', 'fonts/IskoolaPota-Regular.ttf', 'fonts/IskoolaPota-NOTICE.txt'].includes(assetPath)
     ? new Uint8Array(readFileSync('public/' + assetPath)) : imageBytes;
   return new Response(assetBytes, { headers: { 'Content-Type': 'image/png' } });
 }) as typeof fetch;
@@ -596,6 +596,12 @@ source.tables.set('gallery_comments',[{id:'notification-comment',item_id:'notifi
   assert(!JSON.stringify(verifiedInventory).includes('not-a-real-token')); assert(!JSON.stringify(verifiedInventory).includes(encodedKey));
   pass('Full ZIP contains visible media/board binary, schema, source, registers, and valid hashes for EVERY file');
   for(const file of SITE_SOURCE_FILES)assert.equal(await zip.file(`site-source/${file.path}`)!.async('string'),file.content);
+  const iskoolaPath='public/fonts/IskoolaPota-Regular.ttf';
+  assert.deepEqual(await zip.file('site-assets/'+iskoolaPath)!.async('nodebuffer'),readFileSync(iskoolaPath));
+  assert.equal(manifest.files['site-assets/'+iskoolaPath].sha256,await sha256Hex(readFileSync(iskoolaPath)));
+  assert.equal(await zip.file('site-assets/public/fonts/IskoolaPota-NOTICE.txt')!.async('string'),readFileSync('public/fonts/IskoolaPota-NOTICE.txt','utf8'));
+  for(const path of ['src/app/globals.css','tailwind.config.ts'])assert.equal(await zip.file('site-source/'+path)!.async('string'),readFileSync(path,'utf8'));
+  pass('Actual ZIP preserves owner-supplied Iskoola Pota font bytes/hash, copyright notice and exact UI font configuration');
   for(const path of ['src/app/hub/hub.html','src/app/hub/route.ts','src/lib/hub-document.ts','src/lib/admin-locale.tsx','src/lib/member-session-window.ts','src/components/session-guard.tsx','src/app/globals.css'])assert.equal(await zip.file('site-source/'+path)!.async('string'),readFileSync(path,'utf8'));
   for(const path of ['recovery/RESPONSIBILITIES.json','recovery/AUTOMATIC-STEPS-SI.txt','recovery/MANUAL-ADMIN-STEPS-SI.txt'])assert(zip.file(path));
   const responsibilities=JSON.parse(await zip.file('recovery/RESPONSIBILITIES.json')!.async('string'));assert(responsibilities.manualOwnerAdmin.some((v:string)=>v.includes('deploy')));assert(responsibilities.neverAutomatic.includes('Execute uploaded SQL/code'));
@@ -637,6 +643,7 @@ source.tables.set('gallery_comments',[{id:'notification-comment',item_id:'notifi
     const recover=spawnSync(process.execPath,[resolve('public/recovery/recover-backup.mjs'),archivePath,output,'--password-stdin'],{cwd:recoveredRoot,encoding:'utf8',input:'\n',maxBuffer:8*1024*1024});
     assert.equal(recover.status,0,recover.stderr);
     const recoveredSource=join(output,'project');
+    assert.deepEqual(readFileSync(join(recoveredSource,'public/fonts/IskoolaPota-Regular.ttf')),readFileSync('public/fonts/IskoolaPota-Regular.ttf'));
     for(const file of SITE_SOURCE_FILES)assert.equal(readFileSync(join(recoveredSource,file.path),'utf8'),file.content);
     for(const path of ['src/app/hub/hub.html','src/app/icon.svg','src/app/apple-icon.svg'])assert.equal(readFileSync(join(recoveredSource,path),'utf8'),readFileSync(path,'utf8'));
     assert.equal(readFileSync(join(recoveredSource,'public/recovery/recover-backup.mjs'),'utf8'),readFileSync('public/recovery/recover-backup.mjs','utf8'));

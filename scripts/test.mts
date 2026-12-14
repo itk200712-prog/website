@@ -23,6 +23,30 @@ const motionCompat = await import("../src/lib/motion-compat.ts");
 const memberUpdate = await import("../src/lib/member-update.ts");
 const specialAccess = await import("../src/lib/special-access.ts");
 
+const fontCss = readFileSync(join(root, "src/app/globals.css"), "utf8");
+const fontTailwind = readFileSync(join(root, "tailwind.config.ts"), "utf8");
+ok("Sinhala UI serves the owner-supplied Iskoola Pota font with bundled serif fallback, preserving Latin Inter",
+  fontCss.includes('src: url("/fonts/IskoolaPota-Regular.ttf") format("truetype")') &&
+  fontCss.includes('unicode-range: U+0D80-0DFF') &&
+  fontCss.includes('--font-ui-sinhala: var(--font-inter), "Site Iskoola Pota Sinhala", var(--font-book), var(--font-sinhala), serif;') &&
+  fontCss.includes('html:lang(si) body {\n  --font-ui: var(--font-ui-sinhala);') &&
+  fontCss.includes('html:lang(si) .font-book') &&
+  fontTailwind.includes('sans: ["var(--font-ui)"]') && fontTailwind.includes('sinhala: ["var(--font-ui-sinhala)"]'));
+
+const { createHash: fontHash } = await import("node:crypto");
+ok("Iskoola Pota original uploaded font bytes and copyright notice are preserved",
+  fontHash("sha256").update(readFileSync(join(root, "public/fonts/IskoolaPota-Regular.ttf"))).digest("hex") === "7130de48ef707b363137a88c37a9c5d8ea2414a7b60bb67a40a4a177b4ced9ef" &&
+  readFileSync(join(root, "public/fonts/IskoolaPota-NOTICE.txt"), "utf8").includes("Microsoft Corporation"));
+
+const { middleware: fontMiddleware } = await import("../src/middleware.ts");
+const { NextRequest: FontRequest } = await import("next/server");
+for (const locale of ["en", "si"]) {
+  const fontResponse = await fontMiddleware(new FontRequest("https://font-fixture.invalid/fonts/IskoolaPota-Regular.ttf", { headers: { cookie: `lang=${locale}` } }));
+  ok(`Font URL bypasses locale redirects while preserving CSP (${locale})`,
+    !fontResponse.headers.has("location") && !fontResponse.headers.has("x-middleware-rewrite") &&
+    Boolean(fontResponse.headers.get("content-security-policy")?.includes("nonce-")));
+}
+
 console.log("\n── 1) Seed data (screenshots) ──");
 ok("14 business divisions", seed.BUSINESSES.length === 14, `got ${seed.BUSINESSES.length}`);
 const svcCount = seed.BUSINESSES.reduce((n, b) => n + b.services.length, 0);

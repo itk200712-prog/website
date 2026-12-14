@@ -354,3 +354,14 @@ Backup Status offers Restores, Backup downloads, Backup previews and Automatic b
 ## Backup Status section removed (owner request)
 
 The standalone Backup Status section, sidebar entry and dedicated inventory/status UI components have been removed. Existing `/admin/backup-status` bookmarks redirect to `/admin/backup`; they no longer render a status page or fetch history. The internal backup operation provider is scoped to Backup & Restore instead of the whole admin shell. The status-specific setup warning is no longer rendered on that page. Backup & Restore, manual/scheduled archive generation, restore verification, Activities and ordinary Backup History remain intact. Existing protected per-file history tables/RPCs and archive metadata are retained for data preservation; no database/storage deletion, schema migration or live restore is required. Earlier Backup Status UI instructions above are superseded by this removal.
+
+
+## Sinhala UI font — Iskoola Pota
+
+Sinhala mode (`html lang="si"`) serves the owner-supplied original `public/fonts/IskoolaPota-Regular.ttf` for Sinhala glyphs, including devices without the font installed. Latin text remains Inter. Abhaya Libre and Noto Sans Sinhala remain fallback coverage. The shared stack covers public/Admin headings, forms/navigation, Tailwind sans/Sinhala utilities, and book-styled text; language switching restores the English-mode stack. Only Regular was supplied; bold uses browser synthesis, not a separately licensed/supplied bold file. Existing PDF/email templates are unchanged.
+
+Public `/fonts/*` requests remain locale-neutral through middleware (with existing security headers), avoiding HTML redirects for font downloads.
+
+The font is included automatically in the public-assets catalog and full backup ZIP; regression tests verify actual archived original bytes/hash and the independently recovered font/source project. No database/settings/SMTP/content/auth changes are needed.
+
+Licensing: the original font metadata says © 2004 Microsoft Corporation. All rights reserved. The owner supplied this file and requested embedding/repository/backup inclusion; the archive contained no webfont licence. `public/fonts/IskoolaPota-NOTICE.txt` preserves provenance/hash and explicitly is not a licence grant. The owner must confirm the applicable public web-serving and redistribution rights; neither the filename nor embedding flags prove those rights.

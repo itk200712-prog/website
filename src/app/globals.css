@@ -2,6 +2,19 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Owner-supplied original font, served locally so mobile devices need no
+   preinstalled Iskoola Pota. Limit this face to Sinhala; Latin remains Inter.
+   Only Regular was supplied: browsers synthesize bold, not a different face.
+   Copyright/licensing context: public/fonts/IskoolaPota-NOTICE.txt. */
+@font-face {
+  font-family: "Site Iskoola Pota Sinhala";
+  src: url("/fonts/IskoolaPota-Regular.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0D80-0DFF;
+}
+
 /* ============================================================================
    Panduwasnuwara New MPCS — design system
    light gray bg · white rounded cards · indigo/navy accents · amber badges
@@ -26,8 +39,16 @@ html {
 body {
   background: var(--bg);
   color: var(--ink);
-  /* භාෂාව අනුව fonts: English = Inter · සිංහල = Noto Sans Sinhala */
-  font-family: var(--font-inter), "Iskoola Pota", var(--font-sinhala), "Noto Sans Sinhala", sans-serif;
+  /* Keep the existing English-mode stack; share it with Tailwind font-sans. */
+  --font-ui: var(--font-inter), "Iskoola Pota", var(--font-sinhala), "Noto Sans Sinhala", sans-serif;
+  --font-ui-sinhala: var(--font-inter), "Site Iskoola Pota Sinhala", var(--font-book), var(--font-sinhala), serif;
+  font-family: var(--font-ui);
+}
+
+/* Inherits through headings, navigation, Admin, buttons and form controls.
+   LanguageProvider updates html.lang immediately when the language changes. */
+html:lang(si) body {
+  --font-ui: var(--font-ui-sinhala);
 }
 
 /* Section badge: │ LABEL */
@@ -849,6 +870,11 @@ body.cursor-fx-on .cursor-fx { opacity: 1; }
 .font-book {
   font-family: "Iskoola Pota", "Iskoola-Pota", "Iskpota", var(--font-book), "Abhaya Libre", serif;
   font-feature-settings: "liga" 1, "kern" 1;
+}
+
+/* Explicit book utilities must follow the same Sinhala UI font stack too. */
+html:lang(si) .font-book {
+  font-family: var(--font-ui-sinhala);
 }
 
 /* ============================================================================

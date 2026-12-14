@@ -17,7 +17,9 @@ const BARE_PREFIXES = ["/admin", "/signin", "/register", "/api", "/auth", "/hub"
  * `/robots.txt`, `/sitemap.xml`, `/.well-known/security.txt` ඉල්ලන නිසා ඒවා /en/... වලට
  * redirect කළොත් හමු නොවේ (pentest report: "robots.txt Not found").
  */
+// Public font URLs must stay locale-neutral so @font-face receives font bytes.
 const ROOT_FILES = [
+  "/fonts",
   "/robots.txt",
   "/sitemap.xml",
   "/security.txt",

@@ -46,8 +46,8 @@ const config: Config = {
         },
       },
       fontFamily: {
-        sans: ["var(--font-inter)", "var(--font-sinhala)", "system-ui", "sans-serif"],
-        sinhala: ["var(--font-sinhala)", "Iskoola Pota", "system-ui", "sans-serif"],
+        sans: ["var(--font-ui)"],
+        sinhala: ["var(--font-ui-sinhala)"],
       },
       boxShadow: {
         card: "0 1px 3px rgba(11,31,51,0.06), 0 10px 30px -12px rgba(11,31,51,0.12)",

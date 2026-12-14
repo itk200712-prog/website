@@ -9,6 +9,8 @@ export const PUBLIC_ASSET_FILES: string[] = [
   "fonts/AbhayaLibre-SemiBold.ttf",
   "fonts/Inter-OFL.txt",
   "fonts/Inter-Variable.ttf",
+  "fonts/IskoolaPota-NOTICE.txt",
+  "fonts/IskoolaPota-Regular.ttf",
   "fonts/NotoSansSinhala-OFL.txt",
   "fonts/NotoSansSinhala-Variable.ttf",
   "icons/comment.png",
