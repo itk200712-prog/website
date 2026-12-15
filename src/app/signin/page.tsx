@@ -117,7 +117,7 @@ export default function SignInPage() {
           },
           {
             icon: <BadgeCheck size={15} />,
-            label: si ? "නිල සමිති portal එක · ලියාපදිංචි: කුරු/186" : "Official society portal · Reg: කුරු/186",
+            label: si ? "නිල සමිති portal එක · ලියාපදිංචි: කුලි/186" : "Official society portal · Reg: කුලි/186",
           },
         ]}
         title={t.auth.signinTitle}

@@ -47,6 +47,13 @@ for (const locale of ["en", "si"]) {
     Boolean(fontResponse.headers.get("content-security-policy")?.includes("nonce-")));
 }
 
+ok("Official registration number is කුලි/186 in both site identity fields",
+  seed.SITE.reg_no === "කුලි/186" && seed.SITE.reg_no_si === "කුලි/186");
+for (const path of ["src/app/signin/page.tsx", "src/components/auth-shell.tsx", "src/lib/pdf-register.ts"]) {
+  const source = readFileSync(join(root, path), "utf8");
+  ok(`Correct registration number in ${path}`, source.includes("කුලි/186") && !source.includes("කුරු" + "/186"));
+}
+
 console.log("\n── 1) Seed data (screenshots) ──");
 ok("14 business divisions", seed.BUSINESSES.length === 14, `got ${seed.BUSINESSES.length}`);
 const svcCount = seed.BUSINESSES.reduce((n, b) => n + b.services.length, 0);

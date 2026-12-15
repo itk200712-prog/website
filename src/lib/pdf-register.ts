@@ -330,7 +330,7 @@ export async function buildRegisterPdf(opts: {
           </div>
         </div>
         <div style="text-align:right;font-size:11px;color:#475569;line-height:1.8;white-space:nowrap;">
-          <div data-pdf-text>ලියාපදිංචි අංකය කුරු/186</div>
+          <div data-pdf-text>ලියාපදිංචි අංකය කුලි/186</div>
           <div data-pdf-text>දුරකථන අංකය 037-2291012</div>
           <div data-pdf-text>දිනය: ${escapeHtml(dateStr)}</div>
         </div>
@@ -366,7 +366,7 @@ export async function buildRegisterPdf(opts: {
 
       <!-- footer -->
       <div style="margin-top:16px;padding-top:8px;border-top:1px solid #e2e8f0;display:flex;justify-content:space-between;font-size:11px;color:#94a3b8;">
-        <span data-pdf-text>සි/ස පඬුවස්නුවර නව විවිධ සේවා සමූපකාර සමිතිය · Reg. No කුරු/186</span>
+        <span data-pdf-text>සි/ස පඬුවස්නුවර නව විවිධ සේවා සමූපකාර සමිතිය · Reg. No කුලි/186</span>
         <span data-pdf-text>Page ${idx + 1} / ${total} · Generated ${escapeHtml(dateStr)}</span>
       </div>`;
     return el;

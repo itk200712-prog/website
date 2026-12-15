@@ -82,7 +82,7 @@ export function AuthShell({
             <div className="auth-brand-footer">
               <span>Est. 1976</span>
               <span aria-hidden="true">•</span>
-              <span>Reg. කුරු/186</span>
+              <span>Reg. කුලි/186</span>
               <span aria-hidden="true">•</span>
               <span>Hettipola</span>
             </div>
