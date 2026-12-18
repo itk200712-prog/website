@@ -2797,3 +2797,56 @@ html:lang(si) .font-book {
 .admin-pending-ring{transform-origin:50% 12%;animation:adminPendingRing .55s ease-in-out 4}
 @keyframes adminPendingRing{0%,100%{transform:rotate(0)}20%,60%{transform:rotate(19deg)}40%,80%{transform:rotate(-19deg)}}
 @media(prefers-reduced-motion:reduce){.admin-pending-ring{animation:none!important}}
+
+/* Branded 404: self-contained artwork, no remote assets or animation library. */
+.lost-page{min-height:100svh;background:#f4f6fa;color:#15213c;position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;padding:40px 28px}
+.lost-shell{width:100%;max-width:1120px;margin:auto;position:relative;z-index:1}
+.lost-glow{position:absolute;z-index:-1;pointer-events:none;border-radius:50%;filter:blur(70px);opacity:.45}
+.lost-glow-one{width:440px;height:440px;background:#e0dcff;top:-220px;right:-100px}
+.lost-glow-two{width:360px;height:360px;background:#cdebe9;bottom:-240px;left:-140px}
+.lost-brand{display:inline-flex;align-items:center;gap:11px;color:#46516b;font-size:11px;letter-spacing:.14em;font-weight:600;margin-bottom:32px;text-decoration:none}
+.lost-brand strong{display:block;font-size:17px;letter-spacing:.22em;color:#172341;margin-top:2px}
+.lost-brand-icon{display:grid;place-items:center;width:43px;height:43px;background:white;border:1px solid #e2e5ef;border-radius:13px;color:#6554cb;box-shadow:0 4px 14px #18224406}
+.lost-card{display:grid;grid-template-columns:1fr 1.15fr;background:#fff;border:1px solid #e4e7ef;border-radius:28px;overflow:hidden;box-shadow:0 24px 80px -35px #35446c30;animation:lost-arrive .7s ease-out both}
+.lost-art{min-height:470px;position:relative;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 45% 45%,#eeebff 0%,#f5f4fc 55%,#f8f9fd 100%);overflow:hidden;border-right:1px solid #ececf4}
+.lost-art::before{content:"";position:absolute;inset:0;background-image:radial-gradient(#7d72b52b .8px,transparent .8px);background-size:22px 22px;mask-image:radial-gradient(ellipse,#000 10%,transparent 72%)}
+.lost-orbit{position:absolute;border:1px solid #8576c82e;border-radius:50%;pointer-events:none}
+.lost-orbit-outer{width:350px;height:350px;animation:lost-spin 45s linear infinite}
+.lost-orbit-outer::after{content:"";width:9px;height:9px;position:absolute;background:#a293df;top:47px;left:47px;border-radius:50%;box-shadow:0 0 0 6px #a293df16}
+.lost-orbit-inner{width:270px;height:270px;border-style:dashed;animation:lost-spin 70s linear infinite reverse}
+.lost-number{position:relative;display:flex;align-items:center;gap:2px;color:#6550bc;font-size:clamp(85px,10vw,134px);font-weight:800;letter-spacing:-.075em;line-height:1;user-select:none;text-shadow:0 12px 30px #5942a414;animation:lost-float 7s ease-in-out infinite}
+.lost-zero{width:.76em;height:.76em;display:grid;place-items:center;margin:0 .06em 0 .12em;border-radius:50%;background:linear-gradient(140deg,#fff,#e6dfff);border:1px solid #c9bfec;box-shadow:inset 0 0 0 6px #ffffffa6,0 12px 24px #7258b320}
+.lost-zero svg{width:65%;height:65%;stroke-width:.9;transform:rotate(-25deg)}
+.lost-coordinate{position:absolute;top:50px;left:30px;font-size:10px;letter-spacing:.18em;color:#7c739c}
+.lost-spark{position:absolute;width:7px;height:7px;background:#afa0dc;border-radius:2px;transform:rotate(45deg)}
+.lost-spark-one{top:27%;right:21%}.lost-spark-two{bottom:27%;left:19%;width:5px;height:5px;background:#81b8b0}
+.lost-art-tag{position:absolute;bottom:68px;display:flex;align-items:center;gap:8px;padding:9px 13px;background:#ffffffbd;border:1px solid #e1dcec;border-radius:50px;color:#6c6288;font-size:10px;letter-spacing:.1em}
+.lost-art-tag>span{width:5px;height:5px;background:#8b7bb7;border-radius:50%}
+.lost-copy{align-self:center;padding:56px 48px}
+.lost-eyebrow{font-size:10px;font-weight:700;letter-spacing:.18em;color:#7863be;margin:0 0 18px}
+.lost-copy h1{font-size:clamp(29px,3.1vw,39px);font-weight:700;line-height:1.22;letter-spacing:-.035em;max-width:390px;margin:0 0 18px;text-wrap:balance}
+.lost-description{font-size:14px;line-height:1.85;color:#6c768c;max-width:410px;margin:0}
+.lost-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+.lost-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:12px 16px;border-radius:11px;font-size:12px;font-weight:600;text-decoration:none;transition:transform .2s,background .2s,box-shadow .2s}
+.lost-button-primary{background:#6550bc;color:white;border:1px solid #6550bc;box-shadow:0 5px 14px #6550bc23}
+.lost-button-primary:hover{background:#523da6;transform:translateY(-2px);box-shadow:0 8px 20px #6550bc35}
+.lost-button-secondary{background:white;border:1px solid #dfe3ec;color:#4d5870}
+.lost-button-secondary:hover{background:#f7f6fc;transform:translateY(-2px)}
+.lost-shortcuts{margin-top:32px;border-top:1px solid #eceef4;padding-top:22px}
+.lost-shortcuts p{font-size:9px;color:#8a92a3;letter-spacing:.12em;font-weight:600;margin:0 0 13px}
+.lost-shortcuts nav{display:flex;flex-wrap:wrap;gap:12px 18px}
+.lost-shortcuts a{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:#5a647c;text-decoration:none;padding:5px 0}
+.lost-shortcuts a:hover{color:#6550bc;text-decoration:underline;text-underline-offset:4px}
+.lost-footer{display:flex;justify-content:space-between;gap:12px;color:#939bad;font-size:10px;line-height:1.7;padding:23px 2px 0}
+.lost-page a:focus-visible{outline:3px solid #7c65d1;outline-offset:5px}
+html:lang(si) .lost-copy h1{letter-spacing:normal;line-height:1.5;font-size:clamp(28px,3vw,36px)}
+html:lang(si) .lost-description{font-size:16px;line-height:1.9}
+html:lang(si) .lost-button{font-size:15px}html:lang(si) .lost-shortcuts a{font-size:14px}
+html:lang(si) .lost-eyebrow,html:lang(si) .lost-shortcuts p,html:lang(si) .lost-art-tag{letter-spacing:normal;font-size:12px}
+html:lang(si) .lost-footer{font-size:12px}
+@keyframes lost-arrive{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes lost-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes lost-spin{to{transform:rotate(360deg)}}
+@media(max-width:760px){.lost-page{padding:24px 18px}.lost-brand{margin-bottom:22px}.lost-card{grid-template-columns:1fr;border-radius:22px}.lost-art{min-height:255px;border-right:0;border-bottom:1px solid #ececf4}.lost-orbit-outer{width:230px;height:230px}.lost-orbit-inner{width:170px;height:170px}.lost-number{font-size:100px}.lost-coordinate{top:23px;left:23px}.lost-art-tag{bottom:22px;font-size:9px;padding:7px 11px}.lost-copy{padding:30px 25px}.lost-copy h1{font-size:30px}.lost-eyebrow{margin-bottom:12px}.lost-actions{margin-top:22px}.lost-shortcuts{margin-top:25px}.lost-footer{flex-direction:column;gap:4px;padding-top:19px}.lost-orbit-outer::after{top:29px;left:29px}}
+@media(max-width:360px){.lost-copy{padding:28px 20px}.lost-actions{flex-direction:column}.lost-button{width:100%}}
+@media(prefers-reduced-motion:reduce){.lost-page *,.lost-page *::before,.lost-page *::after{animation:none!important;transition:none!important}.lost-button:hover{transform:none}}
