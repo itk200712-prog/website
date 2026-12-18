@@ -25,7 +25,7 @@ begin
  select btrim(value) into secret from public.backup_secrets where key = 'backup_cron_secret';
  if coalesce(secret, '') = '' then raise exception 'backup_cron_secret missing'; end if;
  select net.http_post(
-  url := 'https://website-blond-eta-94.vercel.app/api/scheduled-backup',
+  url := 'https://panduwasnuwarampcs.vercel.app/api/scheduled-backup',
   headers := jsonb_build_object('Content-Type','application/json','x-backup-secret',secret),
   body := '{}'::jsonb, timeout_milliseconds := 300000
  ) into request_id;

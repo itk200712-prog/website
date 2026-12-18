@@ -1,3 +1,4 @@
+import {readBackupTablePages} from '@/lib/backup-table-pages';
 import {describeBackupMedia,type MediaEvidence} from '@/lib/backup-file-evidence';
 import type {RestoreFileEvent} from '@/lib/backup-file-status';
 import { separateBackupSqlSources, buildExternalRecoveryInventory } from "@/lib/backup-sql-files";
@@ -413,8 +414,9 @@ export async function generateBackupSql(
   onProgress("Reading table schemas…", 5);
   const schemaCols = await fetchSchemaCols(BACKUP_TABLES);
 
-  // gather rows — tables 3 බැගින් සමාන්තරව (server auto-backup එක timeout වෙන්නේ නැති වෙන්න).
-  // ⚠ Supabase PostgREST max-rows = 1000 — ඒ නිසා table එකක් ඇතුළේ පිටු 4 බැගින් කියවයි (52k+ rows සම්පූර්ණ වේ).
+  // At most two table reads concurrently; each table uses sequential ordered pages.
+  // Large JSON inventories start at ten rows; statement timeouts shrink pages down to one.
+  // Exact counts and unique primary keys remain mandatory — no partial-success fallback.
   const gathered: { name: string; rows: Record<string, unknown>[] }[] = new Array(BACKUP_TABLES.length);
   const gatherWarnings: (string | undefined)[] = new Array(BACKUP_TABLES.length);
   const missingTableCodes = new Map<string,string>();
@@ -422,30 +424,19 @@ export async function generateBackupSql(
   let tablesDone = 0;
 
   async function fetchTableRows(t: (typeof BACKUP_TABLES)[number]): Promise<{ rows: Record<string, unknown>[]; warning?: string }> {
-    const rows: Record<string, unknown>[] = [];
-    let expected: number | null = null;
-    for (let from = 0; ; from += 4000) {
-      const pages = await Promise.all(
-        [0, 1, 2, 3].map((i) => sb.from(t.name).select("*", from === 0 && i === 0 ? { count: "exact" } : {}).order(t.pk, { ascending: true }).range(from + i * 1000, from + i * 1000 + 999))
+    try {
+      const initialSize = ["backup_file_runs", "site_images_backup", "data_files"].includes(t.name) ? 10 : 1000;
+      const rows = await readBackupTablePages(
+        (from, size, exactCount) => sb.from(t.name).select("*", exactCount ? { count: "exact" } : {})
+          .order(t.pk, { ascending: true }).range(from, from + size - 1),
+        t.pk, initialSize,
       );
-      if (from === 0) expected = pages[0].count;
-      let shortPage = false;
-      for (const pg of pages) {
-        if (pg.error) {
-          if (pg.error.code === "PGRST205" || pg.error.code === "42P01") missingTableCodes.set(t.name, pg.error.code);
-          return { rows, warning: `-- ⚠ ${t.name}: ${pg.error.message}` };
-        }
-        const got = (pg.data as Record<string, unknown>[]) ?? [];
-        rows.push(...got.map(row => t.name === "profiles" ? { ...row, password_display: "" } : row));
-        if (got.length < 1000) {
-          shortPage = true;
-          break;
-        }
-      }
-      if (shortPage) break;
+      return { rows: t.name === "profiles" ? rows.map(row => ({ ...row, password_display: "" })) : rows };
+    } catch (error) {
+      const e = error as {code?:string;message?:string};
+      if(e.code === "PGRST205" || e.code === "42P01") missingTableCodes.set(t.name, e.code);
+      return { rows: [], warning: `-- ⚠ ${t.name}: ${e.message ?? "Table read failed"}` };
     }
-    if (expected !== null && expected !== rows.length) return { rows, warning: `-- ${t.name}: row count changed or pagination was truncated (${rows.length}/${expected}); retry backup` };
-    return { rows };
   }
 
   async function gatherWorker() {
@@ -465,7 +456,7 @@ export async function generateBackupSql(
       tablesDone++;
     }
   }
-  await Promise.all(Array.from({ length: Math.min(3, BACKUP_TABLES.length) }, () => gatherWorker()));
+  await Promise.all(Array.from({ length: Math.min(2, BACKUP_TABLES.length) }, () => gatherWorker()));
   // A brand-new optional feature must not stop existing scheduled backups BEFORE its SQL is installed.
   // Both tables must be explicitly absent AND the migration marker must be absent.
   // A permission failure, partial migration or any failure AFTER installation still aborts strictly.

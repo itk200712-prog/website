@@ -341,7 +341,7 @@ export async function GET() {
   return json({
     ok: true,
     serverConfigured: true,
-    backupRevision: "mega-quota-failover-v3",
+    backupRevision: "adaptive-pages-mega-failover-v4",
     serverTime: new Date().toISOString(),
     cronReady: Boolean(secrets.cronSecret),
     megaConfigured: await restGet('backup_secrets?select=key,value&key=in.('+[MEGA_ACCOUNTS_KEY,'mega_email','mega_password'].join(',')+')',SERVICE_KEY).then(rows=>{try{return readMegaAccounts((rows??[]) as {key:string;value:string}[]).some(a=>a.enabled&&a.password);}catch{return false;}}),

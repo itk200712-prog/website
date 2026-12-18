@@ -78,6 +78,8 @@ class FakeDB {
   uploads: string[] = [];
   deletes: string[] = [];
   missingTables = new Set<string>();
+  timeoutAbove = new Map<string,number>();
+  pageReads:{table:string;from:number;size:number}[]=[];
   failTable = ''; failList = false; failDownload = ''; failUpload = ''; failWrite = ''; truncateTable = '';
   restoreAllowed = true; areaSchemaReady = true; gazetteAccessReady = true; notificationEmailReady = true; rpcCalls: string[] = [];
   rpc = async (name:string) => {
@@ -105,6 +107,10 @@ class FakeDB {
       then: (resolve: any, reject: any) => Promise.resolve().then(() => {
         if (db.missingTables.has(table)) return { data: null, count: null, error: { code: 'PGRST205', message: 'fixture table missing' } };
         if (table === db.failTable || (mode === 'upsert' && table === db.failWrite)) return { data: null, count: null, error: { message: 'fixture permission denied' } };
+        if(mode==='select'&&db.timeoutAbove.has(table)){
+          db.pageReads.push({table,from,size:end-from+1});
+          if(end-from+1>db.timeoutAbove.get(table)!)return {data:null,count:null,error:{code:'57014',message:'canceling statement due to statement timeout'}};
+        }
         let rows = db.tables.get(table) ?? [];
         if (mode === 'delete') { db.deletes.push(table); db.tables.set(table, []); return { error: null, data: [] }; }
         if (mode === 'upsert') {
@@ -532,6 +538,21 @@ try {
   source.failList = true; await assert.rejects(generateBackupSql(progress, source as any, 'https://fixture-site.invalid'), /listing failed/); source.failList = false; pass('Storage permissions/listing failure aborts full export');
   source.failDownload = encodedKey; await assert.rejects(generateBackupSql(progress, source as any, 'https://fixture-site.invalid', { readMedia: reader }), /media .*download denied/); source.failDownload = ''; pass('Photo download failure aborts export; never silently skips or substitutes stale cached photos');
   source.truncateTable = 'member_rows'; await assert.rejects(generateBackupSql(progress, source as any, 'https://fixture-site.invalid'), /pagination was truncated/); source.truncateTable = ''; pass('Server page-size truncation is detected by exact row count');
+  const originalStatusRows=source.tables.get('backup_file_runs')!;
+  const adaptiveRuns=Array.from({length:281},(_,i)=>({...structuredClone(originalStatusRows[0]),id:`${String(i).padStart(8,'0')}-2222-4222-8222-aaaaaaaaaaaa`}));
+  source.tables.set('backup_file_runs',adaptiveRuns);
+  source.timeoutAbove.set('backup_file_runs',1);source.timeoutAbove.set('member_rows',100);
+  try{
+    const adaptive=await generateBackupSql(progress,source as any,'https://fixture-site.invalid',{readMedia:reader});
+    assert.equal(adaptive.tableCounts.member_rows,FIXTURE_ROWS);assert.equal(adaptive.tableCounts.backup_file_runs,281);
+    assert.deepEqual(source.pageReads.filter(p=>p.table==='backup_file_runs').slice(0,3).map(p=>[p.from,p.size]),[[0,10],[0,1],[1,1]]);
+    assert.deepEqual(source.pageReads.filter(p=>p.table==='member_rows').slice(0,3).map(p=>[p.from,p.size]),[[0,1000],[0,100],[100,100]]);
+    const adaptiveTarget=new FakeDB('https://backup-target.invalid');
+    await restoreBackup(parseBackupSql(adaptive.sql).filter(row=>row.table==='backup_file_runs'),progress,{client:adaptiveTarget as any,onlyTables:['backup_file_runs']});
+    assert.deepEqual(adaptiveTarget.tables.get('backup_file_runs'),adaptiveRuns);
+    assert.equal(adaptiveTarget.deletes.length,0);assert.equal(adaptiveTarget.uploads.length,0);
+  }finally{source.tables.set('backup_file_runs',originalStatusRows);source.timeoutAbove.clear();source.pageReads=[];}
+  pass('Actual full SQL builder survives register/inventory statement timeouts, captures every row and restores all 281 nested backup-file histories without deleting existing protected data');
   // Smaller rows for ZIP/XLSX fixture tests; no real Excel uploads occur.
   source.tables.set('member_rows', source.tables.get('member_rows')!.slice(0, 2));
   const zipOptions = { client: source as any, assetBaseUrl: 'https://fixture-site.invalid', cronSecret: 'dummy-cron', readMedia: reader };

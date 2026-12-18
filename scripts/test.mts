@@ -1517,7 +1517,7 @@ ok("schedule: පළවෙනි backup = **Save කරපු වේලාවෙ
 const cronSqlSample = sched.buildCronSql("https://example.vercel.app/", "s3cr3t");
 ok("schedule: cron SQL = every 15 min to fixed production route with dynamically read secret + bucket",
   cronSqlSample.includes("*/15 * * * *") &&
-  cronSqlSample.includes("https://website-blond-eta-94.vercel.app/api/scheduled-backup") &&
+  cronSqlSample.includes("https://panduwasnuwarampcs.vercel.app/api/scheduled-backup") &&
   cronSqlSample.includes("'x-backup-secret',secret") && !cronSqlSample.includes("s3cr3t") &&
   cronSqlSample.includes("storage.buckets") &&
   readFileSync(join(root, "supabase/scheduled-backup.sql"), "utf8").includes("mpcs-auto-backup-check"));

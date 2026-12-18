@@ -25,6 +25,7 @@ await db.exec(sql);
 let passed = 0;
 const pass = (name: string) => { passed++; console.log('PASS '+name); };
 assert.equal((await db.query('select * from cron.job')).rows.length,1);
+assert.equal((await db.query('select * from net.calls')).rows.length,0);
 pass('Single SQL installer parses and executes in real embedded PostgreSQL (cron/HTTP extensions mocked)');
 await db.exec(sql);
 assert.equal((await db.query('select * from cron.job')).rows.length,1);
@@ -35,7 +36,7 @@ await db.exec(`update public.backup_secrets set value='bbbbbbbbbbbbbbbbbbbbbbbbb
 assert.equal((await db.query('select * from net.calls order by id desc')).rows[0].headers['x-backup-secret'], 'b'.repeat(48));
 pass('Every dispatch reads the current private secret; rotation works without rewriting cron SQL');
 const dispatch = (await db.query('select * from net.calls order by id desc')).rows[0];
-assert.equal(dispatch.url,'https://website-blond-eta-94.vercel.app/api/scheduled-backup');
+assert.equal(dispatch.url,'https://panduwasnuwarampcs.vercel.app/api/scheduled-backup');
 assert.equal(dispatch.timeout_milliseconds,300000);
 assert.deepEqual(dispatch.body,{});
 assert(!(await db.query('select command from cron.job')).rows.some((r:any) => r.command.includes('bbbb')));
