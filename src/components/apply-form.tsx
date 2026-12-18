@@ -96,7 +96,7 @@ export function ApplyForm() {
         <h2 className="mt-4 text-2xl font-extrabold text-slate-900">{t.applyPage.success}</h2>
         <p className="text-slate-500 mt-2 text-sm">
           {lang === "si"
-            ? "Admin → Membership Applications පැනලයෙන් ඔබේ අයදුම්පත සමාලෝචනය කරනු ලැබේ."
+            ? "ඔබේ අයදුම්පත සමිතියේ පරිපාලකවරයෙකු විසින් පරීක්ෂා කරනු ලැබේ."
             : "Your application will be reviewed from the Admin → Membership Applications panel."}
         </p>
       </div>
@@ -221,7 +221,7 @@ export function ApplyForm() {
                 const f = e.target.files?.[0] ?? null;
                 setFileObj(f);
                 setFileName(f?.name ?? "");
-                setUpMsg(f ? "✅ තෝරාගත්තා — submit කරාම upload වේ" : "");
+                setUpMsg(f ? "✅ ගොනුව තෝරාගෙන ඇත. අයදුම්පත ඉදිරිපත් කරන විට එය උඩුගත වේ." : "");
               }}
             />
             <div className="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-700 flex items-center justify-center mx-auto">

@@ -60,7 +60,7 @@ export function SiteFooter() {
     ["/businesses/rural-bank", "Rural Banking", "ග්‍රාමීය බැංකු"],
     ["/membership/members", "Member Details", "සාමාජික විස්තර"],
     ["/membership/voters", "Eligible Voters", "ඡන්දදායකයින්"],
-    ["/membership/apply", "Apply for Membership", "සාමාජිකත්වය අයදුම්"],
+    ["/membership/apply", "Apply for Membership", "සාමාජිකත්වයට අයදුම් කරන්න"],
     ["/board", "Board of Directors", "අධ්‍යක්ෂ මණ්ඩලය"],
     ["/gallery", "Photo Gallery", "ඡායාරූප"],
     ["/gazettes", "Gazette Library", "ගැසට් පුස්තකාලය"],

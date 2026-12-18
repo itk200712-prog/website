@@ -152,7 +152,7 @@ function LinkedText({ text, inverted = false }: { text: string; inverted?: boole
 }
 
 const ACTIONS = [
-  { key: "find", en: "Find Member", si: "සාමාජික සොයන්න", icon: Search },
+  { key: "find", en: "Find Member", si: "සාමාජිකයෙකු සොයන්න", icon: Search },
   { key: "fuel", en: "Fuel Prices", si: "ඉන්ධන මිල", icon: Fuel },
   { key: "news", en: "News", si: "නිවේදන හා පුවත්", icon: Newspaper },
   { key: "gallery", en: "Gallery", si: "ගැලරිය", icon: Images },
@@ -164,7 +164,7 @@ const ACTIONS = [
 ] as const;
 
 /** ප්‍රධාන මෙනුව — greeting / help පිළිතුරු යටතේ එන shortcut බොත්තම් */
-const MENU_CHIPS_SI = ["සාමාජික සොයන්න", "කාර්යාල දුරකථන", "ඇමතුමක් ඉල්ලන්න", "සජීවී චැට්"];
+const MENU_CHIPS_SI = ["සාමාජිකයෙකු සොයන්න", "කාර්යාල දුරකථන", "ඇමතුමක් ඉල්ලන්න", "සජීවී චැට්"];
 const MENU_CHIPS_EN = ["Find Member", "Office Phones", "Request a Call", "Live Chat"];
 const QUICK_ACTIONS = ACTIONS.filter(a => (["find", "office", "contact", "live"] as readonly string[]).includes(a.key));
 
@@ -521,16 +521,16 @@ export function LiveChat() {
           from: "bot",
           bold: responseSi ? "⏳ ඔබේ ඉල්ලීම ලැබී ඇත" : "⏳ Your request has been received",
           text: responseSi
-            ? "නිලධාරියෙක් join වුණු ගමන් මෙතැන කොළ පාට දැනුම්දීමක් එනවා — ඒ බොත්තම ඔබලා Live Chat එකට එන්න පුළුවන්. කරුණාකර ටිකක් රැඳී සිටින්න."
+            ? "නිලධාරියෙකු සම්බන්ධ වූ විට මෙහි දැනුම්දීමක් පෙන්වයි. එහි බොත්තම භාවිතයෙන් සජීවී සංවාදයට එක් විය හැක. කරුණාකර මඳක් රැඳී සිටින්න."
             : "As soon as an officer joins, a green button will appear here — tap it to enter the live chat. Please hang tight a moment.",
         });
         return;
       }
       push({
         from: "bot",
-        bold: responseSi ? "🔒 Live Chat එක පටන් ගන්නේ නිලධාරියෙක් join වුණාමයි" : "🔒 Live chat starts when an officer joins",
+        bold: responseSi ? "🔒 නිලධාරියෙකු සම්බන්ධ වූ පසු සජීවී සංවාදය ආරම්භ වේ" : "🔒 Live chat starts when an officer joins",
         text: responseSi
-          ? "මෙතැනින් කෙලින්ම chat පටන් ගන්න බෑ. මුලින් පහතින් ඔබේ විස්තර එවන්න — අපේ නිලධාරියෙක් join වුණු ගමන් ඔබට දැනුම් දීලා Live Chat එක unlock කරනවා."
+          ? "සංවාදය ආරම්භ කිරීමට පහතින් ඔබේ තොරතුරු යවන්න. නිලධාරියෙකු සම්බන්ධ වූ විට ඔබට දැනුම් දී සජීවී සංවාදය විවෘත කරනු ලැබේ."
           : "You can't start chatting from here directly. First send your details below — the moment our officer joins, we'll notify you and unlock the live chat.",
       });
       void runAction("contact", responseSi);
@@ -1092,7 +1092,7 @@ export function LiveChat() {
       from: "bot",
       bold: si ? "🪪 සාමාජිකත්වය සඳහා අයදුම් කරන්න" : "🪪 Apply for Membership",
       text: si
-        ? "පහත බොත්තමෙන් අයදුම්පත් පිටුවට යන්න. පින්තූර 3ක් සහ අත්සන් කළ පිටපතක් සූදානම් කරගන්න."
+        ? "පහත බොත්තමෙන් අයදුම්පත් පිටුවට යන්න. එහි උපදෙස් අනුව නිල මුද්‍රාව සහ අත්සන සහිත අයදුම්පත සූදානම් කරගන්න."
         : "Open the application form below. Keep your photo and signed copy ready.",
       card: "apply",
     });
@@ -1174,7 +1174,7 @@ export function LiveChat() {
       from: "bot",
       bold: responseSi ? "✅ ඉල්ලීම යවන ලදි" : "✅ Request sent",
       text: responseSi
-        ? `ඔබේ ඉල්ලීම කාර්යාලයේ Live Chat ලැයිස්තුවට සුරැකුණා.\n${mailAccepted>0?'නිලධාරි email දැනුම්දීම SMTP සේවය භාරගෙන ඇත; inbox ලැබීම තහවුරු නැහැ.':'Email දැනුම්දීම තහවුරු කළ නොහැක; ඉල්ලීම සුරැකී ඇත.'}\n\nනිලධාරියෙකු ලබාගත හැකි විට ඔබට කතා කරනු ඇත. වහාම ඇමතුමක් ලැබෙන බව සහතික කළ නොහැක.`
+        ? `ඔබේ ඉල්ලීම කාර්යාලයේ Live Chat ලැයිස්තුවට සුරැකුණා.\n${mailAccepted>0?'නිලධාරියාට යැවූ දැනුම්දීම SMTP සේවය භාරගෙන ඇත. එය ලබන්නාගේ තැපැල් පෙට්ටියට ලැබුණු බව තහවුරු කර නොමැත.':'විද්‍යුත් තැපැල් දැනුම්දීම තහවුරු කළ නොහැකි නමුත් ඉල්ලීම සුරැකී ඇත.'}\n\nනිලධාරියෙකු ලබාගත හැකි විට ඔබට කතා කරනු ඇත. වහාම ඇමතුමක් ලැබෙන බව සහතික කළ නොහැක.`
         : `Your request was saved to the office Live Chat list.\n${mailAccepted>0?'The officer email notification was accepted by SMTP; inbox delivery is unconfirmed.':'Email notification is unconfirmed; your request remains saved.'}\n\nAn officer can contact you when available. An immediate callback is not guaranteed.`,
       card: "waiting",
       ref,
@@ -1375,7 +1375,7 @@ export function LiveChat() {
     try {
       await createAnonClient().rpc("chat_close", {
         p_session: sessionKey,
-        p_note: si ? "පැමිණිල්ල අවසන් කළා" : "Chat ended by visitor",
+        p_note: si ? "සංවාදය අවසන් කළා" : "Chat ended by visitor",
       });
     } catch {
       /* RPC not created yet — ප්‍රශ්නයක් නෑ */
@@ -1400,7 +1400,7 @@ export function LiveChat() {
     if (!body || !sessionKey || liveBusy) return;
     // 🔒 නිලධාරියෙක් join වී නැත්නම් පණිවිඩ යැවිය නොහැකියි
     if (!canUseLiveChat(liveStatus)) {
-      setLiveErr(si ? "🔒 නිලධාරියෙක් join වන තුරු පණිවිඩ යැවිය නොහැකිය" : "🔒 You can send messages once an officer joins");
+      setLiveErr(si ? "🔒 නිලධාරියෙකු සම්බන්ධ වන තෙක් පණිවිඩ යැවිය නොහැක" : "🔒 You can send messages once an officer joins");
       return;
     }
     setLiveUsed(true);
@@ -1483,7 +1483,7 @@ export function LiveChat() {
       text: responseSi
         ? "නිලධාරි සේවා වේලාව තුළ “Contact Live Chat” බොත්තමෙන් අපිට කියන්න පුළුවන්.\n📞 දැන්ම කතා කරන්න ඕන නම්: " + SITE.phones[0]
         : "During officer service hours you can use the “Contact Live Chat” button.\n📞 To talk right now: " + SITE.phones[0],
-      chips: responseSi ? ["කාර්යාල වේලාවන්", "සාමාජික සොයන්න"] : ["Office hours", "Find Member"],
+      chips: responseSi ? ["කාර්යාල වේලාවන්", "සාමාජිකයෙකු සොයන්න"] : ["Office hours", "Find Member"],
     });
     void logEvent("decline_officer", "", 0, sessionRef.current);
   }
@@ -1686,7 +1686,7 @@ export function LiveChat() {
         convoRef.current.pendingKnowledge={ids:result.alternatives.map(e=>e.id),labels:result.alternatives.map(e=>(rsi?e.title_si:e.title_en).slice(0,54)),si:rsi};
         push({
           from: "bot",
-          bold: rsi ? "🤔 මේවායින් කෝකද අදහස් කළේ?" : "🤔 Which one did you mean?",
+          bold: rsi ? "🤔 ඔබ අදහස් කළේ පහත කුමන කරුණද?" : "🤔 Which one did you mean?",
           text: result.alternatives
             .map((entry, i) => `${i + 1}. ${rsi ? entry.title_si : entry.title_en}`)
             .join("\n"),
@@ -1887,16 +1887,16 @@ export function LiveChat() {
             from: "bot",
             bold: row.full_name || "",
             text: si
-              ? `✅ සාමාජික අංකය: ${row.member_no ?? row.voter_no}\n📇 ජා.හැ.අංකය: ${row.nic || "—"}\n🏠 ලිපිනය: ${row.address || "—"}\n📮 තැපැල් ලිපිනය: ${row.postal_address || "—"}\n👤 ස්ත්‍රී/පුරුෂ: ${row.gender || "—"}`
+              ? `✅ සාමාජික අංකය: ${row.member_no ?? row.voter_no}\n📇 ජා.හැ.අංකය: ${row.nic || "—"}\n🏠 ලිපිනය: ${row.address || "—"}\n📮 තැපැල් ලිපිනය: ${row.postal_address || "—"}\n👤 ස්ත්‍රී පුරුෂ භාවය: ${row.gender || "—"}`
               : `✅ Member No: ${row.member_no ?? row.voter_no}\n📇 NIC: ${row.nic || "—"}\n🏠 Address: ${row.address || "—"}\n📮 Postal: ${row.postal_address || "—"}\n👤 Gender: ${row.gender || "—"}`,
-            chips: si ? ["සාමාජික සොයන්න", "ව්‍යාපාර කළමනාකරුවන්"] : ["Find Member", "Business Managers"],
+            chips: si ? ["සාමාජිකයෙකු සොයන්න", "ව්‍යාපාර කළමනාකරුවන්"] : ["Find Member", "Business Managers"],
           });
           void logEvent("member_no", key, 1, sessionRef.current);
         } else {
           push({
             from: "bot",
             text: si ? `❌ ${key} අංකයට සාමාජික විස්තර හමු නොවීය. (උදා: 41/01)` : `❌ No member found for ${key}. (e.g. 41/01)`,
-            chips: si ? ["සාමාජික සොයන්න"] : ["Find Member"],
+            chips: si ? ["සාමාජිකයෙකු සොයන්න"] : ["Find Member"],
           });
         }
       } catch {
@@ -1948,7 +1948,7 @@ export function LiveChat() {
       if (identityIntent === "website_admin_contact") {
         push({
           from: "bot",
-          bold: rsi ? "👤 වෙබ් අඩවි Admin" : "👤 Website Admin",
+          bold: rsi ? "👤 වෙබ් අඩවි පරිපාලක" : "👤 Website Admin",
           text: rsi
             ? `මේ වෙබ් අඩවියේ Admin: ${BAYMAX_CREATOR_NAME_SI}\n📞 දුරකථන අංකය: ${BAYMAX_CREATOR_PHONE}`
             : `Website Admin: ${BAYMAX_CREATOR_NAME}\n📞 Phone: ${BAYMAX_CREATOR_PHONE}`,
@@ -2113,7 +2113,7 @@ export function LiveChat() {
             from: "bot",
             bold: rsi ? "🧭 මට ඔබට උදව් කරන්න පුළුවන් දෑ" : "🧭 Here's how I can help",
             text: rsi
-              ? "ඔබට නිදහසේ අහන්න පුළුවන් — සමිතිය ගැන: “සභාපතිගේ නම”, “සාමාජිකත්වයට අයදුම් කරන්නේ කොහොමද?” · සාමාන්‍ය දැනුම: “සීගිරිය කොහෙද තියෙන්නේ?”\nඅංශයක නමක් හෝ keyword එකක් විතරක් වුණත් ඇති — “Maliban”, “පොහොර”, “රක්ෂණය”, “සුපර් මාර්කට්”.\n🔎 සාමාජික සොයන්න — නම/NIC/සාමාජික අංකය (උදා: 41/01)\n⛽ ඉන්ධන මිල · 📰 පුවත් · 🖼️ ගැලරිය\n🏢 ව්‍යාපාර, ශාඛා, කළමනාකරුවන් සහ දුරකථන\n📞 නිලධාරියෙකුගේ ඇමතුමක් ඉල්ලන්න"
+              ? "ඔබට නිදහසේ අහන්න පුළුවන් — සමිතිය ගැන: “සභාපතිගේ නම”, “සාමාජිකත්වයට අයදුම් කරන්නේ කොහොමද?” · සාමාන්‍ය දැනුම: “සීගිරිය කොහෙද තියෙන්නේ?”\nඅංශයක නමක් හෝ keyword එකක් විතරක් වුණත් ඇති — “Maliban”, “පොහොර”, “රක්ෂණය”, “සුපර් මාර්කට්”.\n🔎 සාමාජිකයෙකු සොයන්න — නම/NIC/සාමාජික අංකය (උදා: 41/01)\n⛽ ඉන්ධන මිල · 📰 පුවත් · 🖼️ ගැලරිය\n🏢 ව්‍යාපාර, ශාඛා, කළමනාකරුවන් සහ දුරකථන\n📞 නිලධාරියෙකුගේ ඇමතුමක් ඉල්ලන්න"
               : "You can ask me freely — about the society: “chairman name”, “How do I become a member?” · general knowledge: “Where is Sigiriya?”\nA single division keyword also works — “Maliban”, “fertilizer”, “insurance” or “supermarket”.\n🔎 Find a member — name / NIC / member No. (e.g. 41/01)\n⛽ Fuel prices · 📰 News · 🖼️ Gallery\n🏢 Businesses, branches, managers and phone numbers\n📞 Request a call from an officer",
             chips: [...menuChips, rsi ? "ඇමතුමක් ඉල්ලන්න" : "Request a Call"],
           });
@@ -2286,7 +2286,7 @@ export function LiveChat() {
       return;
     }
     if (emailRaw && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailRaw)) {
-      setMsgErr(si ? "Email එක වැරදියි — නැවත පරීක්ෂා කරන්න." : "That email looks invalid — please check it.");
+      setMsgErr(si ? "විද්‍යුත් තැපැල් ලිපිනය වලංගු නොවේ. නැවත පරීක්ෂා කරන්න." : "That email looks invalid — please check it.");
       return;
     }
     setSending(true);
@@ -2684,9 +2684,9 @@ export function LiveChat() {
                                       from: "bot",
                                       bold: si ? "👤 සම්පූර්ණ විස්තර" : "👤 Full details",
                                       text: si
-                                        ? `සාමාජික අංකය: ${r.member_no || "—"}\n👤 නම: ${r.full_name || "—"}\n📇 NIC: ${r.nic || "—"}\n🏠 ලිපිනය: ${r.address || "—"}\n📮 තැපැල් ලිපිනය: ${r.postal_address || "—"}\n⚧ ස්ත්‍රී/පුරුෂ: ${r.gender || "—"}\n📁 ගොනුව: ${r.file_name || "—"}`
+                                        ? `සාමාජික අංකය: ${r.member_no || "—"}\n👤 නම: ${r.full_name || "—"}\n📇 NIC: ${r.nic || "—"}\n🏠 ලිපිනය: ${r.address || "—"}\n📮 තැපැල් ලිපිනය: ${r.postal_address || "—"}\n⚧ ස්ත්‍රී පුරුෂ භාවය: ${r.gender || "—"}\n📁 ගොනුව: ${r.file_name || "—"}`
                                         : `Member No: ${r.member_no || "—"}\n👤 Name: ${r.full_name || "—"}\n📇 NIC: ${r.nic || "—"}\n🏠 Address: ${r.address || "—"}\n📮 Postal: ${r.postal_address || "—"}\n⚧ Gender: ${r.gender || "—"}\n📁 File: ${r.file_name || "—"}`,
-                                      chips: si ? ["සාමාජික සොයන්න", "සජීවී චැට්"] : ["Find Member", "Live Chat"],
+                                      chips: si ? ["සාමාජිකයෙකු සොයන්න", "සජීවී චැට්"] : ["Find Member", "Live Chat"],
                                     });
                                   }}
                                   className="w-full rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-left hover:border-indigo-300 hover:bg-white transition"
@@ -2975,7 +2975,7 @@ export function LiveChat() {
                       : `🟢 ${agentName || "An officer"} is connected`
                     : liveStatus === "closed"
                       ? si
-                        ? "මේ chat එක අවසන් වී ඇත"
+                        ? "මෙම සංවාදය අවසන් වී ඇත"
                         : "This chat has ended"
                       : liveOfficeClosed
                         ? si
@@ -3000,7 +3000,7 @@ export function LiveChat() {
                     }
                   }}
                   className="ml-auto shrink-0 rounded-lg px-1.5 py-0.5 hover:bg-black/5"
-                  title={soundOn ? (si ? "ශබ්දය on" : "Sound on") : si ? "ශබ්දය off" : "Sound off"}
+                  title={soundOn ? (si ? "ශබ්දය ක්‍රියාත්මකයි" : "Sound on") : si ? "ශබ්දය අක්‍රියයි" : "Sound off"}
                 >
                   {soundOn ? <Bell size={12} /> : <BellOff size={12} />}
                 </button>
@@ -3019,10 +3019,10 @@ export function LiveChat() {
                           : `🕘 It's difficult to connect you with a live officer at this time. Please reconnect ${nextLiveOpenPhrase}. Until then, you can leave a note via the “Message” tab.`
                       : sessionActive
                         ? si
-                          ? "ඔබේ ඉල්ලීම අපේ කාර්යාලයට ලැබී ඇත ✅ නිලධාරියෙක් සම්බන්ධ වුණු ගමන් මෙම chat එක unlock වෙනවා — ඒ මොහොතේ ඔබට දැනුම් දෙනවා."
+                          ? "ඔබේ ඉල්ලීම අපගේ කාර්යාලයට ලැබී ඇත ✅ නිලධාරියෙකු සම්බන්ධ වූ විට සංවාදය විවෘත කර ඔබට දැනුම් දෙනු ලැබේ."
                           : "Your request has reached our office ✅ This chat will unlock the moment an officer joins — we'll notify you then."
                         : si
-                          ? "🔒 මෙතැනින් කෙලින්ම chat කරන්න බෑ. නිලධාරියෙක් සම්බන්ධ කරගන්න පහත බොත්තමෙන් Baymax හරහා ඇමතුමක් ඉල්ලන්න — නිලධාරියා join වුණාම මෙම chat එක unlock වෙනවා."
+                          ? "🔒 නිලධාරියෙකු හා සම්බන්ධ වීමට පහත බොත්තමෙන් Baymax හරහා ඇමතුමක් ඉල්ලන්න. නිලධාරියා සම්බන්ධ වූ පසු මෙම සංවාදය විවෘත වේ."
                           : "🔒 You can't chat from here directly. Use the button below to request a call via Baymax — this chat unlocks when an officer joins."}
                   </div>
                 )}
@@ -3070,11 +3070,11 @@ export function LiveChat() {
                   </div>
                   <button
                     onClick={() => {
-                      if (confirm(si ? "ඔබේ chat එක සහ history ඉවත් කරන්නද?" : "Clear this chat and your history?")) void endChat();
+                      if (confirm(si ? "ඔබේ සංවාදය සහ එහි ඉතිහාසය ඉවත් කරන්නද?" : "Clear this chat and your history?")) void endChat();
                     }}
                     className="mt-1.5 inline-flex items-center gap-1.5 rounded-xl bg-slate-800 px-3.5 py-1.5 text-[11px] font-extrabold text-white hover:bg-slate-900"
                   >
-                    <Trash2 size={12} /> {si ? "Chat clear කරන්න" : "Clear chat"}
+                    <Trash2 size={12} /> {si ? "සංවාද ඉතිහාසය ඉවත් කරන්න" : "Clear chat"}
                   </button>
                 </div>
               )}
@@ -3083,14 +3083,14 @@ export function LiveChat() {
 
               <div className="shrink-0 border-t border-slate-200 bg-white p-2.5">
                 <div className="mb-1.5 flex items-center justify-between">
-                  <span className="text-[9px] text-slate-400">{si ? "ඔබේ chat history ඔබේ උපාංගයේ පමණයි" : "Your chat history stays on your device"}</span>
+                  <span className="text-[9px] text-slate-400">{si ? "ඔබේ සංවාද ඉතිහාසය මෙම උපාංගයේ පමණක් පෙන්වයි" : "Your chat history stays on your device"}</span>
                   {clearable && liveStatus !== "closed" && (
                   <button
                     onClick={() => {
-                      if (confirm(si ? "chat එක සම්පූර්ණයෙන්ම අවසන් කරන්නද? ඔබේ history ඉවත් වේ." : "End this chat completely? Your history will be cleared.")) void endChat();
+                      if (confirm(si ? "සංවාදය සම්පූර්ණයෙන්ම අවසන් කරන්නද? ඔබේ සංවාද ඉතිහාසය ඉවත් වේ." : "End this chat completely? Your history will be cleared.")) void endChat();
                     }}
                     className="flex items-center gap-1 rounded-lg bg-rose-50 px-2 py-1 text-[9.5px] font-extrabold text-rose-600 hover:bg-rose-100"
-                    title={si ? "chat එක අවසන් කරන්න" : "End chat"}
+                    title={si ? "සංවාදය අවසන් කරන්න" : "End chat"}
                   >
                     <X size={10} /> {si ? "Chat clear" : "Clear chat"}
                   </button>
@@ -3128,7 +3128,7 @@ export function LiveChat() {
                   </button>
                 </div>
                 <div className="mt-1 text-center text-[9px] text-slate-400">
-                  {si ? "නිලධාරියෙක් සම්බන්ධ වූ පසු පිළිතුරු මෙතනම පේනවා" : "Officer replies appear right here"}
+                  {si ? "නිලධාරියෙකු සම්බන්ධ වූ පසු පිළිතුරු මෙහි පෙන්වයි" : "Officer replies appear right here"}
                 </div>
                   </>
                 ) : (
@@ -3137,7 +3137,7 @@ export function LiveChat() {
                       {liveOfficeClosed || (sessionActive && liveStatus !== "closed") ? <Clock size={13} /> : <Lock size={13} />}
                       {liveStatus === "closed" && !liveOfficeClosed
                         ? si
-                          ? "මේ chat එක අවසන් වී ඇත"
+                          ? "මෙම සංවාදය අවසන් වී ඇත"
                           : "This chat has ended"
                         : liveOfficeClosed
                           ? si
@@ -3145,10 +3145,10 @@ export function LiveChat() {
                             : "Live Chat is closed now"
                         : sessionActive
                           ? si
-                            ? "නිලධාරියෙක් join වෙන තුරු රැඳී සිටින්න"
+                            ? "නිලධාරියෙකු සම්බන්ධ වන තෙක් රැඳී සිටින්න"
                             : "Waiting for an officer to join"
                           : si
-                            ? "Live Chat එක තවම පටන් අරගෙන නෑ"
+                            ? "සජීවී සංවාදය තවම ආරම්භ වී නොමැත"
                             : "Live chat hasn't started yet"}
                     </div>
                     <p className="mt-1 text-[10.5px] leading-relaxed text-amber-700">
@@ -3158,7 +3158,7 @@ export function LiveChat() {
                           : `It's difficult to connect you with a live officer at this time. Please reconnect ${nextLiveOpenPhrase}. Until then, you can leave a message below.`
                         : sessionActive && liveStatus !== "closed"
                         ? si
-                          ? "ඔබේ ඉල්ලීම කාර්යාලයට ලැබී ඇත. නිලධාරියෙක් join වුණු ගමන් මෙතැනින් කෙලින්ම කතා කරන්න පුළුවන් — ඔබට ශබ්ද දැනුම්දීමකුත් එනවා."
+                          ? "ඔබේ ඉල්ලීම කාර්යාලයට ලැබී ඇත. නිලධාරියෙකු සම්බන්ධ වූ විට මෙතැනින් සංවාදය ආරම්භ කළ හැක. ඒ බව ශබ්ද දැනුම්දීමකින් ද දන්වනු ලැබේ."
                           : "Your request is with our office. The moment an officer joins, you can chat right here — you'll get a sound notification too."
                         : si
                           ? "මෙතැනින් කෙලින්ම පණිවිඩ යැවිය නොහැකියි. නිලධාරියෙක් සම්බන්ධ කරගන්න Baymax හරහා ඇමතුමක් ඉල්ලන්න."
@@ -3187,7 +3187,7 @@ export function LiveChat() {
           ) : (
             <form onSubmit={submitMessage} className="flex-1 overflow-y-auto bg-slate-50 p-3.5 space-y-2.5">
               <div className="rounded-xl bg-indigo-50 border border-indigo-100 px-3 py-2 text-[11px] text-indigo-800 font-semibold">
-                {si ? "📨 ඔබේ පණිවිඩය අපේ කාර්යාල inbox එකට යැවෙන අතර අපට email එකකුත් ලැබේ." : "📨 Your message goes to our office inbox and is emailed to us right away."}
+                {si ? "📨 ඔබේ පණිවිඩය කාර්යාලයේ පණිවිඩ අංශයට යොමු කෙරේ. විද්‍යුත් තැපැල් දැනුම්දීමක් යැවීමට ද උත්සාහ කෙරේ." : "📨 Your message goes to our office inbox and is emailed to us right away."}
               </div>
               <div>
                 <label className="text-[10px] font-bold uppercase tracking-wide text-slate-500">{si ? "නම" : "Name"} *</label>

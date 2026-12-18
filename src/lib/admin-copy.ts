@@ -8,11 +8,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "⚠ Log මකන්න පුළුවන් superadmin ලාට විතරයි": {
     "en": "⚠ Only superadmins can delete log",
-    "si": "⚠ ලොගය මකා දැමිය හැක්කේ සුපිරි පරිපාලකයින්ට පමණි"
+    "si": "⚠ ක්‍රියා සටහන් මකා දැමිය හැක්කේ ප්‍රධාන පරිපාලකයින්ට පමණි"
   },
   "මේ log entry එක ({0} — {1}) මකන්නද?": {
     "en": "Delete this log entry ({0} — {1})?",
-    "si": "මෙම ලොග් සටහන මකන්න ({0} — {1})?"
+    "si": "මෙම ක්‍රියා සටහන මකන්නද ({0} — {1})?"
   },
   "⚠ මකන්න බැරි වුණා — අවසර නැති වෙන්න පුළුවන් (schema.sql එක අලුත්ද බලන්න)": {
     "en": "⚠ Could not delete — permission may be lost (check if schema.sql is up to date)",
@@ -24,7 +24,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "✅ Log entry එක මැකුණා": {
     "en": "✅ The log entry has been deleted",
-    "si": "✅ ලඝු සටහන මකා ඇත"
+    "si": "✅ ක්‍රියා සටහන මකා ඇත"
   },
   "⚠ මකන්න බැරි වුණා — network එක බලලා ආයෙත් උත්සාහ කරන්න": {
     "en": "⚠ Failed to delete — check the network and try again",
@@ -32,7 +32,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "දැනට පෙන්වමින් තියෙන log entries {0}ම මකන්නද? මේක ආපසු ගන්න බෑ.": {
     "en": "Delete the currently displayed log entries {0}? This cannot be taken back.",
-    "si": "දැනට පෙන්වන ලොග් සටහන් {0} මකන්නද? මේක ආපහු ගන්න බෑ."
+    "si": "දැනට පෙන්වන ක්‍රියා සටහන් {0} මකන්නද? මෙම ක්‍රියාව ආපසු හැරවිය නොහැක."
   },
   "{0} activity log entries deleted": {
     "en": "{0} activity log entries deleted",
@@ -84,11 +84,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   ".txt download + log delete — superadmin පමණි": {
     "en": "Download text and delete logs — superadministrator only",
-    "si": "පෙළ බාගත කර ලොග මකන්න - සුපිරි පරිපාලක පමණි"
+    "si": "ක්‍රියා සටහන් බාගත කිරීම සහ මකා දැමීම — ප්‍රධාන පරිපාලකයින්ට පමණි"
   },
   "Log entries නෑ": {
     "en": "No activity entries",
-    "si": "ක්‍රියාකාරකම් ඇතුළත් කිරීම් නොමැත"
+    "si": "තවම ක්‍රියා සටහන් නොමැත"
   },
   "admins ලා දේවල් කරන විට මෙතන සටහන් වේ": {
     "en": "Administrator activity will appear here",
@@ -96,7 +96,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "මේ entry එක මකන්න (superadmin only)": {
     "en": "Delete this entry (superadministrator only)",
-    "si": "මෙම ප්‍රවේශය මකන්න (සුපිරි පරිපාලක පමණි)"
+    "si": "මෙම ක්‍රියා සටහන මකන්න (ප්‍රධාන පරිපාලකයින්ට පමණි)"
   },
   "Registered Members": {
     "en": "Registered Members",
@@ -152,7 +152,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "⚠ වෙනත් admin ගිණුම් edit කරන්න පුළුවන් Original Super Admin ට විතරයි": {
     "en": "⚠ Only Original Super Admin can edit other admin accounts",
-    "si": "⚠ අනෙකුත් පරිපාලක ගිණුම් සංස්කරණය කළ හැක්කේ මුල් සුපිරි පරිපාලකයාට පමණි"
+    "si": "⚠ අනෙකුත් පරිපාලක ගිණුම් සංස්කරණය කළ හැක්කේ මුල් ප්‍රධාන පරිපාලකයාට පමණි"
   },
   "✅ Administrator updated": {
     "en": "✅ Administrator updated",
@@ -160,11 +160,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "⚠ Super Admin ගිණුම් හදන්න පුළුවන් Original Super Admin ට විතරයි": {
     "en": "⚠ Only Original Super Admin can create Super Admin accounts",
-    "si": "⚠ සුපිරි පරිපාලක ගිණුම් සෑදිය හැක්කේ මුල් සුපිරි පරිපාලකයෙකුට පමණි"
+    "si": "⚠ ප්‍රධාන පරිපාලක ගිණුම් සෑදිය හැක්කේ මුල් ප්‍රධාන පරිපාලකයෙකුට පමණි"
   },
   "⚠ Session එක නැති වෙලා — නැවත sign in වෙලා try කරන්න": {
     "en": "⚠ Session lost — sign in again and try",
-    "si": "⚠ සැසිය අහිමි විය — නැවත පුරනය වී උත්සාහ කරන්න"
+    "si": "⚠ සැසිය අහිමි විය — නැවත පිවිසී උත්සාහ කරන්න"
   },
   "⚠ මේ email/NIC එකෙන් ගිණුමක් දැනටමත් තියෙනවා — කිසි දෙයක් වෙනස් කළේ නෑ": {
     "en": "⚠ Already have an account with this email/NIC — nothing changed",
@@ -192,19 +192,19 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "✅ Administrator created — දැන් NIC + password එකෙන් login වෙනවා!": {
     "en": "✅ Administrator created — now login with NIC + password!",
-    "si": "✅ පරිපාලක තනන ලදී - දැන් NIC + මුරපදය සමඟින් පුරනය වන්න!"
+    "si": "✅ පරිපාලක ගිණුම සාදා ඇත. දැන් ජාතික හැඳුනුම්පත් අංකය සහ මුරපදය භාවිතයෙන් පිවිසිය හැක."
   },
   "⚠ Admin එක හැදුණා — නමුත් Supabase \"Confirm email\" ON නිසා login නැවතෙනවා! Dashboard: Authentication → Providers → Email → Confirm email OFF කරන්න": {
     "en": "⚠ Admin created — but login stops because Supabase \"Confirm email\" is ON! Dashboard: Turn OFF Authentication → Providers → Email → Confirm email",
-    "si": "⚠ පරිපාලක තනන ලදී — නමුත් Supabase \"තහවුරු කිරීමේ විද්‍යුත් තැපෑල\" ක්‍රියාත්මක නිසා ලොගින් වීම නතර වේ! උපකරණ පුවරුව: සත්‍යාපනය අක්‍රිය කරන්න → සපයන්නන් → විද්‍යුත් තැපෑල → විද්‍යුත් තැපෑල තහවුරු කරන්න"
+    "si": "⚠ පරිපාලක ගිණුම සාදා ඇත. එහෙත් Supabase හි Email confirmation සැකසුම නිසා පිවිසීම අවහිර විය හැක. හිමිකරු විසින් Authentication → Providers → Email → Confirm email සැකසුම පරීක්ෂා කළ යුතුය."
   },
   "⚠ Original Super Admin ගිණුම මකන්න බෑ": {
     "en": "⚠ Original Super Admin account cannot be deleted",
-    "si": "⚠ මුල් සුපිරි පරිපාලක ගිණුම මකා දැමිය නොහැක"
+    "si": "⚠ මුල් ප්‍රධාන පරිපාලක ගිණුම මකා දැමිය නොහැක"
   },
   "⚠ Admin ගිණුම් මකන්න පුළුවන් Original Super Admin ට විතරයි": {
     "en": "⚠ Only Original Super Admin can delete Admin accounts",
-    "si": "⚠ පරිපාලක ගිණුම් මකා දැමිය හැක්කේ මුල් සුපිරි පරිපාලකයාට පමණි"
+    "si": "⚠ පරිපාලක ගිණුම් මකා දැමිය හැක්කේ මුල් ප්‍රධාන පරිපාලකයාට පමණි"
   },
   "\"{0}\" ගේ admin ගිණුම ({1}) සම්පූර්ණයෙන්ම මකන්නද? Login එකත් නැති වෙනවා.": {
     "en": "Completely delete admin account ({1}) of \"{0}\"? The login will also be lost.",
@@ -248,7 +248,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Admin කෙනෙක්ට අවශ්‍ය sections පමණක් තෝරන්න. වෙනත් admin ගිණුම් edit/delete කරන්න පුළුවන් මුල සිටම සිටි ⭐ Original Super Admin ට විතරයි.": {
     "en": "Choose the sections this administrator needs. Only the original root superadministrator can edit or delete other administrator accounts.",
-    "si": "මෙම පරිපාලකයාට අවශ්‍ය කොටස් තෝරන්න. වෙනත් පරිපාලක ගිණුම් සංස්කරණය කිරීම හෝ මකා දැමීම කළ හැක්කේ මුල් මූල සුපිරි පරිපාලකයාට පමණි."
+    "si": "මෙම පරිපාලකයාට ප්‍රවේශය දිය යුතු අංශ තෝරන්න. වෙනත් පරිපාලක ගිණුම් සංස්කරණය හෝ මකා දැමීම කළ හැක්කේ මුල් ප්‍රධාන පරිපාලකයාට පමණි."
   },
   "btn btn-primary": {
     "en": "btn btn-primary",
@@ -280,7 +280,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "වෙනත් admin ගිණුම් edit කරන්න පුළුවන් Original Super Admin ට විතරයි": {
     "en": "Only the original root superadministrator can edit other administrator accounts",
-    "si": "අනෙකුත් පරිපාලක ගිණුම් සංස්කරණය කළ හැක්කේ මුල් මූල සුපිරි පරිපාලකයාට පමණි"
+    "si": "අනෙකුත් පරිපාලක ගිණුම් සංස්කරණය කළ හැක්කේ මුල් ප්‍රධාන පරිපාලකයාට පමණි"
   },
   "Remove": {
     "en": "Remove",
@@ -288,7 +288,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Original Super Admin ගිණුම මකන්න බෑ": {
     "en": "Original Super Admin account cannot be deleted",
-    "si": "මුල් සුපිරි පරිපාලක ගිණුම මකා දැමිය නොහැක"
+    "si": "මුල් ප්‍රධාන පරිපාලක ගිණුම මකා දැමිය නොහැක"
   },
   "Admin ගිණුම් මකන්න පුළුවන් Original Super Admin ට විතරයි": {
     "en": "Admin accounts can be deleted only by Original Super Admin",
@@ -340,11 +340,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "— Original Super Admin ට විතරයි": {
     "en": "— Original Super Admin only",
-    "si": "— මුල් සුපිරි පරිපාලක පමණි"
+    "si": "— මුල් ප්‍රධාන පරිපාලක පමණි"
   },
   "🔒 Role එක වෙනස් කරන්න පුළුවන් Original Super Admin ට විතරයි.": {
     "en": "🔒 Only the original root superadministrator can change roles.",
-    "si": "🔒 භූමිකාවන් වෙනස් කළ හැක්කේ මුල් මූල සුපිරි පරිපාලකයාට පමණි."
+    "si": "🔒 භූමිකාවන් වෙනස් කළ හැක්කේ මුල් ප්‍රධාන පරිපාලකයාට පමණි."
   },
   "Login Email * (NIC@members.mpcs.lk)": {
     "en": "Login Email * (NIC@members.mpcs.lk)",
@@ -368,7 +368,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "කිසිවක් නොතෝරා තැබුවොත් full access ලැබේ. උදාහරනයක් ලෙස \"Board of Directors\" පමණක් තෝරා ඇති admin කෙනෙකුට board details edit කිරීම පමණක් හැක.": {
     "en": "If you don't select anything, you get full access. For example, an admin who only selects \"Board of Directors\" can only edit board details.",
-    "si": "ඔබ කිසිවක් තෝරා නොගන්නේ නම්, ඔබට සම්පූර්ණ ප්‍රවේශය ලැබේ. උදාහරණයක් ලෙස, \"අධ්‍යක්ෂ මණ්ඩලය\" පමණක් තෝරන පරිපාලකයෙකුට කළ හැක්කේ පුවරු විස්තර පමණි."
+    "si": "කිසිදු අංශයක් තෝරා නොගතහොත් මෙම පරිපාලකයාට සම්පූර්ණ ප්‍රවේශය ලැබේ. උදාහරණයක් ලෙස, \"අධ්‍යක්ෂ මණ්ඩලය\" පමණක් තේරුවහොත් එම අංශයේ තොරතුරු පමණක් සංස්කරණය කළ හැක."
   },
   "btn btn-outline": {
     "en": "btn btn-outline",
@@ -412,7 +412,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Business පිටුවල උඩ background / watermark image එකයි, animate වෙලා පේන product images ටිකයි මෙතැනින් හදන්න.": {
     "en": "Manage the background watermark and animated product images for each business page.",
-    "si": "එක් එක් ව්‍යාපාරික පිටුව සඳහා පසුබිම් ජල සලකුණ සහ සජීවිකරණ නිෂ්පාදන රූප කළමනාකරණය කරන්න."
+    "si": "එක් එක් ව්‍යාපාර පිටුවේ පසුබිම් දියසලකුණ සහ සජීවිකරණයට යොදාගන්නා නිෂ්පාදන රූප කළමනාකරණය කරන්න."
   },
   "Business Page Animation Settings": {
     "en": "Business Page Animation Settings",
@@ -508,7 +508,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Background image එකක් දැම්මම ඒක මේ කොටසේ — මුළු පිටුවේම — පිටිපස්සේ watermark එකක් වගේ පේනවා.": {
     "en": "When you put a background image, it looks like a watermark behind this section — the whole page.",
-    "si": "ඔබ පසුබිම් රූපයක් තැබූ විට, එය මෙම කොටස පිටුපස ජල සලකුණක් ලෙස පෙනේ - මුළු පිටුවම."
+    "si": "පසුබිම් රූපය මෙම කොටස ඇතුළු මුළු පිටුවටම දියසලකුණක් ලෙස දිස්වේ."
   },
   "Background / Watermark Image": {
     "en": "Background / Watermark Image",
@@ -556,7 +556,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "අඩු අගයක් = watermark එක ලාවට පේනවා. වැඩි අගයක් = තදින් පේනවා. අකුරු කියවන්න බැරි තරමට තද වෙන්නේ නැති වෙන්න උපරිමය සීමා කරලා තියෙනවා.": {
     "en": "Low value = watermark is visible. A higher value = more visible. The maximum has been limited so that the letters are not too hard to read.",
-    "si": "අඩු අගය = දිය සලකුණ දිස්වේ. ඉහළ අගයක් = වඩාත් දෘශ්‍යමාන වේ. අකුරු කියවීමට අපහසු නොවන පරිදි උපරිමය සීමා කර ඇත."
+    "si": "අගය වැඩි කළ විට දියසලකුණ වඩා පැහැදිලිව දිස්වේ. පෙළ කියවීමට බාධා නොවන ලෙස උපරිම අගය සීමා කර ඇත."
   },
   "Animated Product Images (": {
     "en": "Animated Product Images (",
@@ -576,7 +576,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Enter": {
     "en": "Enter",
-    "si": "ඇතුලත් කරන්න"
+    "si": "ඇතුළත් කරන්න"
   },
   "or paste product image URL": {
     "en": "or paste product image URL",
@@ -624,11 +624,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "⚠ Application මකන්න පුළුවන් superadmin ට විතරයි": {
     "en": "⚠ Only superadmin can delete application",
-    "si": "⚠ යෙදුම මකා දැමිය හැක්කේ superadmin හට පමණි"
+    "si": "⚠ අයදුම්පත් මකා දැමිය හැක්කේ ප්‍රධාන පරිපාලකයාට පමණි"
   },
   "මේ application එක ({0} — {1}) මකන්නද? මේක ආපසු ගන්න බෑ.": {
     "en": "Delete this application ({0} — {1})? This cannot be taken back.",
-    "si": "මෙම යෙදුම මකන්න ({0} - {1})? මේක ආපහු ගන්න බෑ."
+    "si": "මෙම අයදුම්පත මකන්නද ({0} - {1})? මෙම ක්‍රියාව ආපසු හැරවිය නොහැක."
   },
   "application {0} deleted": {
     "en": "application {0} deleted",
@@ -636,7 +636,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "✅ Application එක මැකුණා": {
     "en": "✅ The application has been deleted",
-    "si": "✅ යෙදුම මකා ඇත"
+    "si": "✅ අයදුම්පත මකා ඇත"
   },
   "Membership Applications Management": {
     "en": "Membership Applications Management",
@@ -716,11 +716,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Pending Review": {
     "en": "Pending Review",
-    "si": "පොරොත්තු සමාලෝචනය"
+    "si": "සමාලෝචනය බලාපොරොත්තුවෙන්"
   },
   "Awaiting admin decision": {
     "en": "Awaiting admin decision",
-    "si": "පරිපාලක තීරණය බලාපොරොත්තුවෙන්"
+    "si": "පරිපාලක තීරණයක් බලාපොරොත්තුවෙන්"
   },
   "Approved": {
     "en": "Approved",
@@ -748,7 +748,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Refreshed": {
     "en": "Refreshed",
-    "si": "නැවුම් කරන ලදී"
+    "si": "නැවත පූරණය කළා"
   },
   "No applications found": {
     "en": "No applications found",
@@ -800,7 +800,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "අයදුම්පතේ ඡායාරූපය බලන්න": {
     "en": "View application photograph",
-    "si": "යෙදුම් ඡායාරූපය බලන්න"
+    "si": "අයදුම්පතේ ඡායාරූපය බලන්න"
   },
   "View": {
     "en": "View",
@@ -852,7 +852,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Application එක මකන්න (superadmin only)": {
     "en": "Delete application (superadministrator only)",
-    "si": "යෙදුම මකන්න (සුපිරි පරිපාලක පමණි)"
+    "si": "අයදුම්පත මකන්න (ප්‍රධාන පරිපාලකයින්ට පමණි)"
   },
   "Delete": {
     "en": "Delete",
@@ -876,7 +876,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Live diagnostics ලබාගත නොහැකි වුණා — superadmin session / server configuration බලන්න": {
     "en": "Live diagnostics could not be obtained — see superadmin session / server configuration",
-    "si": "සජීවී රෝග විනිශ්චය ලබා ගත නොහැකි විය - superadmin සැසිය / සේවාදායක වින්‍යාසය බලන්න"
+    "si": "සජීවී පද්ධති පරීක්ෂණ තොරතුරු ලබාගත නොහැක. ප්‍රධාන පරිපාලක සැසිය සහ සේවාදායක සැකසුම් පරීක්ෂා කරන්න."
   },
   "මේ Backup History සටහන මකන්නද? {0} මෙයින් මැකෙන්නේ history සටහන විතරයි — MEGA/Supabase එකේ තියෙන ZIP file එක මැකෙන්නේ නෑ.": {
     "en": "Delete this backup history record? {0} This only deletes the history record — the ZIP file in MEGA/Supabase is not deleted.",
@@ -904,7 +904,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "⚠ MEGA email එක දාන්න": {
     "en": "⚠ Put the MEGA email",
-    "si": "⚠ MEGA ඊමේල් එක දාන්න"
+    "si": "⚠ MEGA ගිණුමේ විද්‍යුත් තැපැල් ලිපිනය ඇතුළත් කරන්න"
   },
   "⚠ MEGA password එක දාන්න": {
     "en": "⚠ Enter the MEGA password",
@@ -936,7 +936,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "✅ Save වුණා — Scheduled auto-backup එක off කරලා": {
     "en": "✅ Saved — Scheduled auto-backup is turned off",
-    "si": "✅ සුරකින ලදී - උපලේඛනගත ස්වයංක්‍රීය උපස්ථය අක්‍රිය කර ඇත"
+    "si": "✅ සුරැකුණා. නියමිත ස්වයංක්‍රීය උපස්ථය අක්‍රිය කර ඇත."
   },
   "✅ අලුත් secret එක save කර database timer repair කළා. Timer එක සෑම tick එකකම අලුත් secret එක කියවයි.": {
     "en": "✅ Saved the new secret and repaired the database timer. The timer reads the new secret at every tick.",
@@ -956,7 +956,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Content-Type": {
     "en": "Content-Type",
-    "si": "අන්තර්ගත-වර්ගය"
+    "si": "Content-Type"
   },
   "✅ Backup හරි · {0} · {1}{2} → {3}{4}": {
     "en": "✅ Backup OK · {0} · {1}{2} → {3}{4}",
@@ -984,7 +984,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "⚠ ලිපිනයක් දාලා නෑ — Admin → Emails → “Auto Backup Reports” එකේ email එකක් add කරලා Save කරන්න": {
     "en": "⚠ No address left — Add an email in Admin → Emails → “Auto Backup Reports” and save",
-    "si": "⚠ ලිපිනයක් ඉතිරිව නැත — පරිපාලක → ඊමේල් → “ස්වයං උපස්ථ වාර්තා” තුළ විද්‍යුත් තැපෑලක් එක් කර සුරකින්න"
+    "si": "⚠ ලබන්නෙකුගේ ලිපිනයක් සුරැකී නැත. පරිපාලක → විද්‍යුත් තැපැල් → ස්වයංක්‍රීය උපස්ථ වාර්තා යටතේ ලිපිනයක් එක් කර සුරකින්න."
   },
   "Supabase (TEST)": {
     "en": "Supabase (TEST)",
@@ -1012,7 +1012,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "⚠ backup_secrets table එක නෑ — පහත SQL block එක run කරන්න": {
     "en": "⚠ The backup_secrets table does not exist — run the following SQL block",
-    "si": "⚠ backup_secrets වගුව නොපවතී - පහත SQL වාරණ ධාවනය කරන්න"
+    "si": "⚠ backup_secrets වගුව නොමැත. පහත SQL කොටස හිමිකරු විසින් පරීක්ෂා කර ධාවනය කළ යුතුය."
   },
   "⚠ Download password එක වැරදියි ❌": {
     "en": "⚠ Download password is wrong ❌",
@@ -1060,7 +1060,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "ZIP එකේ database.sql නෑ": {
     "en": "ZIP does not have database.sql",
-    "si": "ZIP සතුව database.sql නැත"
+    "si": "ZIP ගොනුවේ database.sql නොමැත"
   },
   "manifest.json is corrupt — import stopped": {
     "en": "manifest.json is corrupt — import stopped",
@@ -1072,7 +1072,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "⚠ Manifest hash එක ගැළපෙන්නේ නෑ — file එක වෙනස් වී/corrupt වී තියෙන්න පුළුවන්! පරිස්සමින්.": {
     "en": "⚠ Manifest hash doesn't match — file may have changed/corrupted! Be careful.",
-    "si": "⚠ මැනිෆෙස්ට් හැෂ් නොගැලපේ - ගොනුව වෙනස් වී/දූෂිත වී තිබිය හැක! ප්රවේසම් වන්න."
+    "si": "⚠ මැනිෆෙස්ට් හැෂ් නොගැළපේ - ගොනුව වෙනස් වී/දූෂිත වී තිබිය හැක! ප්‍රවේශම් වන්න."
   },
   "(⚠ මේක අලුත් format v{0} එකක් — site එක update කරලා නම් වඩා හොඳයි)": {
     "en": "(⚠ This is a new format v{0} — better if the site is updated)",
@@ -1080,7 +1080,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "· ⚠ site design files වල hash ගැළපෙන්නේ නෑ — ඒ files වෙනස් වී තියෙන්න පුළුවන්!": {
     "en": "· ⚠ The hashes of the site design files do not match — those files may have changed!",
-    "si": "· ⚠ අඩවි නිර්මාණ ගොනු වල හැෂ් නොගැලපේ — එම ගොනු වෙනස් වී තිබිය හැක!"
+    "si": "· ⚠ අඩවි නිර්මාණ ගොනු වල හැෂ් නොගැළපේ — එම ගොනු වෙනස් වී තිබිය හැක!"
   },
   "ℹ️ manifest.json නෑ — පරණ (format v1) backup එකක් විය හැක. Import කළ හැක, නමුත් hash verify කරන්න බෑ.": {
     "en": "ℹ️ No manifest.json — may be an old (format v1) backup. Can import, but cannot verify hash.",
@@ -1252,7 +1252,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "මෙම පහසුකම භාවිතා කළ හැක්කේ superadmin ගිණුමට පමණයි.": {
     "en": "Only a superadministrator can use this feature.",
-    "si": "මෙම විශේෂාංගය භාවිතා කළ හැක්කේ සුපිරි පරිපාලකයෙකුට පමණි."
+    "si": "මෙම විශේෂාංගය භාවිතා කළ හැක්කේ ප්‍රධාන පරිපාලකයෙකුට පමණි."
   },
   "මුලු site එකම එක් ZIP එකක් ලෙස (data + schema + images + login passwords) හෝ backup එකකින් restore කරන්න": {
     "en": "Export application data, source, schema, images and encrypted Auth recovery; or restore a trusted backup.",
@@ -1392,7 +1392,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "එකක් පෙන්වනවා (tables/rows ගණන + manifest verify). තහවුරු කළාට පස්සේ විතරයි restore වෙන්නේ.": {
     "en": "is displayed (number of tables/rows + manifest verify). It will be restored only after confirmation.",
-    "si": "දර්ශණය වේ (වගු/පේළි ගණන + මැනිෆෙස්ට් සත්‍යාපනය). එය යථා තත්ත්වයට පත් කරනු ලබන්නේ තහවුරු කිරීමෙන් පසුව පමණි."
+    "si": "දර්ශනය වේ (වගු/පේළි ගණන + මැනිෆෙස්ට් සත්‍යාපනය). එය යථා තත්ත්වයට පත් කරනු ලබන්නේ තහවුරු කිරීමෙන් පසුව පමණි."
   },
   "Import Password": {
     "en": "Import Password",
@@ -1408,7 +1408,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "(encrypted backup එකක් නම් විතරයි — save කර ඇති එක ඉබේම පිරේ)": {
     "en": "(only if it is an encrypted backup — the saved one will be filled automatically)",
-    "si": "(එය සංකේතාත්මක උපස්ථයක් නම් පමණි - සුරකින ලද එක ස්වයංක්‍රීයව පුරවනු ලැබේ)"
+    "si": "(එය සංකේතනය කළ උපස්ථයක් නම් පමණි - සුරකින ලද එක ස්වයංක්‍රීයව පුරවනු ලැබේ)"
   },
   "🔒 backup එක encrypt කළ password එක": {
     "en": "🔒 Password used to encrypt this backup",
@@ -1448,7 +1448,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "මෙය read-only check එකකි. Backup එකක් run කරන්නේ හෝ sample email එකක් යවන්නේ නැහැ. සැබෑ run සඳහා Scheduled card එකේ Test Run භාවිත කරන්න.": {
     "en": "This is a read-only check. Does not run a backup or send a sample email. Use Test Run on Scheduled card for actual run.",
-    "si": "මෙය කියවීමට පමණක් වන චෙක්පතකි. උපස්ථයක් ධාවනය නොකරයි හෝ ආදර්ශ විද්‍යුත් තැපෑලක් යවන්නේ නැත. සැබෑ ධාවනය සඳහා කාලසටහන්ගත කාඩ්පත මත පරීක්ෂණ ධාවනය භාවිතා කරන්න."
+    "si": "මෙය කියවීමට පමණක් වන පරීක්ෂාවකි. උපස්ථයක් සාදන්නේ හෝ පරීක්ෂණ විද්‍යුත් තැපෑලක් යවන්නේ නැත. සැබෑ උපස්ථයක් පරීක්ෂා කිරීමට කාලසටහන් කොටසේ පරීක්ෂණ ධාවනය භාවිත කරන්න."
   },
   "Schedule:": {
     "en": "Schedule:",
@@ -1456,7 +1456,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Enabled · every {0}h": {
     "en": "Enabled · every {0}h",
-    "si": "සක්‍රීයයි · පැය {0}කට වරක්"
+    "si": "සක්‍රියයි · පැය {0}කට වරක්"
   },
   "Disabled": {
     "en": "Disabled",
@@ -1488,11 +1488,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "NOT active ⚠": {
     "en": "NOT active ⚠",
-    "si": "සක්‍රීය නැත ⚠"
+    "si": "සක්‍රිය නැත ⚠"
   },
   "Installed and active ✓": {
     "en": "Installed and active ✓",
-    "si": "ස්ථාපිතයි සහ සක්‍රීයයි ✓"
+    "si": "ස්ථාපිතයි සහ සක්‍රියයි ✓"
   },
   "· Last HTTP:": {
     "en": "· Last HTTP:",
@@ -1644,7 +1644,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "· ⚠ hash ගැළපෙන්නේ නෑ!": {
     "en": "· ⚠ Hash doesn't match!",
-    "si": "· ⚠ Hash නොගැලපේ!"
+    "si": "· ⚠ Hash නොගැළපේ!"
   },
   "· ℹ️ hash නෑ": {
     "en": "· ℹ️ No hash",
@@ -1788,7 +1788,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "අලුත් encrypted backups වලට මෙයයි යොදන්නේ. වෙනස් කළාට පරණ backups වල පරණ password එකමයි ඕනේ.": {
     "en": "This applies to new encrypted backups. The old password of the old backups should be the same even if changed.",
-    "si": "මෙය නව සංකේතාත්මක උපස්ථ සඳහා අදාළ වේ. පරණ බැකප් වල පරණ පාස්වර්ඩ් එක වෙනස් කලත් එකම වෙන්න ඕන."
+    "si": "මෙම වෙනස්කම අදාළ වන්නේ ඉදිරියේදී සාදන සංකේතනය කළ උපස්ථවලට පමණි. පැරණි උපස්ථයක් විවෘත කිරීමට එය සෑදීමේදී භාවිත කළ මුරපදයම අවශ්‍ය වේ."
   },
   "Backup ENCRYPTION password changed": {
     "en": "Backup ENCRYPTION password changed",
@@ -1916,7 +1916,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "backup ZIP එකට එනවද කියා මෙතනින් බලන්න. සංඛ්‍යා පෙන්වන්නේ": {
     "en": "comes in the backup ZIP. The numbers show",
-    "si": "උපස්ථ ZIP තුළ පැමිණේ. සංඛ්යා පෙන්නුම් කරයි"
+    "si": "උපස්ථ ZIP තුළ පැමිණේ. සංඛ්‍යා පෙන්නුම් කරයි"
   },
   "දැන් site එකේ තියෙන ඇත්ත ගාණ": {
     "en": "is the actual number on the site now",
@@ -1956,11 +1956,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "AUTO ON": {
     "en": "AUTO ON",
-    "si": "ස්වයංක්‍රීයව සක්‍රීයයි"
+    "si": "ස්වයංක්‍රීයව සක්‍රියයි"
   },
   "AUTO OFF": {
     "en": "AUTO OFF",
-    "si": "ස්වයංක්‍රීයව අක්‍රීයයි"
+    "si": "ස්වයංක්‍රීයව අක්‍රියයි"
   },
   "දවසට පැය කීයකට වරක්ද": {
     "en": "How many hours a day?\nSelect",
@@ -2000,7 +2000,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Save කරපු වේලාවෙන් ඊළඟ පැයෙන් පටන් ගෙන පැය": {
     "en": "Hours starting from the next hour after the saved time",
-    "si": "පැය ඉතිරි කර ගත් වේලාවෙන් පසු ඊළඟ පැයෙන් ආරම්භ වේ"
+    "si": "කාලසටහන සුරැකූ පසු එළඹෙන පැයේ ආරම්භයේ සිට ක්‍රියාත්මක වේ"
   },
   "කට වරක් ඉබේම ගනී": {
     "en": "is automatically taken once",
@@ -2008,7 +2008,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "දවසට පැය කීයකට වරක්ද?": {
     "en": "Backup interval in hours?",
-    "si": "උපස්ථ කාල පරතරය පැය වලින්ද?"
+    "si": "උපස්ථ අතර කාල පරතරය (පැය)"
   },
   "පැය": {
     "en": "hrs",
@@ -2016,7 +2016,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "24න් බෙදෙන ගාණක් තෝරන්න (1, 2, 3, 4, 6, 8, 12, 24)": {
     "en": "Select a number that is divisible by 24 (1, 2, 3, 4, 6, 8, 12, 24)",
-    "si": "24 න් බෙදිය හැකි අංකයක් තෝරන්න (1, 2, 3, 4, 6, 8, 12, 24)"
+    "si": "24 ඉතිරි නොමැතිව බෙදෙන අගයක් තෝරන්න (1, 2, 3, 4, 6, 8, 12, 24)"
   },
   "ඊළඟට යන වෙලාවන්": {
     "en": "Next times",
@@ -2048,7 +2048,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "private “backups” bucket එකට (site එක ඇතුළේම copy එකක්)": {
     "en": "to the private “backups” bucket (a copy inside the site)",
-    "si": "පුද්ගලික “බැකප්” බාල්දියට (අඩවිය තුළ පිටපතක්)"
+    "si": "පුද්ගලික backups ගබඩාවට (අඩවිය සඳහා වෙනම පිටපතක්)"
   },
   "MEGA එකටත් දාන්න": {
     "en": "Upload to MEGA",
@@ -2100,7 +2100,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "(auto login හිරවෙනවා). Password එක superadmin ලට විතරක් පෙනෙන රහස් තැනක save වෙනවා; ආයෙත් සම්පූර්ණයෙන් පෙන්වන්නේ නෑ.": {
     "en": "(auto login gets stuck). The password is saved in a secret place that only superadmin can see; It will not show completely again.",
-    "si": "(ස්වයං පුරනය වීම හිරවෙයි). රහස්පදය සුරකිනු ලබන්නේ සුපිරි පරිපාලකයෙකුට පමණක් දැකිය හැකි රහසිගත ස්ථානයක ය; එය නැවත සම්පූර්ණයෙන්ම නොපෙන්වයි."
+    "si": "(ස්වයං පිවිසීම හිරවෙයි). රහස්පදය සුරකිනු ලබන්නේ ප්‍රධාන පරිපාලකයෙකුට පමණක් දැකිය හැකි රහසිගත ස්ථානයක ය; එය නැවත සම්පූර්ණයෙන්ම නොපෙන්වයි."
   },
   "MEGA email එක": {
     "en": "MEGA email",
@@ -2248,7 +2248,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "· තාම එකක්වත් ගිහින් නෑ": {
     "en": "· Not one has gone yet",
-    "si": "· තාම එකෙක්වත් ගිහින් නෑ"
+    "si": "· තවම උපස්ථයක් ක්‍රියාත්මක වී නැත"
   },
   "අන්තිම scheduled එක: {0} ({1})": {
     "en": "Last Scheduled: {0} ({1})",
@@ -2436,7 +2436,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Display Order (Rank)": {
     "en": "Display Order (Rank)",
-    "si": "දර්ශන අනුපිළිවෙළ"
+    "si": "පෙන්වන අනුපිළිවෙළ"
   },
   "Qualifications / Honors": {
     "en": "Qualifications / Honors",
@@ -2692,7 +2692,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Coop City Branch {0}": {
     "en": "Coop City Branch {0}",
-    "si": "සමුපකාර නගර ශාඛාව {0}"
+    "si": "සමූපකාර නගර ශාඛාව {0}"
   },
   "Branch {0}": {
     "en": "Branch {0}",
@@ -2780,7 +2780,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Our Coop City & Mini Coop City Branch Settings": {
     "en": "Our Coop City & Mini Coop City Branch Settings",
-    "si": "සමුපකාර නගර සහ කුඩා සමුපකාර නගර ශාඛා සැකසුම්"
+    "si": "කෝප් සිටි සහ මිනි කෝප් සිටි ශාඛා සැකසුම්"
   },
   "Rural Bank Branch Network Settings": {
     "en": "Rural Bank Branch Network Settings",
@@ -2792,7 +2792,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Add up to 5 branches with an optional branch photo. They appear as ordered cards above Department Contact & Inquiries on the Coop City page.": {
     "en": "Add up to 5 branches with an optional branch photo. They appear as ordered cards above Department Contact & Inquiries on the Coop City page.",
-    "si": "විකල්ප ඡායාරූපයක් සමඟ ශාඛා පහක් දක්වා එක් කරන්න. සමුපකාර නගර පිටුවේ අංශ සම්බන්ධතා සහ විමසීම්වලට ඉහළින් ඒවා පිළිවෙළට පෙන්වයි."
+    "si": "විකල්ප ඡායාරූපයක් සමඟ ශාඛා පහක් දක්වා එක් කරන්න. සමූපකාර නගර පිටුවේ අංශ සම්බන්ධතා සහ විමසීම්වලට ඉහළින් ඒවා පිළිවෙළට පෙන්වයි."
   },
   "Edit, add or delete the branches shown in the Rural Bank branch table. Click Delete on a branch row, then Save Changes.": {
     "en": "Edit, add or delete the branches shown in the Rural Bank branch table. Click Delete on a branch row, then Save Changes.",
@@ -2812,7 +2812,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Add Branch ({0}/{1})": {
     "en": "Add Branch ({0}/{1})",
-    "si": "එකතු කරන්න ශාඛාව ({0}/{1})"
+    "si": "ශාඛාවක් එක් කරන්න ({0}/{1})"
   },
   "Add Branch": {
     "en": "Add Branch",
@@ -2880,7 +2880,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "කළමනාකරුගේ නම": {
     "en": "Manager name",
-    "si": "කළමනාකරු නම"
+    "si": "කළමනාකරුගේ නම"
   },
   "Branch Name (Sinhala)": {
     "en": "Branch Name (Sinhala)",
@@ -2900,7 +2900,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Hot Line": {
     "en": "Hot Line",
-    "si": "හොට් ලයින්"
+    "si": "ක්ෂණික ඇමතුම් අංකය"
   },
   "Branch preview": {
     "en": "Branch preview",
@@ -2988,7 +2988,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Active (Show on Website)": {
     "en": "Active (Show on Website)",
-    "si": "සක්‍රීයයි (වෙබ් අඩවියේ පෙන්වන්න)"
+    "si": "සක්‍රියයි (වෙබ් අඩවියේ පෙන්වන්න)"
   },
   "Display \"NEW\" Badge": {
     "en": "Display \"NEW\" Badge",
@@ -2996,7 +2996,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Display Order": {
     "en": "Display Order",
-    "si": "දර්ශන අනුපිළිවෙළ"
+    "si": "පෙන්වන අනුපිළිවෙළ"
   },
   "field !w-28 !py-2": {
     "en": "field !w-28 !py-2",
@@ -3024,7 +3024,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "btn btn-primary disabled:cursor-wait disabled:opacity-70": {
     "en": "btn btn-primary disabled:cursor-wait disabled:opacity-70",
-    "si": "btn btn-ප්‍රාථමික ආබාධිත: කර්සරය-වේට් අක්‍රිය: පාරාන්ධතාවය-70"
+    "si": "btn btn-ප්‍රාථමික අක්‍රිය: කර්සරය-වේට් අක්‍රිය: පාරාන්ධතාවය-70"
   },
   "Add New Business Division": {
     "en": "Add New Business Division",
@@ -3056,7 +3056,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "e.g. බැංකු කටයුතු හා මූල්‍ය": {
     "en": "e.g. Banking and Finance",
-    "si": "උදා. බැංකු හා මුල්‍ය"
+    "si": "උදා. බැංකු හා මූල්‍ය"
   },
   "e.g. Trusted savings & fast loans": {
     "en": "e.g. Trusted savings & fast loans",
@@ -3116,7 +3116,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Edit Service": {
     "en": "Edit Service",
-    "si": "සංස්කරණ සේවාව"
+    "si": "සේවාව සංස්කරණය කරන්න"
   },
   "Add New Service": {
     "en": "Add New Service",
@@ -3132,11 +3132,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Premier service offered by {0}.": {
     "en": "Premier service offered by {0}.",
-    "si": "{0} විසින් පිරිනමනු ලබන ප්‍රිමියර් සේවාව."
+    "si": "{0} මඟින් සපයනු ලබන සේවාවකි."
   },
   "{0} විසින් සපයනු ලබන ප්‍රමුඛ සේවාවකි.": {
     "en": "is a leading service provided by {0}.",
-    "si": "යනු {0} විසින් සපයනු ලබන ප්‍රමුඛතම සේවාවකි."
+    "si": "{0} මඟින් සපයනු ලබන සේවාවකි."
   },
   "විශ්වාසනීය ගුණාත්මකභාවය, සාමාජික වරප්‍රසාද, සහතික කළ ප්‍රමිතිය": {
     "en": "Trusted quality, member privileges, guaranteed quality",
@@ -3160,7 +3160,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "e.g. Fixed Deposit Scheme": {
     "en": "e.g. Fixed Deposit Scheme",
-    "si": "උදා. ස්ථාවර තැන්පතු යෝජනා ක්රමය"
+    "si": "උදා. ස්ථාවර තැන්පතු යෝජනා ක්‍රමය"
   },
   "Service Title (Sinhala) *": {
     "en": "Service Title (Sinhala) *",
@@ -3204,7 +3204,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Display Order:": {
     "en": "Display Order:",
-    "si": "දර්ශන අනුපිළිවෙළ:"
+    "si": "පෙන්වන අනුපිළිවෙළ:"
   },
   "field !w-24 !py-2": {
     "en": "field !w-24 !py-2",
@@ -3212,7 +3212,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Save Service": {
     "en": "Save Service",
-    "si": "සුරකින්න සේවාව"
+    "si": "සේවාව සුරකින්න"
   },
   "Append to existing list": {
     "en": "Append to existing list",
@@ -3296,7 +3296,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "GENDER": {
     "en": "GENDER",
-    "si": "ස්ත්‍රී / පුරුෂ භාවය"
+    "si": "ස්ත්‍රී පුරුෂ භාවය"
   },
   "file_name, rows": {
     "en": "file_name, rows",
@@ -3316,7 +3316,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "ඡන්ද දායක": {
     "en": "voters",
-    "si": "ඡන්ද දායක"
+    "si": "ඡන්දදායක"
   },
   "⚠ එකම නම තියෙන file(s) මකා අලුත් ඒවා දාන්නද?": {
     "en": "⚠ Delete file(s) with the same name and add new ones?",
@@ -3332,7 +3332,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "{0} — හිස් හෝ අවශ්‍ය columns නැහැ; දත්ත වෙනස් කර නැහැ.": {
     "en": "{0} — empty or no required columns; Data has not been changed.",
-    "si": "{0} - හිස් හෝ අවශ්ය තීරු නැත; දත්ත වෙනස් කර නැත."
+    "si": "{0} - හිස් හෝ අවශ්‍ය තීරු නැත; දත්ත වෙනස් කර නැත."
   },
   "Clearing existing list…": {
     "en": "Clearing existing list…",
@@ -3360,7 +3360,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "\"{0}\" sheet එක මකන්නද? එහි rows {1}ම {2} live ලැයිස්තුවෙන් අයින් වෙනවා. මේක ආපසු ගන්න බෑ.": {
     "en": "Delete \"{0}\" sheet? The rows {1} will be removed from the {2} live list. This cannot be taken back.",
-    "si": "\"{0}\" පත්‍රය මකන්නද? {1} පේළි {2} සජීවී ලැයිස්තුවෙන් ඉවත් කරනු ලැබේ. මේක ආපහු ගන්න බෑ."
+    "si": "\"{0}\" පත්‍රය මකන්නද? {1} පේළි {2} සජීවී ලැයිස්තුවෙන් ඉවත් කරනු ලැබේ. මෙම ක්‍රියාව ආපසු හැරවිය නොහැක."
   },
   "Deleting {0}…": {
     "en": "Deleting {0}…",
@@ -3376,7 +3376,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "{0} එකට upload කරපු sheets {1}ම මකන්නද? Rows {2}ම live ලැයිස්තුවෙන් අයින් වෙනවා. මේක ආපසු ගන්න බෑ.": {
     "en": "{0} uploaded to {1}? Rows {2} are leaving the live list. This cannot be taken back.",
-    "si": "{0} {1} වෙත උඩුගත කළාද? {2} පේළි සජීවී ලැයිස්තුවෙන් ඉවත් වේ. මේක ආපහු ගන්න බෑ."
+    "si": "{0} {1} වෙත උඩුගත කළාද? {2} පේළි සජීවී ලැයිස්තුවෙන් ඉවත් වේ. මෙම ක්‍රියාව ආපසු හැරවිය නොහැක."
   },
   "Deleting all {0} sheets…": {
     "en": "Deleting all {0} sheets…",
@@ -3560,7 +3560,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "· චන්ද හිමියන්": {
     "en": "· Chanda Thero",
-    "si": "· චන්ද හිමි"
+    "si": "· ඡන්ද හිමි"
   },
   "එක් එක් කාරක සභාවේ සාමාජික ලැයිස්තුව Excel ගොනුවක් ලෙස උඩුගත කරන්න. එය Member Number, NIC, FULL NAME, ADDRESS, POSTAL ADDRESS, GENDER යන කොලම වලින් සමන්විත විය යුතුයි. උඩුගත කළ පසු සැබෑ සාමාජික ගණන ස්වයංක්‍රීයව ගණනය වී ප්‍රධාන වෙබ් අඩවියේ පෙන්වයි. Download වලින් එක් එක් ගොනුවේ සාමාජිකයන්ගේ දත්ත සහිත PDF එකක් ලබා ගත හැක.": {
     "en": "Upload the member list of each committee as an Excel file. It should consist of Member Number, NIC, FULL NAME, ADDRESS, POSTAL ADDRESS, GENDER columns. After upload the actual membership count is automatically calculated and displayed on the main website. A PDF with member data of each file is available from Download.",
@@ -3568,7 +3568,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Members Directory Registry (කාරක සභා 52)": {
     "en": "Members Directory Registry (52 Committees)",
-    "si": "සාමාජිකයින් නාමාවලි ලේඛනය (කමිටු 52)"
+    "si": "සාමාජික නාමලේඛනය (කමිටු 52)"
   },
   "Electoral Register / චන්ද හිමි ලැයිස්තුව": {
     "en": "Electoral Register",
@@ -3596,7 +3596,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "MPCS — Test email from Admin → Emails": {
     "en": "MPCS — Test email from Admin → Emails",
-    "si": "සමුපකාර සමිතිය — පරිපාලන විද්‍යුත් තැපැල් පරීක්ෂණය"
+    "si": "සමූපකාර සමිතිය — පරිපාලන විද්‍යුත් තැපැල් පරීක්ෂණය"
   },
   "මෙය පරීක්ෂණ email එකකි — site එකේ notifications දැන් මේ ලිපිනයට එනවා. / This is a test message.": {
     "en": "This is a test email — site notifications are now coming to this address. / This is a test message.",
@@ -3668,7 +3668,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "යවන Gmail ගිණුමේ Google Account → Security →": {
     "en": "Turn",
-    "si": "හැරීම"
+    "si": "ක්‍රියාත්මක කරන්න"
   },
   "2-Step Verification": {
     "en": "2-Step Verification",
@@ -3792,7 +3792,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "From ලිපිනය (හිස් නම් උඩ ලිපිනයම)": {
     "en": "From address (leave blank to use the sender address)",
-    "si": "ලිපිනයෙන් (යවන්නාගේ ලිපිනය භාවිතා කිරීමට හිස්ව තබන්න)"
+    "si": "යවන්නාගේ ලිපිනය (SMTP ගිණුමේ ලිපිනය භාවිත කිරීමට හිස්ව තබන්න)"
   },
   "535 BadCredentials:": {
     "en": "535 BadCredentials:",
@@ -3836,7 +3836,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Test recipient (හිස් නම් sender)": {
     "en": "Test recipient (blank uses the sender)",
-    "si": "පරීක්ෂණ ලබන්නා (හිස් යවන්නා භාවිතා කරයි)"
+    "si": "පරීක්ෂණ ලබන්නාගේ ලිපිනය (හිස්ව තැබුවහොත් යවන්නාගේ ලිපිනය භාවිත වේ)"
   },
   "SMTP settings saved · authentication/inbox verified නොවේ": {
     "en": "SMTP settings saved · authentication/inbox not verified",
@@ -3848,7 +3848,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Google ගිණුම →": {
     "en": "Google Account →\nTurn on",
-    "si": "Google ගිණුම →\nසක්රිය කරන්න"
+    "si": "Google ගිණුම →\nසක්‍රිය කරන්න"
   },
   "Security": {
     "en": "Security",
@@ -3908,7 +3908,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "කාරනා": {
     "en": "matters",
-    "si": "කාරනා"
+    "si": "කාණ්ඩ"
   },
   "එක SMTP sender ගිණුමෙන් එක් එක් recipient වෙත වෙන වෙනම email යවයි. Card එකකට උපරිම ලිපින": {
     "en": "sends email to each recipient separately from the SMTP sender account. Maximum addresses per card",
@@ -3992,7 +3992,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "⏸ Disabled — තාවකාලිකව නෑ": {
     "en": "⏸ Disabled — Temporarily unavailable",
-    "si": "⏸ ආබාධිත - තාවකාලිකව නොමැත"
+    "si": "⏸ අක්‍රිය කර ඇත — තාවකාලිකව ලබාගත නොහැක"
   },
   "🗑️ Removed — ආයෙ add කරන්න පුළුවන්": {
     "en": "🗑️ Removed — can be added again",
@@ -4052,11 +4052,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "⏸ Disable": {
     "en": "⏸ Disable",
-    "si": "⏸ අක්‍රීය කරන්න"
+    "si": "⏸ අක්‍රිය කරන්න"
   },
   "✅ Enable": {
     "en": "✅ Enable",
-    "si": "✅ සක්‍රීය කරන්න"
+    "si": "✅ සක්‍රිය කරන්න"
   },
   "තවම කවුරුත් නෑ — \"Add Member\" එබා ඇතුලත් කරන්න": {
     "en": "No one yet — press \"Add Member\" and enter",
@@ -4172,11 +4172,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "⚠ අවම වශයෙන් තෙල් වර්ගයක ලීටර් ගණනක් දාන්න": {
     "en": "⚠ Put at least one liter of oil",
-    "si": "⚠ තෙල් ලීටර් එකක් වත් දාන්න"
+    "si": "⚠ අවම වශයෙන් එක් ඉන්ධන වර්ගයක ලීටර් ප්‍රමාණය ඇතුළත් කරන්න"
   },
   "✅ Live stock saved — Fuel Station page එකේ F28 members ලට පේනවා": {
     "en": "✅ Live stock saved — can be seen by F28 members on the Fuel Station page",
-    "si": "✅ සජීවී කොටස් සුරකින ලදී - F28 සාමාජිකයින්ට ඉන්ධන පිරවුම්හල් පිටුවේ දැක ගත හැකිය"
+    "si": "✅ වත්මන් ඉන්ධන තොගය සුරැකුණා. F28 ප්‍රවේශය ඇති සාමාජිකයින්ට ඉන්ධන පිරවුම්හල් පිටුවෙන් එය බැලිය හැක."
   },
   "✅ Updated — 24-hour clock එකත් අලුත් වුණා": {
     "en": "✅ Updated — The 24-hour clock was also updated",
@@ -4184,7 +4184,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "මේ live stock entry එක delete කරන්නද?": {
     "en": "Delete this live stock entry?",
-    "si": "මෙම සජීවී කොටස් ප්‍රවේශය මකන්නද?"
+    "si": "වත්මන් ඉන්ධන තොගය පිළිබඳ මෙම සටහන මකන්නද?"
   },
   "Fuel Price Management": {
     "en": "Fuel Price Management",
@@ -4192,7 +4192,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Fuel prices and live stock entries — F28 members ලට පෙනෙන දත්ත": {
     "en": "Fuel prices and live stock records available to F28 members",
-    "si": "ඉන්ධන මිල සහ සජීවී කොටස් වාර්තා F28 සාමාජිකයින්ට ලබා ගත හැකිය"
+    "si": "ඉන්ධන මිල සහ F28 සාමාජිකයින්ට පෙන්වන වත්මන් තොග වාර්තා කළමනාකරණය කරන්න"
   },
   "Today's Fuel Price Management": {
     "en": "Today's Fuel Price Management",
@@ -4236,7 +4236,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "දැනට තියෙන ලීටර් ගණන දාන්න — save කරාම F28 members ලට Fuel Station page එකේ Live Stock & Value විදියට පේනවා.": {
     "en": "Enter the current number of liters — after saving, F28 members will see it as Live Stock & Value on the Fuel Station page.",
-    "si": "වත්මන් ලීටර් ගණන ඇතුළත් කරන්න - ඉතිරි කිරීමෙන් පසු, F28 සාමාජිකයින් එය ඉන්ධන පිරවුම්හල් පිටුවේ සජීවී කොටස් සහ වටිනාකම ලෙස දකිනු ඇත."
+    "si": "වත්මන් ලීටර් ප්‍රමාණය ඇතුළත් කර සුරකින්න. F28 ප්‍රවේශය ඇති සාමාජිකයින්ට ඉන්ධන පිරවුම්හල් පිටුවේ තොග ප්‍රමාණය සහ වටිනාකම පෙන්වයි."
   },
   "field tabular-nums": {
     "en": "field tabular-nums",
@@ -4332,7 +4332,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Delete comment (replies ද මැකේ)": {
     "en": "Delete comment (replies to McKay)",
-    "si": "අදහස මකන්න (McKay වෙත පිළිතුරු)"
+    "si": "අදහස සහ එයට ලැබුණු පිළිතුරු මකන්න"
   },
   "✅ Reply deleted": {
     "en": "✅ Reply deleted",
@@ -4344,7 +4344,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Albums විදිහට බලන්න — album එක open කරලා ඇතුළේ photos edit/delete සහ comments moderate කරන්න.": {
     "en": "Browse albums, edit or delete photographs and moderate comments.",
-    "si": "ඇල්බම බ්‍රවුස් කරන්න, ඡායාරූප සංස්කරණය කරන්න හෝ මකා දමන්න සහ අදහස් මධ්‍යස්ථ කරන්න."
+    "si": "ඇල්බම බලන්න, ඡායාරූප සංස්කරණය හෝ මකා දමන්න, සහ අදහස් කළමනාකරණය කරන්න."
   },
   "Search albums, taglines or comments...": {
     "en": "Search albums, taglines or comments...",
@@ -4468,7 +4468,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Search එකට ගැලපෙන album එකක් හමු නොවුණා.": {
     "en": "An album matching the search was not found.\nThe same tagline & description applies to",
-    "si": "සෙවුමට ගැලපෙන ඇල්බමයක් හමු නොවීය.\nඑකම ටැග්ලයින් සහ විස්තරය අදාළ වේ"
+    "si": "සෙවුමට ගැළපෙන ඇල්බමයක් හමු නොවීය.\nඑකම ටැග්ලයින් සහ විස්තරය අදාළ වේ"
   },
   "Edit Album Details": {
     "en": "Edit Album Details",
@@ -4532,7 +4532,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Card එකේ පෙන්වන හැඩය මෙතනින් තෝරන්න. Photo එකේ ඇත්ත pixel size එක card එකෙයි View එකෙයි වෙනම professional විදිහට පේනවා.": {
     "en": "Select the shape shown on the card here. The actual pixel size of the photo can be seen separately in the card and View as professional.",
-    "si": "මෙහි කාඩ්පතේ පෙන්වා ඇති හැඩය තෝරන්න. ඡායාරූපයේ සත්‍ය පික්සල් ප්‍රමාණය කාඩ්පතේ වෙන වෙනම දැකිය හැකි අතර වෘත්තීය ලෙස බලන්න."
+    "si": "කාඩ්පතේ ඡායාරූපය පෙන්විය යුතු හැඩය තෝරන්න. රූපයේ සැබෑ පළල සහ උස පික්සල්වලින් වෙනම පෙන්වයි."
   },
   "Album Description": {
     "en": "Album Description",
@@ -4676,7 +4676,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "“{0}” සහ එහි usage records මකන්නද? මෙය නැවත කළ නොහැක. Private PDF original එක recovery සඳහා පවතී.": {
     "en": "Delete “{0}” and its usage records? This cannot be repeated. Private PDF original is available for recovery.",
-    "si": "\"{0}\" සහ එහි භාවිත වාර්තා මකන්නද? මෙය නැවත නැවතත් කළ නොහැක. පුද්ගලික PDF මුල් පිටපත ප්‍රතිසාධනය සඳහා ඇත."
+    "si": "\"{0}\" සහ එහි භාවිත වාර්තා මකන්නද? මෙම ක්‍රියාව ආපසු හැරවිය නොහැක. පුද්ගලික PDF මුල් පිටපත ප්‍රතිසාධනය සඳහා ඇත."
   },
   "✅ Gazette record එක මැකුවා. Public access නවතා ඇත.": {
     "en": "✅ Gazette record deleted. Public access is disabled.",
@@ -4792,11 +4792,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Refresh usage": {
     "en": "Refresh usage",
-    "si": "භාවිතය නැවුම් කරන්න"
+    "si": "භාවිත තොරතුරු නැවත පූරණය කරන්න"
   },
   "Upload Gazette": {
     "en": "Upload Gazette",
-    "si": "උඩුගත ගැසට්"
+    "si": "ගැසට් පත්‍රයක් උඩුගත කරන්න"
   },
   "Publication": {
     "en": "Publication",
@@ -4828,7 +4828,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Preview PDF (not counted)": {
     "en": "Preview PDF (not counted)",
-    "si": "පෙරදසුන PDF (ගණන් කර නැත)"
+    "si": "PDF පෙරදසුන (භාවිත ගණනට ඇතුළත් නොවේ)"
   },
   "Preview {0}": {
     "en": "Preview {0}",
@@ -4948,7 +4948,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "PDF download ON / OFF · බාගැනීම සක්‍රීයයි": {
     "en": "PDF download ON / OFF · Download is enabled\nIf",
-    "si": "PDF බාගැනීම සක්‍රිය / අක්‍රිය · බාගැනීම සක්‍රීය කර ඇත\nනම්"
+    "si": "PDF බාගැනීම සක්‍රිය / අක්‍රිය · බාගැනීම සක්‍රිය කර ඇත\nනම්"
   },
   "Publish to public library": {
     "en": "Publish to public library",
@@ -4980,7 +4980,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "මේ පිටුව බලන්න admin / superadmin ගිණුමකින් පිවිසෙන්න.": {
     "en": "Sign in with an administrator or superadministrator account to view this page.",
-    "si": "මෙම පිටුව බැලීමට පරිපාලක හෝ සුපිරි පරිපාලක ගිණුමක් සමඟින් පුරනය වන්න."
+    "si": "මෙම පිටුව බැලීමට පරිපාලක හෝ ප්‍රධාන පරිපාලක ගිණුමක් සමඟින් පිවිසෙන්න."
   },
   "/signin": {
     "en": "/signin",
@@ -5004,7 +5004,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Server setup එක අඩුයි — Vercel එකට SUPABASE_SERVICE_ROLE_KEY env එක දාලා redeploy කරන්න (පහත පියවර බලන්න).": {
     "en": "Server setup is low — add SUPABASE_SERVICE_ROLE_KEY env to Vercel and redeploy (see steps below).",
-    "si": "සේවාදායක සැකසුම අඩුයි — Vercel වෙත SUPABASE_SERVICE_ROLE_KEY env එක් කර නැවත යෙදවීම (පහත පියවර බලන්න)."
+    "si": "සේවාදායක සැකසුම අසම්පූර්ණයි. Vercel හි SUPABASE_SERVICE_ROLE_KEY පරිසර විචල්‍යය සකසා නැවත deploy කරන්න (පහත පියවර බලන්න)."
   },
   "තාම Gemini API key එකක් save කරලා නෑ — key එක paste කරලා Save කරන්න.": {
     "en": "has not saved a Gemini API key yet — paste the key and save.",
@@ -5012,7 +5012,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "AI එක off කරලා තියෙන්නේ — උඩින් enable කරලා Save කරන්න.": {
     "en": "AI is turned off — enable above and save.",
-    "si": "AI ක්‍රියාවිරහිත කර ඇත — ඉහත සක්‍රීය කර සුරකින්න."
+    "si": "AI ක්‍රියාවිරහිත කර ඇත — ඉහත සක්‍රිය කර සුරකින්න."
   },
   "Gemini API key එක වැරදියි වගේ (Google එකෙන් reject වුණා) — key එක ආයේ check කරලා save කරන්න.": {
     "en": "Gemini API key seems to be wrong (rejected by Google) — check the key again and save.",
@@ -5080,7 +5080,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Officer Yes/No prompt": {
     "en": "Officer Yes/No prompt",
-    "si": "නිලධාරි ඔව්/නැත ක්ෂණිකව"
+    "si": "නිලධාරියෙකු හා සම්බන්ධ වීමේ තහවුරු කිරීම"
   },
   "Officer — declined": {
     "en": "Officer — declined",
@@ -5168,11 +5168,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "⏳ Test කරනවා… Gemini එකෙන් සිංහල උත්තරයක් ඉල්ලනවා": {
     "en": "⏳ Testing... Requesting a Sinhala answer from Gemini",
-    "si": "⏳ පරීක්ෂා කිරීම... මිථුන ලග්නය වෙතින් සිංහල පිළිතුරක් ඉල්ලමින්"
+    "si": "⏳ පරීක්ෂා කරමින්… Gemini වෙතින් සිංහල පිළිතුරක් ඉල්ලමින්"
   },
   "සමූපකාරයක් යනු කුමක්ද? වාක්‍ය දෙකකින් කෙටියෙන් කියන්න.": {
     "en": "What is a cooperative? Be brief in two sentences.",
-    "si": "සමුපකාරයක් යනු කුමක්ද? වාක්‍ය දෙකකින් කෙටියෙන් කියන්න."
+    "si": "සමූපකාරයක් යනු කුමක්ද? වාක්‍ය දෙකකින් කෙටියෙන් කියන්න."
   },
   "✅ වැඩ කරනවා!{0} උදාහරණ පිළිතුර: {1}": {
     "en": "✅ Working!{0} Example Answer: {1}",
@@ -5220,7 +5220,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "active chat": {
     "en": "active chat",
-    "si": "සක්‍රීය සංවාදය"
+    "si": "සක්‍රිය සංවාදය"
   },
   "· {0} new message{1}": {
     "en": "· {0} new message{1}",
@@ -5236,7 +5236,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "⚠ live_chat_events table එක තවම හදලා නෑ": {
     "en": "⚠ The live_chat_events table has not been created yet",
-    "si": "⚠ සජීවී_චැට්_සිදුවීම් වගුව තවම නිර්මාණය කර නැත"
+    "si": "⚠ live_chat_events වගුව තවම සාදා නොමැත"
   },
   "supabase/schema.sql එකේ අන්තිම \"§20. LIVE CHAT\" block එක Supabase → SQL Editor එකේ run කරන්න. ඊට පස්සේ usage analytics පිරෙනවා.": {
     "en": "Run the last \"§20. LIVE CHAT\" block in supabase/schema.sql in Supabase → SQL Editor. After that the usage analytics are filled.",
@@ -5284,7 +5284,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Site එකේ තොරතුරු වලින් උත්තර නැති පොදු ප්‍රශ්නවලට (උදා: “සමූපකාරයක් යනු කුමක්ද?”) Gemini AI එක Google Search එකත් බලලා උත්තර දෙයි. අහන භාෂාවෙන්මයි — සිංහලෙන් ඇහුවොත් සිංහලෙන්ම. Site එකේ ඇත්ත තොරතුරු (අංක, මිල, නම්) කලින් වගේම site brain එකෙන්මයි; AI එක ඒවා හදලා කියන්නේ නෑ.": {
     "en": "For common questions that are not answered by the information on the site (eg, \"What is a cooperative?\"), Gemini AI also looks at Google Search to answer them. In the same language as asked — if asked in Sinhala, in Sinhala. The actual information of the site (numbers, prices, names) is the same as before from the site brain; The AI ​​does not make them.",
-    "si": "වෙබ් අඩවියේ ඇති තොරතුරු මගින් පිළිතුරු නොලැබෙන පොදු ප්‍රශ්න සඳහා (උදා: \"සමුපකාරයක් යනු කුමක්ද?\"), Gemini AI ඒවාට පිළිතුරු දීමට Google සෙවීම ද බලයි. අහපු භාෂාවෙන්ම - සිංහලෙන් ඇහුවොත්, සිංහලෙන්. වෙබ් අඩවියේ සත්‍ය තොරතුරු (අංක, මිල, නම්) වෙබ් අඩවියේ මොළයෙන් පෙරට සමාන වේ; AI ඒවා හදන්නේ නැහැ."
+    "si": "වෙබ් අඩවියේ ඇති තොරතුරු මගින් පිළිතුරු නොලැබෙන පොදු ප්‍රශ්න සඳහා (උදා: \"සමූපකාරයක් යනු කුමක්ද?\"), Gemini AI ඒවාට පිළිතුරු දීමට Google සෙවීම ද බලයි. අහපු භාෂාවෙන්ම - සිංහලෙන් ඇහුවොත්, සිංහලෙන්. වෙබ් අඩවියේ සත්‍ය තොරතුරු (අංක, මිල, නම්) වෙබ් අඩවියේ මොළයෙන් පෙරට සමාන වේ; AI ඒවා හදන්නේ නැහැ."
   },
   "AI ON": {
     "en": "AI ON",
@@ -5292,7 +5292,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "AI OFF": {
     "en": "AI OFF",
-    "si": "කෘත්‍රිම බුද්ධිය අක්‍රීයයි"
+    "si": "කෘත්‍රිම බුද්ධිය අක්‍රියයි"
   },
   "Gemini AI එක on කරන්න": {
     "en": "Turn on Gemini AI",
@@ -5308,7 +5308,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Gemini API keys — 5ක් දක්වා (auto මාරු වේ)": {
     "en": "Gemini API keys — up to 5 (auto switches)",
-    "si": "Gemini API යතුරු — 5 දක්වා (ස්වයං ස්විච)"
+    "si": "Gemini API යතුරු — උපරිම 5ක් (ස්වයංක්‍රීය මාරුව)"
   },
   "Keys කීපයක් දාන්න පුළුවන්. වැඩ කරන්නේ": {
     "en": "You can put several keys. working\nStarting with",
@@ -5556,11 +5556,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "ℹ️ චන්ද හිමි ලැයිස්තුවේ මේ පුද්ගලයා හමු වුණේ නෑ (NIC/නම ගැළපෙන්නේ නෑ)": {
     "en": "ℹ️ This person was not found in the electoral roll (NIC/Name does not match)",
-    "si": "ℹ️ මෙම පුද්ගලයා ඡන්ද හිමි නාමලේඛනයේ හමු නොවීය (NIC/නම නොගැලපේ)"
+    "si": "ℹ️ මෙම පුද්ගලයා ඡන්ද හිමි නාමලේඛනයේ හමු නොවීය (NIC/නම නොගැළපේ)"
   },
   "චන්ද හිමි": {
     "en": "Chanda Thero",
-    "si": "චන්ද හිමි"
+    "si": "ඡන්ද හිමි"
   },
   "{0} {1} updated{2}": {
     "en": "{0} {1} updated{2}",
@@ -5600,7 +5600,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "චන්ද හිමියන්": {
     "en": "Chanda Thero",
-    "si": "චන්ද හිමි"
+    "si": "ඡන්ද හිමි"
   },
   "නම, NIC, ලිපිනය, සාමාජික අංකය හෝ file නමින් සොයන්න…": {
     "en": "Search by name, NIC, address, membership number or file name…",
@@ -5796,7 +5796,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "AREA / ප්‍රදේශය": {
     "en": "AREA",
-    "si": "ප්රදේශය"
+    "si": "ප්‍රදේශය"
   },
   "PASSWORD": {
     "en": "PASSWORD",
@@ -5848,7 +5848,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "No accounts match this area/search. / ගැළපෙන ගිණුම් නැත.": {
     "en": "No accounts match this area/search. / No matching accounts.",
-    "si": "මෙම ප්‍රදේශයට/සෙවුමට ගැලපෙන ගිණුම් නොමැත. / ගැළපෙන ගිණුම් නැත."
+    "si": "මෙම ප්‍රදේශයට/සෙවුමට ගැළපෙන ගිණුම් නොමැත. / ගැළපෙන ගිණුම් නැත."
   },
   "Registered accounts pagination": {
     "en": "Registered accounts pagination",
@@ -5872,7 +5872,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "⚠ මේ ගිණුම edit කරන්න ඔබට අවසර නෑ — Admin ගිණුම් Original Super Admin ට විතරයි": {
     "en": "⚠ You are not allowed to edit this account — Admin accounts only for Original Super Admin",
-    "si": "⚠ ඔබට මෙම ගිණුම සංස්කරණය කිරීමට අවසර නැත - පරිපාලක ගිණුම් මුල් සුපිරි පරිපාලක සඳහා පමණි"
+    "si": "⚠ ඔබට මෙම ගිණුම සංස්කරණය කිරීමට අවසර නැත - පරිපාලක ගිණුම් මුල් ප්‍රධාන පරිපාලක සඳහා පමණි"
   },
   "⚠ මේ ගිණුමේ password එක reset කරන්න ඔබට අවසර නෑ": {
     "en": "⚠ You are not allowed to reset the password of this account",
@@ -5884,7 +5884,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Admin ගිණුම්වල password reset කරන්න පුළුවන් Original Super Admin ට විතරයි": {
     "en": "Only Original Super Admin can reset the password of Admin accounts",
-    "si": "පරිපාලක ගිණුම්වල මුරපදය නැවත සැකසිය හැක්කේ මුල් සුපිරි පරිපාලකවරයාට පමණි"
+    "si": "පරිපාලක ගිණුම්වල මුරපදය නැවත සැකසිය හැක්කේ මුල් ප්‍රධාන පරිපාලකවරයාට පමණි"
   },
   "Server setup එක අඩුයි — Vercel එකේ SUPABASE_SERVICE_ROLE_KEY env එක අවශ්‍යයි": {
     "en": "Server setup missing — requires SUPABASE_SERVICE_ROLE_KEY env in Vercel",
@@ -5936,7 +5936,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Area / ප්‍රදේශය": {
     "en": "Area",
-    "si": "ප්රදේශය"
+    "si": "ප්‍රදේශය"
   },
   "Reset login password (වෙනස් කරන්න ඕන නම් විතරක් පුරවන්න)": {
     "en": "Reset login password (fill only if you want to change)",
@@ -5952,7 +5952,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "🔒 Admin ගිණුම්වල password reset කරන්න පුළුවන් Original Super Admin ට විතරයි.": {
     "en": "🔒 Only Original Super Admin can reset the password of Admin accounts.",
-    "si": "🔒 පරිපාලක ගිණුම්වල මුරපදය නැවත සැකසිය හැක්කේ මුල් සුපිරි පරිපාලකවරයාට පමණි."
+    "si": "🔒 පරිපාලක ගිණුම්වල මුරපදය නැවත සැකසිය හැක්කේ මුල් ප්‍රධාන පරිපාලකවරයාට පමණි."
   },
   "ඔබේම password එක වෙනස් කරන්න Admin → Profile යන්න.": {
     "en": "Change your own password Go to Admin → Profile.",
@@ -6004,7 +6004,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "General Society Inquiries": {
     "en": "General Society Inquiries",
-    "si": "පොදු සමාජ විමසීම්"
+    "si": "සමිතිය පිළිබඳ සාමාන්‍ය විමසීම්"
   },
   "⚠ පණිවිඩ load කිරීමට බැරි විය: {0}": {
     "en": "⚠ Could not load message: {0}",
@@ -6016,7 +6016,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "මේ පණිවිඩය ({0} — {1}) මකන්නද? මේක ආපසු ගන්න බෑ.": {
     "en": "Delete this message ({0} — {1})? This cannot be taken back.",
-    "si": "මෙම පණිවිඩය මකන්න ({0} — {1})? මේක ආපහු ගන්න බෑ."
+    "si": "මෙම පණිවිඩය මකන්න ({0} — {1})? මෙම ක්‍රියාව ආපසු හැරවිය නොහැක."
   },
   "✅ පණිවිඩය මැකුණා": {
     "en": "✅ Message deleted",
@@ -6112,7 +6112,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Search announcements...": {
     "en": "Search announcements...",
-    "si": "සෙවුම් නිවේදන..."
+    "si": "නිවේදන සොයන්න…"
   },
   "Add Announcement": {
     "en": "Add Announcement",
@@ -6144,7 +6144,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "News නෑ — \"Add Announcement\" ඔබලා එකතු කරන්න.": {
     "en": "No News — Add \"Add Announcement\".",
-    "si": "පුවත් නැත - \"නිවේදනය එක් කරන්න\" එක් කරන්න."
+    "si": "තවම පුවත් නැත. \"නිවේදනය එක් කරන්න\" තෝරන්න."
   },
   "absolute bottom-3 right-3": {
     "en": "absolute bottom-3 right-3",
@@ -6176,7 +6176,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "General": {
     "en": "General",
-    "si": "සාමාන්ය"
+    "si": "සාමාන්‍ය"
   },
   "Badge Text (Optional)": {
     "en": "Badge Text (Optional)",
@@ -6304,7 +6304,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Pending Applications": {
     "en": "Pending Applications",
-    "si": "බලාපොරොත්තු වන අයදුම්පත්"
+    "si": "තීරණයක් බලාපොරොත්තුවෙන් ඇති අයදුම්පත්"
   },
   "Applications not yet approved or declined": {
     "en": "Applications not yet approved or declined",
@@ -6436,11 +6436,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "⚠ Login වෙලා නෑ": {
     "en": "⚠ Not logged in",
-    "si": "⚠ පුරනය වී නොමැත"
+    "si": "⚠ පිවිසී නොමැත"
   },
   "⚠ අලුත් password දෙක ගැලපෙන්නෙ නෑ": {
     "en": "⚠ The two new passwords do not match",
-    "si": "⚠ නව මුරපද දෙක නොගැලපේ"
+    "si": "⚠ නව මුරපද දෙක නොගැළපේ"
   },
   "✅ Password updated — දැන් නව password එකෙන් login විය හැක (refresh කළත් නව එක ම තමයි)": {
     "en": "✅ Password updated — now you can login with the new password (even if you refresh it, the new password is the same)",
@@ -6476,7 +6476,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "● Active Authenticated Session": {
     "en": "● Active Authenticated Session",
-    "si": "● සක්‍රීය සත්‍යාපිත සැසිය"
+    "si": "● සක්‍රිය සත්‍යාපිත සැසිය"
   },
   "Personal & Contact Information": {
     "en": "Personal & Contact Information",
@@ -6540,7 +6540,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "⚠ Hero images උපරිම 10ක් දක්වායි": {
     "en": "⚠ Hero images up to 10 maximum",
-    "si": "⚠ වීර රූප උපරිම 10 දක්වා"
+    "si": "⚠ ප්‍රධාන පසුබිම් රූප උපරිම 10ක් පමණක් එක් කළ හැක"
   },
   "ගැසට් පත්‍ර · Gazette Library": {
     "en": "Gazettes · Gazette Library\nUpload PDF with",
@@ -6588,19 +6588,19 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Total Voters (ඡන්ද දායකයින්)": {
     "en": "Total Voters",
-    "si": "මුළු ඡන්ද දායකයින්"
+    "si": "මුළු ඡන්දදායකයින්"
   },
   "Site Logo (Header / Footer බෝලය)": {
     "en": "Site Logo (Header / Footer Ball)",
-    "si": "අඩවි ලාංඡනය (ශීර්ෂය / පාද බෝලය)"
+    "si": "අඩවි ලාංඡනය (ඉහළ සහ පහළ කොටස්)"
   },
   "මෙතනින් logo image එකක් upload කළොත් header එකේ, footer එකේ සහ hero එකේ තියෙන රවුම් බෝලයේ ඒ logo එක පෙන්වයි. Logo එකක් නැත්නම් කලින් වගේ": {
     "en": "If you upload a logo image here, that logo will be displayed in the round ball in the header, footer and hero. Same as before without a logo",
-    "si": "ඔබ මෙහි ලාංඡන රූපයක් උඩුගත කළහොත්, එම ලාංඡනය වටකුරු පන්දුවේ ශීර්ෂය, පාදය සහ වීරයා තුළ දර්ශනය වේ. ලාංඡනයක් නොමැතිව පෙර පරිදිම"
+    "si": "මෙහි උඩුගත කරන ලාංඡනය අඩවියේ ඉහළ, පහළ සහ ප්‍රධාන පසුබිම් කොටසේ වටකුරු සලකුණ තුළ පෙන්වයි. ලාංඡනයක් නොමැති නම් පෙර පරිදි"
   },
   "බෝලය පෙන්වයි.": {
     "en": "shows the ball.",
-    "si": "පන්දුව පෙන්වයි."
+    "si": "සලකුණ පෙන්වයි."
   },
   "Site logo": {
     "en": "Site logo",
@@ -6624,7 +6624,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "💡 Upload කළ ගමන්ම save වේ. හොඳම ප්‍රතිඵලයට": {
     "en": "💡 It will be saved as soon as it is uploaded. For best results",
-    "si": "💡 එය උඩුගත කළ වහාම සුරැකෙනු ඇත. හොඳම ප්රතිඵල සඳහා"
+    "si": "💡 එය උඩුගත කළ වහාම සුරැකෙනු ඇත. හොඳම ප්‍රතිඵල සඳහා"
   },
   "500×500 ට අඩු රවුම් (square) PNG": {
     "en": "Less than 500×500 round (square) PNG\nUse a",
@@ -6640,7 +6640,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "මුල් පිටුවේ hero background එකේ පෙන්වන ඡායාරූප (5ක් හෝ ඊට වැඩි). ඡායාරූප ස්වයංක්‍රීයව animation එකක් සමඟ මාරු වේ — පිළිවෙල වෙනස් කිරීමට ↑ ↓ භාවිතා කරන්න (උපරිම 10ක්).": {
     "en": "Photos (5 or more) displayed in the hero background of the home page. Photos are automatically switched with an animation — use ↑ ↓ to change the order (max 10).",
-    "si": "ඡායාරූප (5 හෝ ඊට වැඩි) මුල් පිටුවේ වීර පසුබිමේ සංදර්ශන කෙරේ. සජීවිකරණයක් සමඟ ඡායාරූප ස්වයංක්‍රීයව මාරු වේ - අනුපිළිවෙල වෙනස් කිරීමට ↑ ↓ භාවිතා කරන්න (උපරිම 10)."
+    "si": "මුල් පිටුවේ ප්‍රධාන පසුබිම් රූප ස්වයංක්‍රීයව මාරු වේ. පෙන්වන අනුපිළිවෙළ වෙනස් කිරීමට ↑ ↓ භාවිත කරන්න (උපරිම රූප 10ක්)."
   },
   "Move up": {
     "en": "Move up",
@@ -6652,7 +6652,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "✅ Hero image එක ඉවත් කළා — site එකෙන් ද අයින් විය": {
     "en": "✅ Hero image removed — also removed from the site",
-    "si": "✅ වීර රූපය ඉවත් කරන ලදී - අඩවියෙන් ද ඉවත් කරන ලදී"
+    "si": "✅ ප්‍රධාන පසුබිම් රූපය අඩවියෙන් ඉවත් කර ඇත"
   },
   "✅ Image එක upload වී site එකේ පෙන්වයි": {
     "en": "✅ The image is uploaded and displayed on the site\nEnter an image from your computer with",
@@ -6688,7 +6688,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Member Details (All) + Eligible Voters පිටු දෙකේ උඩින් පෙන්වන notice එක — මෙතනින් show / hide කරන්න": {
     "en": "Member Details (All) + Eligible Voters The notice shown at the top of both pages — show / hide here",
-    "si": "සාමාජික විස්තර (සියල්ල) + සුදුසුකම් ලත් ඡන්ද දායකයින් පිටු දෙකෙහිම ඉහළින් දැක්වෙන දැන්වීම — මෙහි පෙන්වන්න / සඟවන්න"
+    "si": "සාමාජික විස්තර (සියල්ල) + සුදුසුකම් ලත් ඡන්දදායකයින් පිටු දෙකෙහිම ඉහළින් දැක්වෙන දැන්වීම — මෙහි පෙන්වන්න / සඟවන්න"
   },
   "VISIBLE · පෙන්වයි": {
     "en": "VISIBLE · Shows",
@@ -6704,7 +6704,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Master on / off": {
     "en": "Master on / off",
-    "si": "ප්‍රධාන සක්‍රීය / අක්‍රීය පාලනය"
+    "si": "ප්‍රධාන සක්‍රිය / අක්‍රිය පාලනය"
   },
   "Member Details (All)": {
     "en": "Member Details (All)",
@@ -6716,7 +6716,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "ඡන්ද හිමි සාමාජිකයන් පිටුව": {
     "en": "Voting Members Page",
-    "si": "ඡන්ද සාමාජික පිටුව"
+    "si": "සුදුසුකම් ලත් ඡන්දදායකයින්ගේ පිටුව"
   },
   "සිංහල": {
     "en": "Sinhala",
@@ -6752,7 +6752,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "All Member Records Are Being Updated": {
     "en": "All Member Records Are Being Updated",
-    "si": "සියලු සාමාජික වාර්තා යාවත්කාලීන වෙමින් පවතී"
+    "si": "සියලු සාමාජික තොරතුරු යාවත්කාලීන කරමින් පවතී"
   },
   "Message": {
     "en": "Message",
@@ -6764,7 +6764,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Button එකේ පෙන්වන අංකය — click කළ විට දුරකථනයෙන් කෙලින්ම අමතයි.": {
     "en": "The number displayed on the button — when clicked, calls directly from the phone.",
-    "si": "බොත්තම මත දර්ශනය වන අංකය - ක්ලික් කළ විට, දුරකථනයෙන් කෙලින්ම ඇමතුම්."
+    "si": "බොත්තමේ පෙන්වන දුරකථන අංකයයි. බොත්තම තේරූ විට එම අංකයට ඇමතුමක් ගැනීමට හැක."
   },
   "Default Text": {
     "en": "Default Text",
@@ -6772,7 +6772,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "✅ Notice එක save විය — {0}{1}{2} පිටුවේ පෙන්වයි": {
     "en": "✅ Notice saved — displayed on page {0}{1}{2}",
-    "si": "✅ දැන්වීම සුරකින ලදි - {0}{1}{2} පිටුවේ සංදර්ශණය වේ"
+    "si": "✅ දැන්වීම සුරකින ලදි - {0}{1}{2} පිටුවේ ප්‍රදර්ශනය වේ"
   },
   "✅ Notice එක save විය — දැන් සඟවා ඇත (Hidden)": {
     "en": "✅ Notice was saved — now hidden (Hidden)",
@@ -6804,7 +6804,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "තවම save කර නැත — Save Notice ඔබන්න.": {
     "en": "Not yet saved — Press Save Notice.",
-    "si": "තවම සුරැකී නැත — Save Notice ඔබන්න."
+    "si": "තවම සුරැකී නැත. \"දැන්වීම සුරකින්න\" ඔබන්න."
   },
   "සමාජ මාධ්‍ය සබැඳි / Social Media Links": {
     "en": "Social Media Links / Social Media Links",
@@ -6952,7 +6952,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "ඔබට මේ වගුවට ලියන්න අවසර නෑ — admin ගිණුමකින් නැවත sign in වන්න (RLS)": {
     "en": "You are not allowed to write to this table — sign in again with an admin account (RLS)",
-    "si": "ඔබට මෙම වගුවට ලිවීමට අවසර නැත - පරිපාලක ගිණුමකින් (RLS) නැවත පුරනය වන්න"
+    "si": "ඔබට මෙම වගුවට ලිවීමට අවසර නැත - පරිපාලක ගිණුමකින් (RLS) නැවත පිවිසෙන්න"
   },
   "delete වුණේ නෑ — row එක හමු නොවුණා/permission නෑ": {
     "en": "delete failed — row not found/no permission",
@@ -6996,7 +6996,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "button එක පේන්නේ. එයාලා sign in වෙලා ඉන්නත් ඕනෑ. Sign in වෙලා අවසර නැති අයට button එක පේන්නෙම නෑ.": {
     "en": "button is visible. They should be signed in. Those who do not have permission to sign in will not see the button.",
-    "si": "බොත්තම දෘශ්‍යමාන වේ. ඔවුන් පුරනය විය යුතුය. පුරනය වීමට අවසර නොමැති අයට බොත්තම නොපෙනේ."
+    "si": "බොත්තම දෘශ්‍යමාන වේ. ඔවුන් පුරනය විය යුතුය. පිවිසීමට අවසර නොමැති අයට බොත්තම නොපෙනේ."
   },
   "Table එක හමු වුණේ නෑ:": {
     "en": "Table not found:",
@@ -7032,7 +7032,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Sign in වූ users (": {
     "en": "Signed in users (",
-    "si": "පුරනය වී ඇති පරිශීලකයින් ("
+    "si": "පිවිසී ඇති පරිශීලකයින් ("
   },
   "කිසිම user කෙනෙක් හමු වුණේ නෑ": {
     "en": "No user found",
@@ -7052,7 +7052,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Authenticate කළාම මේ user sign in වෙලා ඉද්දී සාමාජික/චන්ද හිමි පිටුවල “Download With Special” button එක පේනවා. එයාට වෙන්නේ සර්ච් කරපු ප්‍රතිඵල විතරක් PDF එකක් විදිහට බාගන්න පමණයි.": {
     "en": "After authenticating, when this user is signed in, the \"Download With Special\" button can be seen on the member/subscriber pages. All he has to do is download the search results as a PDF.",
-    "si": "සත්‍යාපනය කිරීමෙන් පසු, මෙම පරිශීලකයා පුරනය වූ විට, \"විශේෂයෙන් බාගන්න\" බොත්තම සාමාජික/ග්‍රාහක පිටු මත දැකිය හැක. ඔහු කළ යුත්තේ සෙවුම් ප්‍රතිඵල PDF ලෙස බාගත කිරීමයි."
+    "si": "සත්‍යාපනය කිරීමෙන් පසු, මෙම පරිශීලකයා පිවිසුණු විට, \"විශේෂයෙන් බාගන්න\" බොත්තම සාමාජික/ග්‍රාහක පිටු මත දැකිය හැක. ඔහු කළ යුත්තේ සෙවුම් ප්‍රතිඵල PDF ලෙස බාගත කිරීමයි."
   },
   "Yes, Authenticate": {
     "en": "Yes, Authenticate",
@@ -7196,7 +7196,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Gazette Access / ගැසට් ප්‍රවේශය": {
     "en": "Gazette Access / Gazette Access",
-    "si": "ගැසට් ප්‍රවේශය / ගැසට් ප්‍රවේශය"
+    "si": "ගැසට් පත්‍ර සඳහා ප්‍රවේශය"
   },
   "Login → one request → 60 seconds → lasting access": {
     "en": "Login → one request → 60 seconds → lasting access",
@@ -7204,7 +7204,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Access gate ON · Login required": {
     "en": "Access gate ON · Login required",
-    "si": "ප්‍රවේශ ද්වාරය ක්‍රියාත්මකයි · පුරනය වීම අවශ්‍යයි"
+    "si": "ප්‍රවේශ ද්වාරය ක්‍රියාත්මකයි · පිවිසීම අවශ්‍යයි"
   },
   "Access gate OFF · Public": {
     "en": "Access gate OFF · Public",
@@ -7216,7 +7216,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "ON: පිවිසීම සහ එක්වරක් ඉල්ලීම අවශ්‍යයි. OFF: ඕනෑම කෙනෙකුට කියවිය හැක. Revoked අයට OFF කාලයේ public ප්‍රවේශය ලැබේ; ON කළ විට නැවත අවහිර වේ. ප්‍රවේශය ලැබීමට තත්පර 60 සීමාව server එකෙන් පරීක්ෂා කරයි. Email delivery runs at the next minute worker tick; SMTP acceptance is not proof of inbox delivery.": {
     "en": "ON: Login and one-time request required. OFF: Anyone can read. Revoked get public access during OFF; Blocks again when ON. The server checks the 60 second limit for access. Email delivery runs at the next minute worker tick; SMTP acceptance is not proof of inbox delivery.",
-    "si": "ON: පුරනය වීම සහ එක් වරක් ඉල්ලීමක් අවශ්‍යයි. අක්‍රියයි: ඕනෑම කෙනෙකුට කියවිය හැක. අවලංගු කරන ලද කාලය තුළ මහජන ප්‍රවේශය ලබා ගැනීම; ක්‍රියාත්මක වූ විට නැවත අවහිර කරයි. සේවාදායකය ප්‍රවේශය සඳහා තත්පර 60 සීමාව පරීක්ෂා කරයි. ඊමේල් බෙදාහැරීම ඊළඟ මිනිත්තුවේ සේවක ටික් එකෙන් ක්‍රියාත්මක වේ; SMTP පිළිගැනීම එන ලිපි බෙදා හැරීමේ සාක්ෂියක් නොවේ."
+    "si": "ON: පිවිසීම සහ එක් වරක් ඉල්ලීමක් අවශ්‍යයි. අක්‍රියයි: ඕනෑම කෙනෙකුට කියවිය හැක. අවලංගු කරන ලද කාලය තුළ මහජන ප්‍රවේශය ලබා ගැනීම; ක්‍රියාත්මක වූ විට නැවත අවහිර කරයි. සේවාදායකය ප්‍රවේශය සඳහා තත්පර 60 සීමාව පරීක්ෂා කරයි. ඊමේල් බෙදාහැරීම ඊළඟ මිනිත්තුවේ සේවක ටික් එකෙන් ක්‍රියාත්මක වේ; SMTP පිළිගැනීම එන ලිපි බෙදා හැරීමේ සාක්ෂියක් නොවේ."
   },
   "Admin recipients:": {
     "en": "Admin recipients:",
@@ -7428,23 +7428,23 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Reading rows": {
     "en": "Reading rows",
-    "si": "කියවීමේ පේළි"
+    "si": "පේළි කියවමින්"
   },
   "පිටු සකසමින්": {
     "en": "Processing pages",
-    "si": "සැකසුම් පිටු"
+    "si": "පිටු සකසමින්"
   },
   "Laying out pages": {
     "en": "Laying out pages",
-    "si": "පිටු තැබීම"
+    "si": "පිටු සකසමින්"
   },
   "පිටු render වෙමින්": {
     "en": "Rendering pages",
-    "si": "විදැහුම්කරණ පිටු"
+    "si": "පිටු සකසමින්"
   },
   "Rendering pages": {
     "en": "Rendering pages",
-    "si": "විදැහුම්කරණ පිටු"
+    "si": "පිටු සකසමින්"
   },
   "pdf-aurora pointer-events-none absolute -inset-[45%] opacity-[0.34]": {
     "en": "pdf-aurora pointer-events-none absolute -inset-[45%] opacity-[0.34]",
@@ -7568,7 +7568,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "මෙම previews backup bytes වලින් පමණයි; live image URLs වලින් නොවේ. Restore කිරීමට අවශ්‍ය නැහැ. Encrypted SQL එකත් password එකෙන් විවෘත කර මෙතැන බැලිය හැක.": {
     "en": "These previews are only from backup bytes; Not from live image URLs. No need to restore. Encrypted SQL can also be opened with the password and viewed here.",
-    "si": "මෙම පෙරදසුන් උපස්ථ බයිට් වලින් පමණි; සජීවී රූප URL වලින් නොවේ. ප්රතිෂ්ඨාපනය කිරීමට අවශ්ය නැත. සංකේතාත්මක SQL මුරපදය සමඟ විවෘත කර මෙහි නැරඹිය හැකිය."
+    "si": "මෙම පෙරදසුන් උපස්ථ බයිට් වලින් පමණි; සජීවී රූප URL වලින් නොවේ. ප්‍රතිස්ථාපනය කිරීමට අවශ්‍ය නැත. සංකේතාත්මක SQL මුරපදය සමඟ විවෘත කර මෙහි නැරඹිය හැකිය."
   },
   "Board": {
     "en": "Board",
@@ -7864,7 +7864,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Restore stopped before any upload/deletion — Gazette restore requires active superadmin and the latest Gazette SQL update (version 3).": {
     "en": "Restore stopped before any upload/deletion — Gazette restore requires active superadmin and the latest Gazette SQL update (version 3).",
-    "si": "ප්‍රතිසාධනය කිසියම් උඩුගත කිරීම්/මකාදැමීමකට පෙර නතර විය - ගැසට් ප්‍රතිසාධනය සඳහා සක්‍රීය සුපිරි පරිපාලක සහ නවතම ගැසට් SQL යාවත්කාලීන කිරීම අවශ්‍ය වේ (අනුවාදය 3)."
+    "si": "ප්‍රතිසාධනය කිසියම් උඩුගත කිරීම්/මකාදැමීමකට පෙර නතර විය - ගැසට් ප්‍රතිසාධනය සඳහා සක්‍රිය ප්‍රධාන පරිපාලක සහ නවතම ගැසට් SQL යාවත්කාලීන කිරීම අවශ්‍ය වේ (අනුවාදය 3)."
   },
   "Permission denied": {
     "en": "Permission denied",
@@ -8020,7 +8020,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "SQL අලුතින් එකතු කර ඇත්නම් supplemental blocks පිළිවෙළ/dependencies owner විසින් review කළ යුතුයි.": {
     "en": "If the SQL is newly added, the order of the supplemental blocks/dependencies should be reviewed by the owner.",
-    "si": "SQL අලුතින් එකතු කර ඇත්නම්, පරිපූරක කොටස්/යැපීම් අනුපිළිවෙල හිමිකරු විසින් සමාලෝචනය කළ යුතුය."
+    "si": "SQL අලුතින් එකතු කර ඇත්නම්, පරිපූරක කොටස්/යැපීම් අනුපිළිවෙළ හිමිකරු විසින් සමාලෝචනය කළ යුතුය."
   },
   "6) Source deploy, environment/SMTP/cron secrets, Supabase Auth/storage/provider settings වෙනම සකස් කර තහවුරු කරන්න.": {
     "en": "6) Prepare and confirm Source deploy, environment/SMTP/cron secrets, Supabase Auth/storage/provider settings separately.",
@@ -8120,7 +8120,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "නව member logins සඳහා පැය හයක absolute session deadline source code එකේ ඇත; admins/superadmins exempt වේ.": {
     "en": "The six-hour absolute session deadline for new member logins is in the source code; Admins/superadmins are exempt.",
-    "si": "නව සාමාජික පිවිසුම් සඳහා පැය හයක නිරපේක්ෂ සැසි කාලසීමාව මූලාශ්‍ර කේතයෙහි ඇත; පරිපාලක/සුපිරි පරිපාලකයින් නිදහස් වේ."
+    "si": "නව සාමාජික පිවිසුම් සඳහා පැය හයක නිරපේක්ෂ සැසි කාලසීමාව මූලාශ්‍ර කේතයෙහි ඇත; පරිපාලක/ප්‍රධාන පරිපාලකයින් නිදහස් වේ."
   },
   "Owner / Admin අතින් කළ යුතු දේ": {
     "en": "What to do by Owner / Admin",
@@ -8332,7 +8332,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Panduwasnuwara New MPCS — FULL SITE BACKUP (Format v": {
     "en": "Panduwasnuwara New MPCS — FULL SITE BACKUP (Format v",
-    "si": "පඬුවස්නුවර නව සමුපකාර සමිතිය — සම්පූර්ණ අඩවි උපස්ථය (ආකෘති අනුවාදය"
+    "si": "පඬුවස්නුවර නව සමූපකාර සමිතිය — සම්පූර්ණ අඩවි උපස්ථය (ආකෘති අනුවාදය"
   },
   "Generated:": {
     "en": "Generated:",
@@ -8424,7 +8424,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "• Voters-Register.xlsx — සියලු ඡන්ද හිමි විස්තර (": {
     "en": "• Voters-Register.xlsx — All voter details (",
-    "si": "• Voters-Register.xlsx — සියලුම ඡන්ද දායකයින්ගේ විස්තර ("
+    "si": "• Voters-Register.xlsx — සියලුම ඡන්දදායකයින්ගේ විස්තර ("
   },
   "• Members-Register.csv / Voters-Register.csv — UTF-8 CSV": {
     "en": "• Members-Register.csv / Voters-Register.csv — UTF-8 CSV",
@@ -8484,11 +8484,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "2) Target root-superadmin access/identity conflicts owner විසින් සූදානම් කරන්න; manual SQL restore එකකට matching Auth IDs වෙනම provision කරන්න": {
     "en": "2) Target root-superadmin access/identity conflicts prepared by owner; Provision matching Auth IDs separately for a manual SQL restore",
-    "si": "2) ඉලක්කගත root-superadmin ප්‍රවේශ/අනන්‍යතා ගැටුම් හිමිකරු විසින් සකස් කර ඇත; අතින් SQL ප්‍රතිසාධනයක් සඳහා වෙන වෙනම ගැලපෙන Auth ID ප්‍රතිපාදන"
+    "si": "2) ඉලක්කගත root-superadmin ප්‍රවේශ/අනන්‍යතා ගැටුම් හිමිකරු විසින් සකස් කර ඇත; අතින් SQL ප්‍රතිසාධනයක් සඳහා වෙන වෙනම ගැළපෙන Auth ID ප්‍රතිපාදන"
   },
   "3) Site env අලුත් project එකට මාරු කර redeploy කර verified target root-superadmin ලෙස login වෙන්න": {
     "en": "3) Transfer site env to new project and redeploy and login as verified target root-superadmin",
-    "si": "3) අඩවි env නව ව්‍යාපෘතියකට මාරු කර නැවත යෙදවීම සහ සත්‍යාපිත ඉලක්ක root-superadmin ලෙස පුරනය වීම"
+    "si": "3) අඩවි env නව ව්‍යාපෘතියකට මාරු කර නැවත යෙදවීම සහ සත්‍යාපිත ඉලක්ක root-superadmin ලෙස පිවිසීම"
   },
   "4) Admin → Backup & Restore → Import එකෙන් encrypted ZIP එක තෝරන්න; missing-only Auth recovery confirm කර data/media import කරන්න": {
     "en": "4) Select the encrypted ZIP from Admin → Backup & Restore → Import; Confirm missing-only Auth recovery and import data/media",
@@ -8588,7 +8588,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "රහස් (Gemini key, MEGA login, cron secret, encryption)": {
     "en": "Secret (Gemini key, MEGA login, cron secret, encryption)",
-    "si": "රහස (මිථුන යතුර, MEGA පිවිසුම, ක්‍රෝන් රහස, සංකේතනය)"
+    "si": "රහස (Gemini යතුර, MEGA පිවිසුම, ක්‍රෝන් රහස, සංකේතනය)"
   },
   "Site settings (සියලු toggles, WhatsApp, notice…)": {
     "en": "Site settings (all toggles, WhatsApp, notice…)",
@@ -8604,7 +8604,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "ඡන්ද හිමි විස්තර": {
     "en": "Voter details",
-    "si": "ඡන්ද දායකයින්ගේ විස්තර"
+    "si": "ඡන්දදායකයින්ගේ විස්තර"
   },
   "Members Excel (Register)": {
     "en": "Members Excel (Register)",
@@ -8644,7 +8644,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Site icons / photos / fonts (public/)": {
     "en": "Site icons / photos / fonts (public/)",
-    "si": "අඩවි අයිකන / ඡායාරූප / අක්ෂර (public/)"
+    "si": "අඩවි අයිකන / ඡායාරූප / අකුරු ගොනු (public/)"
   },
   "Design source files (CSS, animation, components)": {
     "en": "Design source files (CSS, animation, components)",
@@ -8696,11 +8696,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Notify email ලැයිස්තුව": {
     "en": "Notify email list",
-    "si": "ඊමේල් ලැයිස්තුව දැනුම් දෙන්න"
+    "si": "දැනුම්දීම් ලබන විද්‍යුත් තැපැල් ලිපින"
   },
   "සන්නිවේදනය · Logs": {
     "en": "Communication · Logs",
-    "si": "සන්නිවේදනය · ලඝු-සටහන්"
+    "si": "සන්නිවේදනය සහ ක්‍රියා සටහන්"
   },
   "Contact පණිවිඩ": {
     "en": "Contact messages",
@@ -8728,7 +8728,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "අලුත් schema tables": {
     "en": "New schema tables",
-    "si": "නව ක්‍රම වගු"
+    "si": "අලුතින් එකතු වූ දත්ත වගු"
   },
   "MPCS-ENCRYPTED-BACKUP v1": {
     "en": "MPCS-ENCRYPTED-BACKUP v1",
@@ -8768,7 +8768,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "මේක encrypted backup file එකක් නෙවෙයි": {
     "en": "This is not an encrypted backup file",
-    "si": "මෙය සංකේතාත්මක උපස්ථ ගොනුවක් නොවේ"
+    "si": "මෙය සංකේතනය කළ උපස්ථ ගොනුවක් නොවේ"
   },
   "Encrypted backup එක corrupt වී ඇත": {
     "en": "Encrypted backup is corrupted",
@@ -8944,7 +8944,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "6) Verified target root-superadmin ලෙස login වී Admin → Backup → Import": {
     "en": "6) Login as verified target root-superadmin and go to Admin → Backup → Import",
-    "si": "6) සත්‍යාපිත ඉලක්ක root-superadmin ලෙස පුරනය වී පරිපාලක → උපස්ථ → ආයාත කරන්න"
+    "si": "6) සත්‍යාපිත ඉලක්ක root-superadmin ලෙස පිවිසී පරිපාලක → උපස්ථ → ආයාත කරන්න"
   },
   "එකෙන් trusted encrypted ZIP එක තෝරන්න. Auth packets තිබේ නම් missing accounts original ID/hash සමඟ සාදයි.": {
     "en": "Select the trusted encrypted ZIP. Create missing accounts with original ID/hash if Auth packets are available.",
@@ -8976,11 +8976,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "8) Admin → Live Chat එකෙන් Baymax AI Test එක කරන්න (Gemini key එක": {
     "en": "8) Do the Baymax AI Test from Admin → Live Chat (Gemini key",
-    "si": "8) පරිපාලකගෙන් Baymax AI පරීක්ෂණය කරන්න → Live Chat (මිථුන යතුර"
+    "si": "8) පරිපාලකගෙන් Baymax AI පරීක්ෂණය කරන්න → Live Chat (Gemini යතුර"
   },
   "backup_secrets එකෙන් restore වී තිබේ). Original Super Admin ලකුණ": {
     "en": "has been restored from backup_secrets). Original Super Admin mark",
-    "si": "backup_secrets වෙතින් ප්‍රතිසාධනය කර ඇත). මුල් සුපිරි පරිපාලක ලකුණ"
+    "si": "backup_secrets වෙතින් ප්‍රතිසාධනය කර ඇත). මුල් ප්‍රධාන පරිපාලක ලකුණ"
   },
   "(profiles.is_root_admin) ද backup එකෙන් එන බැවින් admin-ආරක්ෂණ": {
     "en": "(profiles.is_root_admin) also comes from backup so admin-protect",
@@ -9000,7 +9000,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "කරලා + login වෙලා බලන්න. පරීක්ෂා නොකළ backup එකක් විශ්වාස කරන්න බෑ.": {
     "en": "Try + login. An untested backup cannot be trusted.",
-    "si": "උත්සාහ කරන්න + පුරනය වන්න. පරීක්ෂා නොකළ උපස්ථයක් විශ්වාස කළ නොහැක."
+    "si": "උත්සාහ කරන්න + පිවිසෙන්න. පරීක්ෂා නොකළ උපස්ථයක් විශ්වාස කළ නොහැක."
   },
   "■ Scheduled auto-backup (විකල්ප):": {
     "en": "■ Scheduled auto-backup (optional):",
@@ -9232,7 +9232,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Outlook": {
     "en": "Outlook",
-    "si": "ඉදිරි දැක්ම"
+    "si": "Outlook"
   },
   "Yahoo": {
     "en": "Yahoo",
@@ -9272,11 +9272,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "active": {
     "en": "Active",
-    "si": "සක්‍රීයයි"
+    "si": "සක්‍රියයි"
   },
   "disabled": {
     "en": "Disabled",
-    "si": "අක්‍රීයයි"
+    "si": "අක්‍රියයි"
   },
   "unread": {
     "en": "Unread",
@@ -9324,7 +9324,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Member session policy is not ready. Enable the canonical Auth access-token hook, then sign in again.": {
     "en": "Member session policy is not ready. Enable the canonical Auth access-token hook, then sign in again.",
-    "si": "සාමාජික සැසි ආරක්ෂාව තවම සූදානම් නැත. නිල SQL තුළ ඇති Auth access-token hook එක සක්‍රීය කර නැවත පිවිසෙන්න."
+    "si": "සාමාජික සැසි ආරක්ෂාව තවම සූදානම් නැත. නිල SQL තුළ ඇති Auth access-token hook එක සක්‍රිය කර නැවත පිවිසෙන්න."
   },
   "Deleting…": {
     "en": "Deleting…",
@@ -9424,7 +9424,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "⚠ site design files වල hash ගැළපෙන්නේ නෑ — ඒ files වෙනස් වී තියෙන්න පුළුවන්!": {
     "en": "⚠ The hashes of the site design files do not match — those files may have changed!",
-    "si": "⚠ අඩවි නිර්මාණ ගොනු වල හැෂ් නොගැලපේ — එම ගොනු වෙනස් වී තිබිය හැක!"
+    "si": "⚠ අඩවි නිර්මාණ ගොනු වල හැෂ් නොගැළපේ — එම ගොනු වෙනස් වී තිබිය හැක!"
   },
   "No Auth hash packets: this plain/legacy backup cannot recreate missing login passwords": {
     "en": "No Auth hash packets: this plain/legacy backup cannot recreate missing login passwords",
@@ -9528,7 +9528,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "⚠ hash ගැළපෙන්නේ නෑ!": {
     "en": "⚠ Hash doesn't match!",
-    "si": "⚠ Hash නොගැලපේ!"
+    "si": "⚠ Hash නොගැළපේ!"
   },
   "ℹ️ hash නෑ": {
     "en": "ℹ️ No hash",
@@ -9556,7 +9556,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "තාම එකක්වත් ගිහින් නෑ": {
     "en": "Not one has gone yet",
-    "si": "තාම එකෙක්වත් ගිහින් නෑ"
+    "si": "තවම උපස්ථයක් ක්‍රියාත්මක වී නැත"
   },
   "PDF ·": {
     "en": "PDF ·",
@@ -9620,19 +9620,19 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "⚠ Only superadmins can delete log": {
     "en": "⚠ Only superadmins can delete log",
-    "si": "⚠ ලොගය මකා දැමිය හැක්කේ සුපිරි පරිපාලකයින්ට පමණි"
+    "si": "⚠ ක්‍රියා සටහන් මකා දැමිය හැක්කේ ප්‍රධාන පරිපාලකයින්ට පමණි"
   },
   "⚠ ලොගය මකා දැමිය හැක්කේ සුපිරි පරිපාලකයින්ට පමණි": {
     "en": "⚠ Only superadmins can delete log",
-    "si": "⚠ ලොගය මකා දැමිය හැක්කේ සුපිරි පරිපාලකයින්ට පමණි"
+    "si": "⚠ ක්‍රියා සටහන් මකා දැමිය හැක්කේ ප්‍රධාන පරිපාලකයින්ට පමණි"
   },
   "Delete this log entry ({0} — {1})?": {
     "en": "Delete this log entry ({0} — {1})?",
-    "si": "මෙම ලොග් සටහන මකන්න ({0} — {1})?"
+    "si": "මෙම ක්‍රියා සටහන මකන්නද ({0} — {1})?"
   },
   "මෙම ලොග් සටහන මකන්න ({0} — {1})?": {
     "en": "Delete this log entry ({0} — {1})?",
-    "si": "මෙම ලොග් සටහන මකන්න ({0} — {1})?"
+    "si": "මෙම ක්‍රියා සටහන මකන්නද ({0} — {1})?"
   },
   "⚠ Could not delete — permission may be lost (check if schema.sql is up to date)": {
     "en": "⚠ Could not delete — permission may be lost (check if schema.sql is up to date)",
@@ -9648,11 +9648,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "✅ The log entry has been deleted": {
     "en": "✅ The log entry has been deleted",
-    "si": "✅ ලඝු සටහන මකා ඇත"
+    "si": "✅ ක්‍රියා සටහන මකා ඇත"
   },
   "✅ ලඝු සටහන මකා ඇත": {
     "en": "✅ The log entry has been deleted",
-    "si": "✅ ලඝු සටහන මකා ඇත"
+    "si": "✅ ක්‍රියා සටහන මකා ඇත"
   },
   "⚠ Failed to delete — check the network and try again": {
     "en": "⚠ Failed to delete — check the network and try again",
@@ -9664,11 +9664,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Delete the currently displayed log entries {0}? This cannot be taken back.": {
     "en": "Delete the currently displayed log entries {0}? This cannot be taken back.",
-    "si": "දැනට පෙන්වන ලොග් සටහන් {0} මකන්නද? මේක ආපහු ගන්න බෑ."
+    "si": "දැනට පෙන්වන ක්‍රියා සටහන් {0} මකන්නද? මෙම ක්‍රියාව ආපසු හැරවිය නොහැක."
   },
   "දැනට පෙන්වන ලොග් සටහන් {0} මකන්නද? මේක ආපහු ගන්න බෑ.": {
     "en": "Delete the currently displayed log entries {0}? This cannot be taken back.",
-    "si": "දැනට පෙන්වන ලොග් සටහන් {0} මකන්නද? මේක ආපහු ගන්න බෑ."
+    "si": "දැනට පෙන්වන ක්‍රියා සටහන් {0} මකන්නද? මෙම ක්‍රියාව ආපසු හැරවිය නොහැක."
   },
   "ක්‍රියා සටහන් {0}ක් මකා ඇත": {
     "en": "{0} activity log entries deleted",
@@ -9720,19 +9720,19 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Download text and delete logs — superadministrator only": {
     "en": "Download text and delete logs — superadministrator only",
-    "si": "පෙළ බාගත කර ලොග මකන්න - සුපිරි පරිපාලක පමණි"
+    "si": "ක්‍රියා සටහන් බාගත කිරීම සහ මකා දැමීම — ප්‍රධාන පරිපාලකයින්ට පමණි"
   },
   "පෙළ බාගත කර ලොග මකන්න - සුපිරි පරිපාලක පමණි": {
     "en": "Download text and delete logs — superadministrator only",
-    "si": "පෙළ බාගත කර ලොග මකන්න - සුපිරි පරිපාලක පමණි"
+    "si": "ක්‍රියා සටහන් බාගත කිරීම සහ මකා දැමීම — ප්‍රධාන පරිපාලකයින්ට පමණි"
   },
   "No activity entries": {
     "en": "No activity entries",
-    "si": "ක්‍රියාකාරකම් ඇතුළත් කිරීම් නොමැත"
+    "si": "තවම ක්‍රියා සටහන් නොමැත"
   },
   "ක්‍රියාකාරකම් ඇතුළත් කිරීම් නොමැත": {
     "en": "No activity entries",
-    "si": "ක්‍රියාකාරකම් ඇතුළත් කිරීම් නොමැත"
+    "si": "තවම ක්‍රියා සටහන් නොමැත"
   },
   "Administrator activity will appear here": {
     "en": "Administrator activity will appear here",
@@ -9744,11 +9744,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Delete this entry (superadministrator only)": {
     "en": "Delete this entry (superadministrator only)",
-    "si": "මෙම ප්‍රවේශය මකන්න (සුපිරි පරිපාලක පමණි)"
+    "si": "මෙම ක්‍රියා සටහන මකන්න (ප්‍රධාන පරිපාලකයින්ට පමණි)"
   },
   "මෙම ප්‍රවේශය මකන්න (සුපිරි පරිපාලක පමණි)": {
     "en": "Delete this entry (superadministrator only)",
-    "si": "මෙම ප්‍රවේශය මකන්න (සුපිරි පරිපාලක පමණි)"
+    "si": "මෙම ක්‍රියා සටහන මකන්න (ප්‍රධාන පරිපාලකයින්ට පමණි)"
   },
   "ලියාපදිංචි සාමාජිකයින්": {
     "en": "Registered Members",
@@ -9800,11 +9800,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "⚠ Only Original Super Admin can edit other admin accounts": {
     "en": "⚠ Only Original Super Admin can edit other admin accounts",
-    "si": "⚠ අනෙකුත් පරිපාලක ගිණුම් සංස්කරණය කළ හැක්කේ මුල් සුපිරි පරිපාලකයාට පමණි"
+    "si": "⚠ අනෙකුත් පරිපාලක ගිණුම් සංස්කරණය කළ හැක්කේ මුල් ප්‍රධාන පරිපාලකයාට පමණි"
   },
   "⚠ අනෙකුත් පරිපාලක ගිණුම් සංස්කරණය කළ හැක්කේ මුල් සුපිරි පරිපාලකයාට පමණි": {
     "en": "⚠ Only Original Super Admin can edit other admin accounts",
-    "si": "⚠ අනෙකුත් පරිපාලක ගිණුම් සංස්කරණය කළ හැක්කේ මුල් සුපිරි පරිපාලකයාට පමණි"
+    "si": "⚠ අනෙකුත් පරිපාලක ගිණුම් සංස්කරණය කළ හැක්කේ මුල් ප්‍රධාන පරිපාලකයාට පමණි"
   },
   "✅ පරිපාලක විස්තර යාවත්කාලීන විය": {
     "en": "✅ Administrator updated",
@@ -9812,19 +9812,19 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "⚠ Only Original Super Admin can create Super Admin accounts": {
     "en": "⚠ Only Original Super Admin can create Super Admin accounts",
-    "si": "⚠ සුපිරි පරිපාලක ගිණුම් සෑදිය හැක්කේ මුල් සුපිරි පරිපාලකයෙකුට පමණි"
+    "si": "⚠ ප්‍රධාන පරිපාලක ගිණුම් සෑදිය හැක්කේ මුල් ප්‍රධාන පරිපාලකයෙකුට පමණි"
   },
   "⚠ සුපිරි පරිපාලක ගිණුම් සෑදිය හැක්කේ මුල් සුපිරි පරිපාලකයෙකුට පමණි": {
     "en": "⚠ Only Original Super Admin can create Super Admin accounts",
-    "si": "⚠ සුපිරි පරිපාලක ගිණුම් සෑදිය හැක්කේ මුල් සුපිරි පරිපාලකයෙකුට පමණි"
+    "si": "⚠ ප්‍රධාන පරිපාලක ගිණුම් සෑදිය හැක්කේ මුල් ප්‍රධාන පරිපාලකයෙකුට පමණි"
   },
   "⚠ Session lost — sign in again and try": {
     "en": "⚠ Session lost — sign in again and try",
-    "si": "⚠ සැසිය අහිමි විය — නැවත පුරනය වී උත්සාහ කරන්න"
+    "si": "⚠ සැසිය අහිමි විය — නැවත පිවිසී උත්සාහ කරන්න"
   },
   "⚠ සැසිය අහිමි විය — නැවත පුරනය වී උත්සාහ කරන්න": {
     "en": "⚠ Session lost — sign in again and try",
-    "si": "⚠ සැසිය අහිමි විය — නැවත පුරනය වී උත්සාහ කරන්න"
+    "si": "⚠ සැසිය අහිමි විය — නැවත පිවිසී උත්සාහ කරන්න"
   },
   "⚠ Already have an account with this email/NIC — nothing changed": {
     "en": "⚠ Already have an account with this email/NIC — nothing changed",
@@ -9856,35 +9856,35 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "✅ Administrator created — now login with NIC + password!": {
     "en": "✅ Administrator created — now login with NIC + password!",
-    "si": "✅ පරිපාලක තනන ලදී - දැන් NIC + මුරපදය සමඟින් පුරනය වන්න!"
+    "si": "✅ පරිපාලක ගිණුම සාදා ඇත. දැන් ජාතික හැඳුනුම්පත් අංකය සහ මුරපදය භාවිතයෙන් පිවිසිය හැක."
   },
   "✅ පරිපාලක තනන ලදී - දැන් NIC + මුරපදය සමඟින් පුරනය වන්න!": {
     "en": "✅ Administrator created — now login with NIC + password!",
-    "si": "✅ පරිපාලක තනන ලදී - දැන් NIC + මුරපදය සමඟින් පුරනය වන්න!"
+    "si": "✅ පරිපාලක ගිණුම සාදා ඇත. දැන් ජාතික හැඳුනුම්පත් අංකය සහ මුරපදය භාවිතයෙන් පිවිසිය හැක."
   },
   "⚠ Admin created — but login stops because Supabase \"Confirm email\" is ON! Dashboard: Turn OFF Authentication → Providers → Email → Confirm email": {
     "en": "⚠ Admin created — but login stops because Supabase \"Confirm email\" is ON! Dashboard: Turn OFF Authentication → Providers → Email → Confirm email",
-    "si": "⚠ පරිපාලක තනන ලදී — නමුත් Supabase \"තහවුරු කිරීමේ විද්‍යුත් තැපෑල\" ක්‍රියාත්මක නිසා ලොගින් වීම නතර වේ! උපකරණ පුවරුව: සත්‍යාපනය අක්‍රිය කරන්න → සපයන්නන් → විද්‍යුත් තැපෑල → විද්‍යුත් තැපෑල තහවුරු කරන්න"
+    "si": "⚠ පරිපාලක ගිණුම සාදා ඇත. එහෙත් Supabase හි Email confirmation සැකසුම නිසා පිවිසීම අවහිර විය හැක. හිමිකරු විසින් Authentication → Providers → Email → Confirm email සැකසුම පරීක්ෂා කළ යුතුය."
   },
   "⚠ පරිපාලක තනන ලදී — නමුත් Supabase \"තහවුරු කිරීමේ විද්‍යුත් තැපෑල\" ක්‍රියාත්මක නිසා ලොගින් වීම නතර වේ! උපකරණ පුවරුව: සත්‍යාපනය අක්‍රිය කරන්න → සපයන්නන් → විද්‍යුත් තැපෑල → විද්‍යුත් තැපෑල තහවුරු කරන්න": {
     "en": "⚠ Admin created — but login stops because Supabase \"Confirm email\" is ON! Dashboard: Turn OFF Authentication → Providers → Email → Confirm email",
-    "si": "⚠ පරිපාලක තනන ලදී — නමුත් Supabase \"තහවුරු කිරීමේ විද්‍යුත් තැපෑල\" ක්‍රියාත්මක නිසා ලොගින් වීම නතර වේ! උපකරණ පුවරුව: සත්‍යාපනය අක්‍රිය කරන්න → සපයන්නන් → විද්‍යුත් තැපෑල → විද්‍යුත් තැපෑල තහවුරු කරන්න"
+    "si": "⚠ පරිපාලක ගිණුම සාදා ඇත. එහෙත් Supabase හි Email confirmation සැකසුම නිසා පිවිසීම අවහිර විය හැක. හිමිකරු විසින් Authentication → Providers → Email → Confirm email සැකසුම පරීක්ෂා කළ යුතුය."
   },
   "⚠ Original Super Admin account cannot be deleted": {
     "en": "⚠ Original Super Admin account cannot be deleted",
-    "si": "⚠ මුල් සුපිරි පරිපාලක ගිණුම මකා දැමිය නොහැක"
+    "si": "⚠ මුල් ප්‍රධාන පරිපාලක ගිණුම මකා දැමිය නොහැක"
   },
   "⚠ මුල් සුපිරි පරිපාලක ගිණුම මකා දැමිය නොහැක": {
     "en": "⚠ Original Super Admin account cannot be deleted",
-    "si": "⚠ මුල් සුපිරි පරිපාලක ගිණුම මකා දැමිය නොහැක"
+    "si": "⚠ මුල් ප්‍රධාන පරිපාලක ගිණුම මකා දැමිය නොහැක"
   },
   "⚠ Only Original Super Admin can delete Admin accounts": {
     "en": "⚠ Only Original Super Admin can delete Admin accounts",
-    "si": "⚠ පරිපාලක ගිණුම් මකා දැමිය හැක්කේ මුල් සුපිරි පරිපාලකයාට පමණි"
+    "si": "⚠ පරිපාලක ගිණුම් මකා දැමිය හැක්කේ මුල් ප්‍රධාන පරිපාලකයාට පමණි"
   },
   "⚠ පරිපාලක ගිණුම් මකා දැමිය හැක්කේ මුල් සුපිරි පරිපාලකයාට පමණි": {
     "en": "⚠ Only Original Super Admin can delete Admin accounts",
-    "si": "⚠ පරිපාලක ගිණුම් මකා දැමිය හැක්කේ මුල් සුපිරි පරිපාලකයාට පමණි"
+    "si": "⚠ පරිපාලක ගිණුම් මකා දැමිය හැක්කේ මුල් ප්‍රධාන පරිපාලකයාට පමණි"
   },
   "Completely delete admin account ({1}) of \"{0}\"? The login will also be lost.": {
     "en": "Completely delete admin account ({1}) of \"{0}\"? The login will also be lost.",
@@ -9948,11 +9948,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Choose the sections this administrator needs. Only the original root superadministrator can edit or delete other administrator accounts.": {
     "en": "Choose the sections this administrator needs. Only the original root superadministrator can edit or delete other administrator accounts.",
-    "si": "මෙම පරිපාලකයාට අවශ්‍ය කොටස් තෝරන්න. වෙනත් පරිපාලක ගිණුම් සංස්කරණය කිරීම හෝ මකා දැමීම කළ හැක්කේ මුල් මූල සුපිරි පරිපාලකයාට පමණි."
+    "si": "මෙම පරිපාලකයාට ප්‍රවේශය දිය යුතු අංශ තෝරන්න. වෙනත් පරිපාලක ගිණුම් සංස්කරණය හෝ මකා දැමීම කළ හැක්කේ මුල් ප්‍රධාන පරිපාලකයාට පමණි."
   },
   "මෙම පරිපාලකයාට අවශ්‍ය කොටස් තෝරන්න. වෙනත් පරිපාලක ගිණුම් සංස්කරණය කිරීම හෝ මකා දැමීම කළ හැක්කේ මුල් මූල සුපිරි පරිපාලකයාට පමණි.": {
     "en": "Choose the sections this administrator needs. Only the original root superadministrator can edit or delete other administrator accounts.",
-    "si": "මෙම පරිපාලකයාට අවශ්‍ය කොටස් තෝරන්න. වෙනත් පරිපාලක ගිණුම් සංස්කරණය කිරීම හෝ මකා දැමීම කළ හැක්කේ මුල් මූල සුපිරි පරිපාලකයාට පමණි."
+    "si": "මෙම පරිපාලකයාට ප්‍රවේශය දිය යුතු අංශ තෝරන්න. වෙනත් පරිපාලක ගිණුම් සංස්කරණය හෝ මකා දැමීම කළ හැක්කේ මුල් ප්‍රධාන පරිපාලකයාට පමණි."
   },
   "පරිපාලකයෙකු එක් කරන්න": {
     "en": "Add Administrator",
@@ -9980,19 +9980,19 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Only the original root superadministrator can edit other administrator accounts": {
     "en": "Only the original root superadministrator can edit other administrator accounts",
-    "si": "අනෙකුත් පරිපාලක ගිණුම් සංස්කරණය කළ හැක්කේ මුල් මූල සුපිරි පරිපාලකයාට පමණි"
+    "si": "අනෙකුත් පරිපාලක ගිණුම් සංස්කරණය කළ හැක්කේ මුල් ප්‍රධාන පරිපාලකයාට පමණි"
   },
   "අනෙකුත් පරිපාලක ගිණුම් සංස්කරණය කළ හැක්කේ මුල් මූල සුපිරි පරිපාලකයාට පමණි": {
     "en": "Only the original root superadministrator can edit other administrator accounts",
-    "si": "අනෙකුත් පරිපාලක ගිණුම් සංස්කරණය කළ හැක්කේ මුල් මූල සුපිරි පරිපාලකයාට පමණි"
+    "si": "අනෙකුත් පරිපාලක ගිණුම් සංස්කරණය කළ හැක්කේ මුල් ප්‍රධාන පරිපාලකයාට පමණි"
   },
   "Original Super Admin account cannot be deleted": {
     "en": "Original Super Admin account cannot be deleted",
-    "si": "මුල් සුපිරි පරිපාලක ගිණුම මකා දැමිය නොහැක"
+    "si": "මුල් ප්‍රධාන පරිපාලක ගිණුම මකා දැමිය නොහැක"
   },
   "මුල් සුපිරි පරිපාලක ගිණුම මකා දැමිය නොහැක": {
     "en": "Original Super Admin account cannot be deleted",
-    "si": "මුල් සුපිරි පරිපාලක ගිණුම මකා දැමිය නොහැක"
+    "si": "මුල් ප්‍රධාන පරිපාලක ගිණුම මකා දැමිය නොහැක"
   },
   "Admin accounts can be deleted only by Original Super Admin": {
     "en": "Admin accounts can be deleted only by Original Super Admin",
@@ -10056,19 +10056,19 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "— Original Super Admin only": {
     "en": "— Original Super Admin only",
-    "si": "— මුල් සුපිරි පරිපාලක පමණි"
+    "si": "— මුල් ප්‍රධාන පරිපාලක පමණි"
   },
   "— මුල් සුපිරි පරිපාලක පමණි": {
     "en": "— Original Super Admin only",
-    "si": "— මුල් සුපිරි පරිපාලක පමණි"
+    "si": "— මුල් ප්‍රධාන පරිපාලක පමණි"
   },
   "🔒 Only the original root superadministrator can change roles.": {
     "en": "🔒 Only the original root superadministrator can change roles.",
-    "si": "🔒 භූමිකාවන් වෙනස් කළ හැක්කේ මුල් මූල සුපිරි පරිපාලකයාට පමණි."
+    "si": "🔒 භූමිකාවන් වෙනස් කළ හැක්කේ මුල් ප්‍රධාන පරිපාලකයාට පමණි."
   },
   "🔒 භූමිකාවන් වෙනස් කළ හැක්කේ මුල් මූල සුපිරි පරිපාලකයාට පමණි.": {
     "en": "🔒 Only the original root superadministrator can change roles.",
-    "si": "🔒 භූමිකාවන් වෙනස් කළ හැක්කේ මුල් මූල සුපිරි පරිපාලකයාට පමණි."
+    "si": "🔒 භූමිකාවන් වෙනස් කළ හැක්කේ මුල් ප්‍රධාන පරිපාලකයාට පමණි."
   },
   "පිවිසුම් විද්‍යුත් ලිපිනය * (NIC@members.mpcs.lk)": {
     "en": "Login Email * (NIC@members.mpcs.lk)",
@@ -10100,11 +10100,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "If you don't select anything, you get full access. For example, an admin who only selects \"Board of Directors\" can only edit board details.": {
     "en": "If you don't select anything, you get full access. For example, an admin who only selects \"Board of Directors\" can only edit board details.",
-    "si": "ඔබ කිසිවක් තෝරා නොගන්නේ නම්, ඔබට සම්පූර්ණ ප්‍රවේශය ලැබේ. උදාහරණයක් ලෙස, \"අධ්‍යක්ෂ මණ්ඩලය\" පමණක් තෝරන පරිපාලකයෙකුට කළ හැක්කේ පුවරු විස්තර පමණි."
+    "si": "කිසිදු අංශයක් තෝරා නොගතහොත් මෙම පරිපාලකයාට සම්පූර්ණ ප්‍රවේශය ලැබේ. උදාහරණයක් ලෙස, \"අධ්‍යක්ෂ මණ්ඩලය\" පමණක් තේරුවහොත් එම අංශයේ තොරතුරු පමණක් සංස්කරණය කළ හැක."
   },
   "ඔබ කිසිවක් තෝරා නොගන්නේ නම්, ඔබට සම්පූර්ණ ප්‍රවේශය ලැබේ. උදාහරණයක් ලෙස, \"අධ්‍යක්ෂ මණ්ඩලය\" පමණක් තෝරන පරිපාලකයෙකුට කළ හැක්කේ පුවරු විස්තර පමණි.": {
     "en": "If you don't select anything, you get full access. For example, an admin who only selects \"Board of Directors\" can only edit board details.",
-    "si": "ඔබ කිසිවක් තෝරා නොගන්නේ නම්, ඔබට සම්පූර්ණ ප්‍රවේශය ලැබේ. උදාහරණයක් ලෙස, \"අධ්‍යක්ෂ මණ්ඩලය\" පමණක් තෝරන පරිපාලකයෙකුට කළ හැක්කේ පුවරු විස්තර පමණි."
+    "si": "කිසිදු අංශයක් තෝරා නොගතහොත් මෙම පරිපාලකයාට සම්පූර්ණ ප්‍රවේශය ලැබේ. උදාහරණයක් ලෙස, \"අධ්‍යක්ෂ මණ්ඩලය\" පමණක් තේරුවහොත් එම අංශයේ තොරතුරු පමණක් සංස්කරණය කළ හැක."
   },
   "වෙනස්කම් සුරකින්න": {
     "en": "Save Changes",
@@ -10156,11 +10156,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Manage the background watermark and animated product images for each business page.": {
     "en": "Manage the background watermark and animated product images for each business page.",
-    "si": "එක් එක් ව්‍යාපාරික පිටුව සඳහා පසුබිම් ජල සලකුණ සහ සජීවිකරණ නිෂ්පාදන රූප කළමනාකරණය කරන්න."
+    "si": "එක් එක් ව්‍යාපාර පිටුවේ පසුබිම් දියසලකුණ සහ සජීවිකරණයට යොදාගන්නා නිෂ්පාදන රූප කළමනාකරණය කරන්න."
   },
   "එක් එක් ව්‍යාපාරික පිටුව සඳහා පසුබිම් ජල සලකුණ සහ සජීවිකරණ නිෂ්පාදන රූප කළමනාකරණය කරන්න.": {
     "en": "Manage the background watermark and animated product images for each business page.",
-    "si": "එක් එක් ව්‍යාපාරික පිටුව සඳහා පසුබිම් ජල සලකුණ සහ සජීවිකරණ නිෂ්පාදන රූප කළමනාකරණය කරන්න."
+    "si": "එක් එක් ව්‍යාපාර පිටුවේ පසුබිම් දියසලකුණ සහ සජීවිකරණයට යොදාගන්නා නිෂ්පාදන රූප කළමනාකරණය කරන්න."
   },
   "ව්‍යාපාර පිටු සජීවිකරණ සැකසුම්": {
     "en": "Business Page Animation Settings",
@@ -10264,11 +10264,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "When you put a background image, it looks like a watermark behind this section — the whole page.": {
     "en": "When you put a background image, it looks like a watermark behind this section — the whole page.",
-    "si": "ඔබ පසුබිම් රූපයක් තැබූ විට, එය මෙම කොටස පිටුපස ජල සලකුණක් ලෙස පෙනේ - මුළු පිටුවම."
+    "si": "පසුබිම් රූපය මෙම කොටස ඇතුළු මුළු පිටුවටම දියසලකුණක් ලෙස දිස්වේ."
   },
   "ඔබ පසුබිම් රූපයක් තැබූ විට, එය මෙම කොටස පිටුපස ජල සලකුණක් ලෙස පෙනේ - මුළු පිටුවම.": {
     "en": "When you put a background image, it looks like a watermark behind this section — the whole page.",
-    "si": "ඔබ පසුබිම් රූපයක් තැබූ විට, එය මෙම කොටස පිටුපස ජල සලකුණක් ලෙස පෙනේ - මුළු පිටුවම."
+    "si": "පසුබිම් රූපය මෙම කොටස ඇතුළු මුළු පිටුවටම දියසලකුණක් ලෙස දිස්වේ."
   },
   "පසුබිම් / දියසලකුණු රූපය": {
     "en": "Background / Watermark Image",
@@ -10304,11 +10304,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Low value = watermark is visible. A higher value = more visible. The maximum has been limited so that the letters are not too hard to read.": {
     "en": "Low value = watermark is visible. A higher value = more visible. The maximum has been limited so that the letters are not too hard to read.",
-    "si": "අඩු අගය = දිය සලකුණ දිස්වේ. ඉහළ අගයක් = වඩාත් දෘශ්‍යමාන වේ. අකුරු කියවීමට අපහසු නොවන පරිදි උපරිමය සීමා කර ඇත."
+    "si": "අගය වැඩි කළ විට දියසලකුණ වඩා පැහැදිලිව දිස්වේ. පෙළ කියවීමට බාධා නොවන ලෙස උපරිම අගය සීමා කර ඇත."
   },
   "අඩු අගය = දිය සලකුණ දිස්වේ. ඉහළ අගයක් = වඩාත් දෘශ්‍යමාන වේ. අකුරු කියවීමට අපහසු නොවන පරිදි උපරිමය සීමා කර ඇත.": {
     "en": "Low value = watermark is visible. A higher value = more visible. The maximum has been limited so that the letters are not too hard to read.",
-    "si": "අඩු අගය = දිය සලකුණ දිස්වේ. ඉහළ අගයක් = වඩාත් දෘශ්‍යමාන වේ. අකුරු කියවීමට අපහසු නොවන පරිදි උපරිමය සීමා කර ඇත."
+    "si": "අගය වැඩි කළ විට දියසලකුණ වඩා පැහැදිලිව දිස්වේ. පෙළ කියවීමට බාධා නොවන ලෙස උපරිම අගය සීමා කර ඇත."
   },
   "සජීවිකරණ නිෂ්පාදන රූප (": {
     "en": "Animated Product Images (",
@@ -10328,7 +10328,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "ඇතුලත් කරන්න": {
     "en": "Enter",
-    "si": "ඇතුලත් කරන්න"
+    "si": "ඇතුළත් කරන්න"
   },
   "නැතිනම් නිෂ්පාදන රූපයේ URL යොදන්න": {
     "en": "or paste product image URL",
@@ -10384,19 +10384,19 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "⚠ Only superadmin can delete application": {
     "en": "⚠ Only superadmin can delete application",
-    "si": "⚠ යෙදුම මකා දැමිය හැක්කේ superadmin හට පමණි"
+    "si": "⚠ අයදුම්පත් මකා දැමිය හැක්කේ ප්‍රධාන පරිපාලකයාට පමණි"
   },
   "⚠ යෙදුම මකා දැමිය හැක්කේ superadmin හට පමණි": {
     "en": "⚠ Only superadmin can delete application",
-    "si": "⚠ යෙදුම මකා දැමිය හැක්කේ superadmin හට පමණි"
+    "si": "⚠ අයදුම්පත් මකා දැමිය හැක්කේ ප්‍රධාන පරිපාලකයාට පමණි"
   },
   "Delete this application ({0} — {1})? This cannot be taken back.": {
     "en": "Delete this application ({0} — {1})? This cannot be taken back.",
-    "si": "මෙම යෙදුම මකන්න ({0} - {1})? මේක ආපහු ගන්න බෑ."
+    "si": "මෙම අයදුම්පත මකන්නද ({0} - {1})? මෙම ක්‍රියාව ආපසු හැරවිය නොහැක."
   },
   "මෙම යෙදුම මකන්න ({0} - {1})? මේක ආපහු ගන්න බෑ.": {
     "en": "Delete this application ({0} — {1})? This cannot be taken back.",
-    "si": "මෙම යෙදුම මකන්න ({0} - {1})? මේක ආපහු ගන්න බෑ."
+    "si": "මෙම අයදුම්පත මකන්නද ({0} - {1})? මෙම ක්‍රියාව ආපසු හැරවිය නොහැක."
   },
   "අයදුම්පත {0} මකා ඇත": {
     "en": "application {0} deleted",
@@ -10404,11 +10404,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "✅ The application has been deleted": {
     "en": "✅ The application has been deleted",
-    "si": "✅ යෙදුම මකා ඇත"
+    "si": "✅ අයදුම්පත මකා ඇත"
   },
   "✅ යෙදුම මකා ඇත": {
     "en": "✅ The application has been deleted",
-    "si": "✅ යෙදුම මකා ඇත"
+    "si": "✅ අයදුම්පත මකා ඇත"
   },
   "සාමාජිකත්ව අයදුම්පත් කළමනාකරණය": {
     "en": "Membership Applications Management",
@@ -10484,11 +10484,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "පොරොත්තු සමාලෝචනය": {
     "en": "Pending Review",
-    "si": "පොරොත්තු සමාලෝචනය"
+    "si": "සමාලෝචනය බලාපොරොත්තුවෙන්"
   },
   "පරිපාලක තීරණය බලාපොරොත්තුවෙන්": {
     "en": "Awaiting admin decision",
-    "si": "පරිපාලක තීරණය බලාපොරොත්තුවෙන්"
+    "si": "පරිපාලක තීරණයක් බලාපොරොත්තුවෙන්"
   },
   "අනුමතයි": {
     "en": "Approved",
@@ -10516,7 +10516,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "නැවුම් කරන ලදී": {
     "en": "Refreshed",
-    "si": "නැවුම් කරන ලදී"
+    "si": "නැවත පූරණය කළා"
   },
   "අයදුම්පත් හමු නොවීය": {
     "en": "No applications found",
@@ -10552,11 +10552,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "View application photograph": {
     "en": "View application photograph",
-    "si": "යෙදුම් ඡායාරූපය බලන්න"
+    "si": "අයදුම්පතේ ඡායාරූපය බලන්න"
   },
   "යෙදුම් ඡායාරූපය බලන්න": {
     "en": "View application photograph",
-    "si": "යෙදුම් ඡායාරූපය බලන්න"
+    "si": "අයදුම්පතේ ඡායාරූපය බලන්න"
   },
   "බලන්න": {
     "en": "View",
@@ -10588,11 +10588,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Delete application (superadministrator only)": {
     "en": "Delete application (superadministrator only)",
-    "si": "යෙදුම මකන්න (සුපිරි පරිපාලක පමණි)"
+    "si": "අයදුම්පත මකන්න (ප්‍රධාන පරිපාලකයින්ට පමණි)"
   },
   "යෙදුම මකන්න (සුපිරි පරිපාලක පමණි)": {
     "en": "Delete application (superadministrator only)",
-    "si": "යෙදුම මකන්න (සුපිරි පරිපාලක පමණි)"
+    "si": "අයදුම්පත මකන්න (ප්‍රධාන පරිපාලකයින්ට පමණි)"
   },
   "✅ Database timer install/repair confirmed. This is not proof of backup/email success; Check running from next due slot in Live status.\nEnter": {
     "en": "✅ Database timer install/repair confirmed. This is not proof of backup/email success; Check running from next due slot in Live status.\nEnter",
@@ -10616,11 +10616,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Live diagnostics could not be obtained — see superadmin session / server configuration": {
     "en": "Live diagnostics could not be obtained — see superadmin session / server configuration",
-    "si": "සජීවී රෝග විනිශ්චය ලබා ගත නොහැකි විය - superadmin සැසිය / සේවාදායක වින්‍යාසය බලන්න"
+    "si": "සජීවී පද්ධති පරීක්ෂණ තොරතුරු ලබාගත නොහැක. ප්‍රධාන පරිපාලක සැසිය සහ සේවාදායක සැකසුම් පරීක්ෂා කරන්න."
   },
   "සජීවී රෝග විනිශ්චය ලබා ගත නොහැකි විය - superadmin සැසිය / සේවාදායක වින්‍යාසය බලන්න": {
     "en": "Live diagnostics could not be obtained — see superadmin session / server configuration",
-    "si": "සජීවී රෝග විනිශ්චය ලබා ගත නොහැකි විය - superadmin සැසිය / සේවාදායක වින්‍යාසය බලන්න"
+    "si": "සජීවී පද්ධති පරීක්ෂණ තොරතුරු ලබාගත නොහැක. ප්‍රධාන පරිපාලක සැසිය සහ සේවාදායක සැකසුම් පරීක්ෂා කරන්න."
   },
   "Delete this backup history record? {0} This only deletes the history record — the ZIP file in MEGA/Supabase is not deleted.": {
     "en": "Delete this backup history record? {0} This only deletes the history record — the ZIP file in MEGA/Supabase is not deleted.",
@@ -10668,11 +10668,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "⚠ Put the MEGA email": {
     "en": "⚠ Put the MEGA email",
-    "si": "⚠ MEGA ඊමේල් එක දාන්න"
+    "si": "⚠ MEGA ගිණුමේ විද්‍යුත් තැපැල් ලිපිනය ඇතුළත් කරන්න"
   },
   "⚠ MEGA ඊමේල් එක දාන්න": {
     "en": "⚠ Put the MEGA email",
-    "si": "⚠ MEGA ඊමේල් එක දාන්න"
+    "si": "⚠ MEGA ගිණුමේ විද්‍යුත් තැපැල් ලිපිනය ඇතුළත් කරන්න"
   },
   "⚠ Enter the MEGA password": {
     "en": "⚠ Enter the MEGA password",
@@ -10712,11 +10712,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "✅ Saved — Scheduled auto-backup is turned off": {
     "en": "✅ Saved — Scheduled auto-backup is turned off",
-    "si": "✅ සුරකින ලදී - උපලේඛනගත ස්වයංක්‍රීය උපස්ථය අක්‍රිය කර ඇත"
+    "si": "✅ සුරැකුණා. නියමිත ස්වයංක්‍රීය උපස්ථය අක්‍රිය කර ඇත."
   },
   "✅ සුරකින ලදී - උපලේඛනගත ස්වයංක්‍රීය උපස්ථය අක්‍රිය කර ඇත": {
     "en": "✅ Saved — Scheduled auto-backup is turned off",
-    "si": "✅ සුරකින ලදී - උපලේඛනගත ස්වයංක්‍රීය උපස්ථය අක්‍රිය කර ඇත"
+    "si": "✅ සුරැකුණා. නියමිත ස්වයංක්‍රීය උපස්ථය අක්‍රිය කර ඇත."
   },
   "✅ Saved the new secret and repaired the database timer. The timer reads the new secret at every tick.": {
     "en": "✅ Saved the new secret and repaired the database timer. The timer reads the new secret at every tick.",
@@ -10744,7 +10744,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "අන්තර්ගත-වර්ගය": {
     "en": "Content-Type",
-    "si": "අන්තර්ගත-වර්ගය"
+    "si": "Content-Type"
   },
   "✅ Backup OK · {0} · {1}{2} → {3}{4}": {
     "en": "✅ Backup OK · {0} · {1}{2} → {3}{4}",
@@ -10776,11 +10776,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "⚠ No address left — Add an email in Admin → Emails → “Auto Backup Reports” and save": {
     "en": "⚠ No address left — Add an email in Admin → Emails → “Auto Backup Reports” and save",
-    "si": "⚠ ලිපිනයක් ඉතිරිව නැත — පරිපාලක → ඊමේල් → “ස්වයං උපස්ථ වාර්තා” තුළ විද්‍යුත් තැපෑලක් එක් කර සුරකින්න"
+    "si": "⚠ ලබන්නෙකුගේ ලිපිනයක් සුරැකී නැත. පරිපාලක → විද්‍යුත් තැපැල් → ස්වයංක්‍රීය උපස්ථ වාර්තා යටතේ ලිපිනයක් එක් කර සුරකින්න."
   },
   "⚠ ලිපිනයක් ඉතිරිව නැත — පරිපාලක → ඊමේල් → “ස්වයං උපස්ථ වාර්තා” තුළ විද්‍යුත් තැපෑලක් එක් කර සුරකින්න": {
     "en": "⚠ No address left — Add an email in Admin → Emails → “Auto Backup Reports” and save",
-    "si": "⚠ ලිපිනයක් ඉතිරිව නැත — පරිපාලක → ඊමේල් → “ස්වයං උපස්ථ වාර්තා” තුළ විද්‍යුත් තැපෑලක් එක් කර සුරකින්න"
+    "si": "⚠ ලබන්නෙකුගේ ලිපිනයක් සුරැකී නැත. පරිපාලක → විද්‍යුත් තැපැල් → ස්වයංක්‍රීය උපස්ථ වාර්තා යටතේ ලිපිනයක් එක් කර සුරකින්න."
   },
   "Supabase (පරීක්ෂණය)": {
     "en": "Supabase (TEST)",
@@ -10816,11 +10816,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "⚠ The backup_secrets table does not exist — run the following SQL block": {
     "en": "⚠ The backup_secrets table does not exist — run the following SQL block",
-    "si": "⚠ backup_secrets වගුව නොපවතී - පහත SQL වාරණ ධාවනය කරන්න"
+    "si": "⚠ backup_secrets වගුව නොමැත. පහත SQL කොටස හිමිකරු විසින් පරීක්ෂා කර ධාවනය කළ යුතුය."
   },
   "⚠ backup_secrets වගුව නොපවතී - පහත SQL වාරණ ධාවනය කරන්න": {
     "en": "⚠ The backup_secrets table does not exist — run the following SQL block",
-    "si": "⚠ backup_secrets වගුව නොපවතී - පහත SQL වාරණ ධාවනය කරන්න"
+    "si": "⚠ backup_secrets වගුව නොමැත. පහත SQL කොටස හිමිකරු විසින් පරීක්ෂා කර ධාවනය කළ යුතුය."
   },
   "⚠ Download password is wrong ❌": {
     "en": "⚠ Download password is wrong ❌",
@@ -10888,11 +10888,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "ZIP does not have database.sql": {
     "en": "ZIP does not have database.sql",
-    "si": "ZIP සතුව database.sql නැත"
+    "si": "ZIP ගොනුවේ database.sql නොමැත"
   },
   "ZIP සතුව database.sql නැත": {
     "en": "ZIP does not have database.sql",
-    "si": "ZIP සතුව database.sql නැත"
+    "si": "ZIP ගොනුවේ database.sql නොමැත"
   },
   "manifest.json දූෂිතයි — ආයාතය නතර කළා": {
     "en": "manifest.json is corrupt — import stopped",
@@ -10908,11 +10908,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "⚠ Manifest hash doesn't match — file may have changed/corrupted! Be careful.": {
     "en": "⚠ Manifest hash doesn't match — file may have changed/corrupted! Be careful.",
-    "si": "⚠ මැනිෆෙස්ට් හැෂ් නොගැලපේ - ගොනුව වෙනස් වී/දූෂිත වී තිබිය හැක! ප්රවේසම් වන්න."
+    "si": "⚠ මැනිෆෙස්ට් හැෂ් නොගැළපේ - ගොනුව වෙනස් වී/දූෂිත වී තිබිය හැක! ප්‍රවේශම් වන්න."
   },
   "⚠ මැනිෆෙස්ට් හැෂ් නොගැලපේ - ගොනුව වෙනස් වී/දූෂිත වී තිබිය හැක! ප්රවේසම් වන්න.": {
     "en": "⚠ Manifest hash doesn't match — file may have changed/corrupted! Be careful.",
-    "si": "⚠ මැනිෆෙස්ට් හැෂ් නොගැලපේ - ගොනුව වෙනස් වී/දූෂිත වී තිබිය හැක! ප්රවේසම් වන්න."
+    "si": "⚠ මැනිෆෙස්ට් හැෂ් නොගැළපේ - ගොනුව වෙනස් වී/දූෂිත වී තිබිය හැක! ප්‍රවේශම් වන්න."
   },
   "(⚠ This is a new format v{0} — better if the site is updated)": {
     "en": "(⚠ This is a new format v{0} — better if the site is updated)",
@@ -10924,11 +10924,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "· ⚠ The hashes of the site design files do not match — those files may have changed!": {
     "en": "· ⚠ The hashes of the site design files do not match — those files may have changed!",
-    "si": "· ⚠ අඩවි නිර්මාණ ගොනු වල හැෂ් නොගැලපේ — එම ගොනු වෙනස් වී තිබිය හැක!"
+    "si": "· ⚠ අඩවි නිර්මාණ ගොනු වල හැෂ් නොගැළපේ — එම ගොනු වෙනස් වී තිබිය හැක!"
   },
   "· ⚠ අඩවි නිර්මාණ ගොනු වල හැෂ් නොගැලපේ — එම ගොනු වෙනස් වී තිබිය හැක!": {
     "en": "· ⚠ The hashes of the site design files do not match — those files may have changed!",
-    "si": "· ⚠ අඩවි නිර්මාණ ගොනු වල හැෂ් නොගැලපේ — එම ගොනු වෙනස් වී තිබිය හැක!"
+    "si": "· ⚠ අඩවි නිර්මාණ ගොනු වල හැෂ් නොගැළපේ — එම ගොනු වෙනස් වී තිබිය හැක!"
   },
   "ℹ️ No manifest.json — may be an old (format v1) backup. Can import, but cannot verify hash.": {
     "en": "ℹ️ No manifest.json — may be an old (format v1) backup. Can import, but cannot verify hash.",
@@ -11172,11 +11172,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Only a superadministrator can use this feature.": {
     "en": "Only a superadministrator can use this feature.",
-    "si": "මෙම විශේෂාංගය භාවිතා කළ හැක්කේ සුපිරි පරිපාලකයෙකුට පමණි."
+    "si": "මෙම විශේෂාංගය භාවිතා කළ හැක්කේ ප්‍රධාන පරිපාලකයෙකුට පමණි."
   },
   "මෙම විශේෂාංගය භාවිතා කළ හැක්කේ සුපිරි පරිපාලකයෙකුට පමණි.": {
     "en": "Only a superadministrator can use this feature.",
-    "si": "මෙම විශේෂාංගය භාවිතා කළ හැක්කේ සුපිරි පරිපාලකයෙකුට පමණි."
+    "si": "මෙම විශේෂාංගය භාවිතා කළ හැක්කේ ප්‍රධාන පරිපාලකයෙකුට පමණි."
   },
   "Export application data, source, schema, images and encrypted Auth recovery; or restore a trusted backup.": {
     "en": "Export application data, source, schema, images and encrypted Auth recovery; or restore a trusted backup.",
@@ -11376,11 +11376,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "is displayed (number of tables/rows + manifest verify). It will be restored only after confirmation.": {
     "en": "is displayed (number of tables/rows + manifest verify). It will be restored only after confirmation.",
-    "si": "දර්ශණය වේ (වගු/පේළි ගණන + මැනිෆෙස්ට් සත්‍යාපනය). එය යථා තත්ත්වයට පත් කරනු ලබන්නේ තහවුරු කිරීමෙන් පසුව පමණි."
+    "si": "දර්ශනය වේ (වගු/පේළි ගණන + මැනිෆෙස්ට් සත්‍යාපනය). එය යථා තත්ත්වයට පත් කරනු ලබන්නේ තහවුරු කිරීමෙන් පසුව පමණි."
   },
   "දර්ශණය වේ (වගු/පේළි ගණන + මැනිෆෙස්ට් සත්‍යාපනය). එය යථා තත්ත්වයට පත් කරනු ලබන්නේ තහවුරු කිරීමෙන් පසුව පමණි.": {
     "en": "is displayed (number of tables/rows + manifest verify). It will be restored only after confirmation.",
-    "si": "දර්ශණය වේ (වගු/පේළි ගණන + මැනිෆෙස්ට් සත්‍යාපනය). එය යථා තත්ත්වයට පත් කරනු ලබන්නේ තහවුරු කිරීමෙන් පසුව පමණි."
+    "si": "දර්ශනය වේ (වගු/පේළි ගණන + මැනිෆෙස්ට් සත්‍යාපනය). එය යථා තත්ත්වයට පත් කරනු ලබන්නේ තහවුරු කිරීමෙන් පසුව පමණි."
   },
   "ආයාත මුරපදය": {
     "en": "Import Password",
@@ -11396,11 +11396,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "(only if it is an encrypted backup — the saved one will be filled automatically)": {
     "en": "(only if it is an encrypted backup — the saved one will be filled automatically)",
-    "si": "(එය සංකේතාත්මක උපස්ථයක් නම් පමණි - සුරකින ලද එක ස්වයංක්‍රීයව පුරවනු ලැබේ)"
+    "si": "(එය සංකේතනය කළ උපස්ථයක් නම් පමණි - සුරකින ලද එක ස්වයංක්‍රීයව පුරවනු ලැබේ)"
   },
   "(එය සංකේතාත්මක උපස්ථයක් නම් පමණි - සුරකින ලද එක ස්වයංක්‍රීයව පුරවනු ලැබේ)": {
     "en": "(only if it is an encrypted backup — the saved one will be filled automatically)",
-    "si": "(එය සංකේතාත්මක උපස්ථයක් නම් පමණි - සුරකින ලද එක ස්වයංක්‍රීයව පුරවනු ලැබේ)"
+    "si": "(එය සංකේතනය කළ උපස්ථයක් නම් පමණි - සුරකින ලද එක ස්වයංක්‍රීයව පුරවනු ලැබේ)"
   },
   "🔒 Password used to encrypt this backup": {
     "en": "🔒 Password used to encrypt this backup",
@@ -11448,11 +11448,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "This is a read-only check. Does not run a backup or send a sample email. Use Test Run on Scheduled card for actual run.": {
     "en": "This is a read-only check. Does not run a backup or send a sample email. Use Test Run on Scheduled card for actual run.",
-    "si": "මෙය කියවීමට පමණක් වන චෙක්පතකි. උපස්ථයක් ධාවනය නොකරයි හෝ ආදර්ශ විද්‍යුත් තැපෑලක් යවන්නේ නැත. සැබෑ ධාවනය සඳහා කාලසටහන්ගත කාඩ්පත මත පරීක්ෂණ ධාවනය භාවිතා කරන්න."
+    "si": "මෙය කියවීමට පමණක් වන පරීක්ෂාවකි. උපස්ථයක් සාදන්නේ හෝ පරීක්ෂණ විද්‍යුත් තැපෑලක් යවන්නේ නැත. සැබෑ උපස්ථයක් පරීක්ෂා කිරීමට කාලසටහන් කොටසේ පරීක්ෂණ ධාවනය භාවිත කරන්න."
   },
   "මෙය කියවීමට පමණක් වන චෙක්පතකි. උපස්ථයක් ධාවනය නොකරයි හෝ ආදර්ශ විද්‍යුත් තැපෑලක් යවන්නේ නැත. සැබෑ ධාවනය සඳහා කාලසටහන්ගත කාඩ්පත මත පරීක්ෂණ ධාවනය භාවිතා කරන්න.": {
     "en": "This is a read-only check. Does not run a backup or send a sample email. Use Test Run on Scheduled card for actual run.",
-    "si": "මෙය කියවීමට පමණක් වන චෙක්පතකි. උපස්ථයක් ධාවනය නොකරයි හෝ ආදර්ශ විද්‍යුත් තැපෑලක් යවන්නේ නැත. සැබෑ ධාවනය සඳහා කාලසටහන්ගත කාඩ්පත මත පරීක්ෂණ ධාවනය භාවිතා කරන්න."
+    "si": "මෙය කියවීමට පමණක් වන පරීක්ෂාවකි. උපස්ථයක් සාදන්නේ හෝ පරීක්ෂණ විද්‍යුත් තැපෑලක් යවන්නේ නැත. සැබෑ උපස්ථයක් පරීක්ෂා කිරීමට කාලසටහන් කොටසේ පරීක්ෂණ ධාවනය භාවිත කරන්න."
   },
   "කාලසටහන:": {
     "en": "Schedule:",
@@ -11460,7 +11460,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "සක්‍රීයයි · පැය {0}කට වරක්": {
     "en": "Enabled · every {0}h",
-    "si": "සක්‍රීයයි · පැය {0}කට වරක්"
+    "si": "සක්‍රියයි · පැය {0}කට වරක්"
   },
   "අක්‍රියයි": {
     "en": "Disabled",
@@ -11496,11 +11496,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "සක්‍රීය නැත ⚠": {
     "en": "NOT active ⚠",
-    "si": "සක්‍රීය නැත ⚠"
+    "si": "සක්‍රිය නැත ⚠"
   },
   "ස්ථාපිතයි සහ සක්‍රීයයි ✓": {
     "en": "Installed and active ✓",
-    "si": "ස්ථාපිතයි සහ සක්‍රීයයි ✓"
+    "si": "ස්ථාපිතයි සහ සක්‍රියයි ✓"
   },
   "· අවසන් HTTP:": {
     "en": "· Last HTTP:",
@@ -11676,11 +11676,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "· ⚠ Hash doesn't match!": {
     "en": "· ⚠ Hash doesn't match!",
-    "si": "· ⚠ Hash නොගැලපේ!"
+    "si": "· ⚠ Hash නොගැළපේ!"
   },
   "· ⚠ Hash නොගැලපේ!": {
     "en": "· ⚠ Hash doesn't match!",
-    "si": "· ⚠ Hash නොගැලපේ!"
+    "si": "· ⚠ Hash නොගැළපේ!"
   },
   "· ℹ️ No hash": {
     "en": "· ℹ️ No hash",
@@ -11860,11 +11860,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "This applies to new encrypted backups. The old password of the old backups should be the same even if changed.": {
     "en": "This applies to new encrypted backups. The old password of the old backups should be the same even if changed.",
-    "si": "මෙය නව සංකේතාත්මක උපස්ථ සඳහා අදාළ වේ. පරණ බැකප් වල පරණ පාස්වර්ඩ් එක වෙනස් කලත් එකම වෙන්න ඕන."
+    "si": "මෙම වෙනස්කම අදාළ වන්නේ ඉදිරියේදී සාදන සංකේතනය කළ උපස්ථවලට පමණි. පැරණි උපස්ථයක් විවෘත කිරීමට එය සෑදීමේදී භාවිත කළ මුරපදයම අවශ්‍ය වේ."
   },
   "මෙය නව සංකේතාත්මක උපස්ථ සඳහා අදාළ වේ. පරණ බැකප් වල පරණ පාස්වර්ඩ් එක වෙනස් කලත් එකම වෙන්න ඕන.": {
     "en": "This applies to new encrypted backups. The old password of the old backups should be the same even if changed.",
-    "si": "මෙය නව සංකේතාත්මක උපස්ථ සඳහා අදාළ වේ. පරණ බැකප් වල පරණ පාස්වර්ඩ් එක වෙනස් කලත් එකම වෙන්න ඕන."
+    "si": "මෙම වෙනස්කම අදාළ වන්නේ ඉදිරියේදී සාදන සංකේතනය කළ උපස්ථවලට පමණි. පැරණි උපස්ථයක් විවෘත කිරීමට එය සෑදීමේදී භාවිත කළ මුරපදයම අවශ්‍ය වේ."
   },
   "උපස්ථ ගුප්තකේතන මුරපදය වෙනස් කළා": {
     "en": "Backup ENCRYPTION password changed",
@@ -12028,11 +12028,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "comes in the backup ZIP. The numbers show": {
     "en": "comes in the backup ZIP. The numbers show",
-    "si": "උපස්ථ ZIP තුළ පැමිණේ. සංඛ්යා පෙන්නුම් කරයි"
+    "si": "උපස්ථ ZIP තුළ පැමිණේ. සංඛ්‍යා පෙන්නුම් කරයි"
   },
   "උපස්ථ ZIP තුළ පැමිණේ. සංඛ්යා පෙන්නුම් කරයි": {
     "en": "comes in the backup ZIP. The numbers show",
-    "si": "උපස්ථ ZIP තුළ පැමිණේ. සංඛ්යා පෙන්නුම් කරයි"
+    "si": "උපස්ථ ZIP තුළ පැමිණේ. සංඛ්‍යා පෙන්නුම් කරයි"
   },
   "is the actual number on the site now": {
     "en": "is the actual number on the site now",
@@ -12100,11 +12100,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "ස්වයංක්‍රීයව සක්‍රීයයි": {
     "en": "AUTO ON",
-    "si": "ස්වයංක්‍රීයව සක්‍රීයයි"
+    "si": "ස්වයංක්‍රීයව සක්‍රියයි"
   },
   "ස්වයංක්‍රීයව අක්‍රීයයි": {
     "en": "AUTO OFF",
-    "si": "ස්වයංක්‍රීයව අක්‍රීයයි"
+    "si": "ස්වයංක්‍රීයව අක්‍රියයි"
   },
   "How many hours a day?\nSelect": {
     "en": "How many hours a day?\nSelect",
@@ -12180,11 +12180,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Hours starting from the next hour after the saved time": {
     "en": "Hours starting from the next hour after the saved time",
-    "si": "පැය ඉතිරි කර ගත් වේලාවෙන් පසු ඊළඟ පැයෙන් ආරම්භ වේ"
+    "si": "කාලසටහන සුරැකූ පසු එළඹෙන පැයේ ආරම්භයේ සිට ක්‍රියාත්මක වේ"
   },
   "පැය ඉතිරි කර ගත් වේලාවෙන් පසු ඊළඟ පැයෙන් ආරම්භ වේ": {
     "en": "Hours starting from the next hour after the saved time",
-    "si": "පැය ඉතිරි කර ගත් වේලාවෙන් පසු ඊළඟ පැයෙන් ආරම්භ වේ"
+    "si": "කාලසටහන සුරැකූ පසු එළඹෙන පැයේ ආරම්භයේ සිට ක්‍රියාත්මක වේ"
   },
   "is automatically taken once": {
     "en": "is automatically taken once",
@@ -12196,11 +12196,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Backup interval in hours?": {
     "en": "Backup interval in hours?",
-    "si": "උපස්ථ කාල පරතරය පැය වලින්ද?"
+    "si": "උපස්ථ අතර කාල පරතරය (පැය)"
   },
   "උපස්ථ කාල පරතරය පැය වලින්ද?": {
     "en": "Backup interval in hours?",
-    "si": "උපස්ථ කාල පරතරය පැය වලින්ද?"
+    "si": "උපස්ථ අතර කාල පරතරය (පැය)"
   },
   "hrs": {
     "en": "hrs",
@@ -12208,11 +12208,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Select a number that is divisible by 24 (1, 2, 3, 4, 6, 8, 12, 24)": {
     "en": "Select a number that is divisible by 24 (1, 2, 3, 4, 6, 8, 12, 24)",
-    "si": "24 න් බෙදිය හැකි අංකයක් තෝරන්න (1, 2, 3, 4, 6, 8, 12, 24)"
+    "si": "24 ඉතිරි නොමැතිව බෙදෙන අගයක් තෝරන්න (1, 2, 3, 4, 6, 8, 12, 24)"
   },
   "24 න් බෙදිය හැකි අංකයක් තෝරන්න (1, 2, 3, 4, 6, 8, 12, 24)": {
     "en": "Select a number that is divisible by 24 (1, 2, 3, 4, 6, 8, 12, 24)",
-    "si": "24 න් බෙදිය හැකි අංකයක් තෝරන්න (1, 2, 3, 4, 6, 8, 12, 24)"
+    "si": "24 ඉතිරි නොමැතිව බෙදෙන අගයක් තෝරන්න (1, 2, 3, 4, 6, 8, 12, 24)"
   },
   "Next times": {
     "en": "Next times",
@@ -12264,11 +12264,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "to the private “backups” bucket (a copy inside the site)": {
     "en": "to the private “backups” bucket (a copy inside the site)",
-    "si": "පුද්ගලික “බැකප්” බාල්දියට (අඩවිය තුළ පිටපතක්)"
+    "si": "පුද්ගලික backups ගබඩාවට (අඩවිය සඳහා වෙනම පිටපතක්)"
   },
   "පුද්ගලික “බැකප්” බාල්දියට (අඩවිය තුළ පිටපතක්)": {
     "en": "to the private “backups” bucket (a copy inside the site)",
-    "si": "පුද්ගලික “බැකප්” බාල්දියට (අඩවිය තුළ පිටපතක්)"
+    "si": "පුද්ගලික backups ගබඩාවට (අඩවිය සඳහා වෙනම පිටපතක්)"
   },
   "Upload to MEGA": {
     "en": "Upload to MEGA",
@@ -12364,11 +12364,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "(auto login gets stuck). The password is saved in a secret place that only superadmin can see; It will not show completely again.": {
     "en": "(auto login gets stuck). The password is saved in a secret place that only superadmin can see; It will not show completely again.",
-    "si": "(ස්වයං පුරනය වීම හිරවෙයි). රහස්පදය සුරකිනු ලබන්නේ සුපිරි පරිපාලකයෙකුට පමණක් දැකිය හැකි රහසිගත ස්ථානයක ය; එය නැවත සම්පූර්ණයෙන්ම නොපෙන්වයි."
+    "si": "(ස්වයං පිවිසීම හිරවෙයි). රහස්පදය සුරකිනු ලබන්නේ ප්‍රධාන පරිපාලකයෙකුට පමණක් දැකිය හැකි රහසිගත ස්ථානයක ය; එය නැවත සම්පූර්ණයෙන්ම නොපෙන්වයි."
   },
   "(ස්වයං පුරනය වීම හිරවෙයි). රහස්පදය සුරකිනු ලබන්නේ සුපිරි පරිපාලකයෙකුට පමණක් දැකිය හැකි රහසිගත ස්ථානයක ය; එය නැවත සම්පූර්ණයෙන්ම නොපෙන්වයි.": {
     "en": "(auto login gets stuck). The password is saved in a secret place that only superadmin can see; It will not show completely again.",
-    "si": "(ස්වයං පුරනය වීම හිරවෙයි). රහස්පදය සුරකිනු ලබන්නේ සුපිරි පරිපාලකයෙකුට පමණක් දැකිය හැකි රහසිගත ස්ථානයක ය; එය නැවත සම්පූර්ණයෙන්ම නොපෙන්වයි."
+    "si": "(ස්වයං පිවිසීම හිරවෙයි). රහස්පදය සුරකිනු ලබන්නේ ප්‍රධාන පරිපාලකයෙකුට පමණක් දැකිය හැකි රහසිගත ස්ථානයක ය; එය නැවත සම්පූර්ණයෙන්ම නොපෙන්වයි."
   },
   "MEGA email": {
     "en": "MEGA email",
@@ -12608,11 +12608,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "· Not one has gone yet": {
     "en": "· Not one has gone yet",
-    "si": "· තාම එකෙක්වත් ගිහින් නෑ"
+    "si": "· තවම උපස්ථයක් ක්‍රියාත්මක වී නැත"
   },
   "· තාම එකෙක්වත් ගිහින් නෑ": {
     "en": "· Not one has gone yet",
-    "si": "· තාම එකෙක්වත් ගිහින් නෑ"
+    "si": "· තවම උපස්ථයක් ක්‍රියාත්මක වී නැත"
   },
   "Last Scheduled: {0} ({1})": {
     "en": "Last Scheduled: {0} ({1})",
@@ -12832,7 +12832,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "දර්ශන අනුපිළිවෙළ": {
     "en": "Display Order (Rank)",
-    "si": "දර්ශන අනුපිළිවෙළ"
+    "si": "පෙන්වන අනුපිළිවෙළ"
   },
   "සුදුසුකම් / ගෞරව නාම": {
     "en": "Qualifications / Honors",
@@ -13072,7 +13072,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "සමුපකාර නගර ශාඛාව {0}": {
     "en": "Coop City Branch {0}",
-    "si": "සමුපකාර නගර ශාඛාව {0}"
+    "si": "සමූපකාර නගර ශාඛාව {0}"
   },
   "ශාඛාව {0}": {
     "en": "Branch {0}",
@@ -13152,7 +13152,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "සමුපකාර නගර සහ කුඩා සමුපකාර නගර ශාඛා සැකසුම්": {
     "en": "Our Coop City & Mini Coop City Branch Settings",
-    "si": "සමුපකාර නගර සහ කුඩා සමුපකාර නගර ශාඛා සැකසුම්"
+    "si": "කෝප් සිටි සහ මිනි කෝප් සිටි ශාඛා සැකසුම්"
   },
   "ග්‍රාමීය බැංකු ශාඛා ජාල සැකසුම්": {
     "en": "Rural Bank Branch Network Settings",
@@ -13164,7 +13164,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "විකල්ප ඡායාරූපයක් සමඟ ශාඛා පහක් දක්වා එක් කරන්න. සමුපකාර නගර පිටුවේ අංශ සම්බන්ධතා සහ විමසීම්වලට ඉහළින් ඒවා පිළිවෙළට පෙන්වයි.": {
     "en": "Add up to 5 branches with an optional branch photo. They appear as ordered cards above Department Contact & Inquiries on the Coop City page.",
-    "si": "විකල්ප ඡායාරූපයක් සමඟ ශාඛා පහක් දක්වා එක් කරන්න. සමුපකාර නගර පිටුවේ අංශ සම්බන්ධතා සහ විමසීම්වලට ඉහළින් ඒවා පිළිවෙළට පෙන්වයි."
+    "si": "විකල්ප ඡායාරූපයක් සමඟ ශාඛා පහක් දක්වා එක් කරන්න. සමූපකාර නගර පිටුවේ අංශ සම්බන්ධතා සහ විමසීම්වලට ඉහළින් ඒවා පිළිවෙළට පෙන්වයි."
   },
   "ග්‍රාමීය බැංකු වගුවේ ශාඛා සංස්කරණය, එකතු කිරීම හෝ මකා දැමීම කරන්න. ශාඛා පේළියේ මකන්න බොත්තම ඔබා පසුව වෙනස්කම් සුරකින්න.": {
     "en": "Edit, add or delete the branches shown in the Rural Bank branch table. Click Delete on a branch row, then Save Changes.",
@@ -13180,7 +13180,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "එකතු කරන්න ශාඛාව ({0}/{1})": {
     "en": "Add Branch ({0}/{1})",
-    "si": "එකතු කරන්න ශාඛාව ({0}/{1})"
+    "si": "ශාඛාවක් එක් කරන්න ({0}/{1})"
   },
   "ශාඛාව එක් කරන්න": {
     "en": "Add Branch",
@@ -13248,11 +13248,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Manager name": {
     "en": "Manager name",
-    "si": "කළමනාකරු නම"
+    "si": "කළමනාකරුගේ නම"
   },
   "කළමනාකරු නම": {
     "en": "Manager name",
-    "si": "කළමනාකරු නම"
+    "si": "කළමනාකරුගේ නම"
   },
   "ශාඛාවේ නම (සිංහල)": {
     "en": "Branch Name (Sinhala)",
@@ -13264,7 +13264,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "හොට් ලයින්": {
     "en": "Hot Line",
-    "si": "හොට් ලයින්"
+    "si": "ක්ෂණික ඇමතුම් අංකය"
   },
   "ශාඛා පෙරදසුන": {
     "en": "Branch preview",
@@ -13360,7 +13360,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "සක්‍රීයයි (වෙබ් අඩවියේ පෙන්වන්න)": {
     "en": "Active (Show on Website)",
-    "si": "සක්‍රීයයි (වෙබ් අඩවියේ පෙන්වන්න)"
+    "si": "සක්‍රියයි (වෙබ් අඩවියේ පෙන්වන්න)"
   },
   "අලුත් ලේබලය පෙන්වන්න": {
     "en": "Display \"NEW\" Badge",
@@ -13392,7 +13392,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "btn btn-ප්‍රාථමික ආබාධිත: කර්සරය-වේට් අක්‍රිය: පාරාන්ධතාවය-70": {
     "en": "btn btn-primary disabled:cursor-wait disabled:opacity-70",
-    "si": "btn btn-ප්‍රාථමික ආබාධිත: කර්සරය-වේට් අක්‍රිය: පාරාන්ධතාවය-70"
+    "si": "btn btn-ප්‍රාථමික අක්‍රිය: කර්සරය-වේට් අක්‍රිය: පාරාන්ධතාවය-70"
   },
   "නව ව්‍යාපාර අංශයක් එක් කරන්න": {
     "en": "Add New Business Division",
@@ -13416,11 +13416,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "e.g. Banking and Finance": {
     "en": "e.g. Banking and Finance",
-    "si": "උදා. බැංකු හා මුල්‍ය"
+    "si": "උදා. බැංකු හා මූල්‍ය"
   },
   "උදා. බැංකු හා මුල්‍ය": {
     "en": "e.g. Banking and Finance",
-    "si": "උදා. බැංකු හා මුල්‍ය"
+    "si": "උදා. බැංකු හා මූල්‍ය"
   },
   "උදා: විශ්වාසනීය ඉතුරුම් සහ වේගවත් ණය": {
     "en": "e.g. Trusted savings & fast loans",
@@ -13480,7 +13480,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "සංස්කරණ සේවාව": {
     "en": "Edit Service",
-    "si": "සංස්කරණ සේවාව"
+    "si": "සේවාව සංස්කරණය කරන්න"
   },
   "නව සේවාවක් එක් කරන්න": {
     "en": "Add New Service",
@@ -13496,15 +13496,15 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "{0} විසින් පිරිනමනු ලබන ප්‍රිමියර් සේවාව.": {
     "en": "Premier service offered by {0}.",
-    "si": "{0} විසින් පිරිනමනු ලබන ප්‍රිමියර් සේවාව."
+    "si": "{0} මඟින් සපයනු ලබන සේවාවකි."
   },
   "is a leading service provided by {0}.": {
     "en": "is a leading service provided by {0}.",
-    "si": "යනු {0} විසින් සපයනු ලබන ප්‍රමුඛතම සේවාවකි."
+    "si": "{0} මඟින් සපයනු ලබන සේවාවකි."
   },
   "යනු {0} විසින් සපයනු ලබන ප්‍රමුඛතම සේවාවකි.": {
     "en": "is a leading service provided by {0}.",
-    "si": "යනු {0} විසින් සපයනු ලබන ප්‍රමුඛතම සේවාවකි."
+    "si": "{0} මඟින් සපයනු ලබන සේවාවකි."
   },
   "Trusted quality, member privileges, guaranteed quality": {
     "en": "Trusted quality, member privileges, guaranteed quality",
@@ -13536,7 +13536,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "උදා. ස්ථාවර තැන්පතු යෝජනා ක්රමය": {
     "en": "e.g. Fixed Deposit Scheme",
-    "si": "උදා. ස්ථාවර තැන්පතු යෝජනා ක්රමය"
+    "si": "උදා. ස්ථාවර තැන්පතු යෝජනා ක්‍රමය"
   },
   "සේවා මාතෘකාව (සිංහල) *": {
     "en": "Service Title (Sinhala) *",
@@ -13592,7 +13592,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "දර්ශන අනුපිළිවෙළ:": {
     "en": "Display Order:",
-    "si": "දර්ශන අනුපිළිවෙළ:"
+    "si": "පෙන්වන අනුපිළිවෙළ:"
   },
   "ක්ෂේත්‍රය !w-24 !py-2": {
     "en": "field !w-24 !py-2",
@@ -13600,7 +13600,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "සුරකින්න සේවාව": {
     "en": "Save Service",
-    "si": "සුරකින්න සේවාව"
+    "si": "සේවාව සුරකින්න"
   },
   "පවතින ලැයිස්තුවට එකතු කරන්න": {
     "en": "Append to existing list",
@@ -13680,7 +13680,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "ස්ත්‍රී / පුරුෂ භාවය": {
     "en": "GENDER",
-    "si": "ස්ත්‍රී / පුරුෂ භාවය"
+    "si": "ස්ත්‍රී පුරුෂ භාවය"
   },
   "ගොනු_නම, පේළි": {
     "en": "file_name, rows",
@@ -13704,7 +13704,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "voters": {
     "en": "voters",
-    "si": "ඡන්ද දායක"
+    "si": "ඡන්දදායක"
   },
   "⚠ Delete file(s) with the same name and add new ones?": {
     "en": "⚠ Delete file(s) with the same name and add new ones?",
@@ -13728,11 +13728,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "{0} — empty or no required columns; Data has not been changed.": {
     "en": "{0} — empty or no required columns; Data has not been changed.",
-    "si": "{0} - හිස් හෝ අවශ්ය තීරු නැත; දත්ත වෙනස් කර නැත."
+    "si": "{0} - හිස් හෝ අවශ්‍ය තීරු නැත; දත්ත වෙනස් කර නැත."
   },
   "{0} - හිස් හෝ අවශ්ය තීරු නැත; දත්ත වෙනස් කර නැත.": {
     "en": "{0} — empty or no required columns; Data has not been changed.",
-    "si": "{0} - හිස් හෝ අවශ්ය තීරු නැත; දත්ත වෙනස් කර නැත."
+    "si": "{0} - හිස් හෝ අවශ්‍ය තීරු නැත; දත්ත වෙනස් කර නැත."
   },
   "දැනට පවතින ලැයිස්තුව හිස් කරමින්…": {
     "en": "Clearing existing list…",
@@ -13756,11 +13756,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Delete \"{0}\" sheet? The rows {1} will be removed from the {2} live list. This cannot be taken back.": {
     "en": "Delete \"{0}\" sheet? The rows {1} will be removed from the {2} live list. This cannot be taken back.",
-    "si": "\"{0}\" පත්‍රය මකන්නද? {1} පේළි {2} සජීවී ලැයිස්තුවෙන් ඉවත් කරනු ලැබේ. මේක ආපහු ගන්න බෑ."
+    "si": "\"{0}\" පත්‍රය මකන්නද? {1} පේළි {2} සජීවී ලැයිස්තුවෙන් ඉවත් කරනු ලැබේ. මෙම ක්‍රියාව ආපසු හැරවිය නොහැක."
   },
   "\"{0}\" පත්‍රය මකන්නද? {1} පේළි {2} සජීවී ලැයිස්තුවෙන් ඉවත් කරනු ලැබේ. මේක ආපහු ගන්න බෑ.": {
     "en": "Delete \"{0}\" sheet? The rows {1} will be removed from the {2} live list. This cannot be taken back.",
-    "si": "\"{0}\" පත්‍රය මකන්නද? {1} පේළි {2} සජීවී ලැයිස්තුවෙන් ඉවත් කරනු ලැබේ. මේක ආපහු ගන්න බෑ."
+    "si": "\"{0}\" පත්‍රය මකන්නද? {1} පේළි {2} සජීවී ලැයිස්තුවෙන් ඉවත් කරනු ලැබේ. මෙම ක්‍රියාව ආපසු හැරවිය නොහැක."
   },
   "{0} මකමින්…": {
     "en": "Deleting {0}…",
@@ -13780,11 +13780,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "{0} uploaded to {1}? Rows {2} are leaving the live list. This cannot be taken back.": {
     "en": "{0} uploaded to {1}? Rows {2} are leaving the live list. This cannot be taken back.",
-    "si": "{0} {1} වෙත උඩුගත කළාද? {2} පේළි සජීවී ලැයිස්තුවෙන් ඉවත් වේ. මේක ආපහු ගන්න බෑ."
+    "si": "{0} {1} වෙත උඩුගත කළාද? {2} පේළි සජීවී ලැයිස්තුවෙන් ඉවත් වේ. මෙම ක්‍රියාව ආපසු හැරවිය නොහැක."
   },
   "{0} {1} වෙත උඩුගත කළාද? {2} පේළි සජීවී ලැයිස්තුවෙන් ඉවත් වේ. මේක ආපහු ගන්න බෑ.": {
     "en": "{0} uploaded to {1}? Rows {2} are leaving the live list. This cannot be taken back.",
-    "si": "{0} {1} වෙත උඩුගත කළාද? {2} පේළි සජීවී ලැයිස්තුවෙන් ඉවත් වේ. මේක ආපහු ගන්න බෑ."
+    "si": "{0} {1} වෙත උඩුගත කළාද? {2} පේළි සජීවී ලැයිස්තුවෙන් ඉවත් වේ. මෙම ක්‍රියාව ආපසු හැරවිය නොහැක."
   },
   "සියලු {0} පත්‍ර මකමින්…": {
     "en": "Deleting all {0} sheets…",
@@ -13976,11 +13976,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "· Chanda Thero": {
     "en": "· Chanda Thero",
-    "si": "· චන්ද හිමි"
+    "si": "· ඡන්ද හිමි"
   },
   "· චන්ද හිමි": {
     "en": "· Chanda Thero",
-    "si": "· චන්ද හිමි"
+    "si": "· ඡන්ද හිමි"
   },
   "Upload the member list of each committee as an Excel file. It should consist of Member Number, NIC, FULL NAME, ADDRESS, POSTAL ADDRESS, GENDER columns. After upload the actual membership count is automatically calculated and displayed on the main website. A PDF with member data of each file is available from Download.": {
     "en": "Upload the member list of each committee as an Excel file. It should consist of Member Number, NIC, FULL NAME, ADDRESS, POSTAL ADDRESS, GENDER columns. After upload the actual membership count is automatically calculated and displayed on the main website. A PDF with member data of each file is available from Download.",
@@ -13992,11 +13992,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Members Directory Registry (52 Committees)": {
     "en": "Members Directory Registry (52 Committees)",
-    "si": "සාමාජිකයින් නාමාවලි ලේඛනය (කමිටු 52)"
+    "si": "සාමාජික නාමලේඛනය (කමිටු 52)"
   },
   "සාමාජිකයින් නාමාවලි ලේඛනය (කමිටු 52)": {
     "en": "Members Directory Registry (52 Committees)",
-    "si": "සාමාජිකයින් නාමාවලි ලේඛනය (කමිටු 52)"
+    "si": "සාමාජික නාමලේඛනය (කමිටු 52)"
   },
   "⚠ Invalid address: {0}": {
     "en": "⚠ Invalid address: {0}",
@@ -14036,7 +14036,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "සමුපකාර සමිතිය — පරිපාලන විද්‍යුත් තැපැල් පරීක්ෂණය": {
     "en": "MPCS — Test email from Admin → Emails",
-    "si": "සමුපකාර සමිතිය — පරිපාලන විද්‍යුත් තැපැල් පරීක්ෂණය"
+    "si": "සමූපකාර සමිතිය — පරිපාලන විද්‍යුත් තැපැල් පරීක්ෂණය"
   },
   "This is a test email — site notifications are now coming to this address. / This is a test message.": {
     "en": "This is a test email — site notifications are now coming to this address. / This is a test message.",
@@ -14144,11 +14144,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Turn": {
     "en": "Turn",
-    "si": "හැරීම"
+    "si": "ක්‍රියාත්මක කරන්න"
   },
   "හැරීම": {
     "en": "Turn",
-    "si": "හැරීම"
+    "si": "ක්‍රියාත්මක කරන්න"
   },
   "දෙපියවර සත්‍යාපනය": {
     "en": "2-Step Verification",
@@ -14340,11 +14340,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "From address (leave blank to use the sender address)": {
     "en": "From address (leave blank to use the sender address)",
-    "si": "ලිපිනයෙන් (යවන්නාගේ ලිපිනය භාවිතා කිරීමට හිස්ව තබන්න)"
+    "si": "යවන්නාගේ ලිපිනය (SMTP ගිණුමේ ලිපිනය භාවිත කිරීමට හිස්ව තබන්න)"
   },
   "ලිපිනයෙන් (යවන්නාගේ ලිපිනය භාවිතා කිරීමට හිස්ව තබන්න)": {
     "en": "From address (leave blank to use the sender address)",
-    "si": "ලිපිනයෙන් (යවන්නාගේ ලිපිනය භාවිතා කිරීමට හිස්ව තබන්න)"
+    "si": "යවන්නාගේ ලිපිනය (SMTP ගිණුමේ ලිපිනය භාවිත කිරීමට හිස්ව තබන්න)"
   },
   "Having saved settings does not mean login is successful.": {
     "en": "Having saved settings does not mean login is successful.",
@@ -14388,11 +14388,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Test recipient (blank uses the sender)": {
     "en": "Test recipient (blank uses the sender)",
-    "si": "පරීක්ෂණ ලබන්නා (හිස් යවන්නා භාවිතා කරයි)"
+    "si": "පරීක්ෂණ ලබන්නාගේ ලිපිනය (හිස්ව තැබුවහොත් යවන්නාගේ ලිපිනය භාවිත වේ)"
   },
   "පරීක්ෂණ ලබන්නා (හිස් යවන්නා භාවිතා කරයි)": {
     "en": "Test recipient (blank uses the sender)",
-    "si": "පරීක්ෂණ ලබන්නා (හිස් යවන්නා භාවිතා කරයි)"
+    "si": "පරීක්ෂණ ලබන්නාගේ ලිපිනය (හිස්ව තැබුවහොත් යවන්නාගේ ලිපිනය භාවිත වේ)"
   },
   "SMTP settings saved · authentication/inbox not verified": {
     "en": "SMTP settings saved · authentication/inbox not verified",
@@ -14412,11 +14412,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Google Account →\nTurn on": {
     "en": "Google Account →\nTurn on",
-    "si": "Google ගිණුම →\nසක්රිය කරන්න"
+    "si": "Google ගිණුම →\nසක්‍රිය කරන්න"
   },
   "Google ගිණුම →\nසක්රිය කරන්න": {
     "en": "Google Account →\nTurn on",
-    "si": "Google ගිණුම →\nසක්රිය කරන්න"
+    "si": "Google ගිණුම →\nසක්‍රිය කරන්න"
   },
   "ආරක්ෂාව": {
     "en": "Security",
@@ -14500,7 +14500,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "matters": {
     "en": "matters",
-    "si": "කාරනා"
+    "si": "කාණ්ඩ"
   },
   "sends email to each recipient separately from the SMTP sender account. Maximum addresses per card": {
     "en": "sends email to each recipient separately from the SMTP sender account. Maximum addresses per card",
@@ -14624,11 +14624,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "⏸ Disabled — Temporarily unavailable": {
     "en": "⏸ Disabled — Temporarily unavailable",
-    "si": "⏸ ආබාධිත - තාවකාලිකව නොමැත"
+    "si": "⏸ අක්‍රිය කර ඇත — තාවකාලිකව ලබාගත නොහැක"
   },
   "⏸ ආබාධිත - තාවකාලිකව නොමැත": {
     "en": "⏸ Disabled — Temporarily unavailable",
-    "si": "⏸ ආබාධිත - තාවකාලිකව නොමැත"
+    "si": "⏸ අක්‍රිය කර ඇත — තාවකාලිකව ලබාගත නොහැක"
   },
   "🗑️ Removed — can be added again": {
     "en": "🗑️ Removed — can be added again",
@@ -14696,11 +14696,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "⏸ අක්‍රීය කරන්න": {
     "en": "⏸ Disable",
-    "si": "⏸ අක්‍රීය කරන්න"
+    "si": "⏸ අක්‍රිය කරන්න"
   },
   "✅ සක්‍රීය කරන්න": {
     "en": "✅ Enable",
-    "si": "✅ සක්‍රීය කරන්න"
+    "si": "✅ සක්‍රිය කරන්න"
   },
   "No one yet — press \"Add Member\" and enter": {
     "en": "No one yet — press \"Add Member\" and enter",
@@ -14868,19 +14868,19 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "⚠ Put at least one liter of oil": {
     "en": "⚠ Put at least one liter of oil",
-    "si": "⚠ තෙල් ලීටර් එකක් වත් දාන්න"
+    "si": "⚠ අවම වශයෙන් එක් ඉන්ධන වර්ගයක ලීටර් ප්‍රමාණය ඇතුළත් කරන්න"
   },
   "⚠ තෙල් ලීටර් එකක් වත් දාන්න": {
     "en": "⚠ Put at least one liter of oil",
-    "si": "⚠ තෙල් ලීටර් එකක් වත් දාන්න"
+    "si": "⚠ අවම වශයෙන් එක් ඉන්ධන වර්ගයක ලීටර් ප්‍රමාණය ඇතුළත් කරන්න"
   },
   "✅ Live stock saved — can be seen by F28 members on the Fuel Station page": {
     "en": "✅ Live stock saved — can be seen by F28 members on the Fuel Station page",
-    "si": "✅ සජීවී කොටස් සුරකින ලදී - F28 සාමාජිකයින්ට ඉන්ධන පිරවුම්හල් පිටුවේ දැක ගත හැකිය"
+    "si": "✅ වත්මන් ඉන්ධන තොගය සුරැකුණා. F28 ප්‍රවේශය ඇති සාමාජිකයින්ට ඉන්ධන පිරවුම්හල් පිටුවෙන් එය බැලිය හැක."
   },
   "✅ සජීවී කොටස් සුරකින ලදී - F28 සාමාජිකයින්ට ඉන්ධන පිරවුම්හල් පිටුවේ දැක ගත හැකිය": {
     "en": "✅ Live stock saved — can be seen by F28 members on the Fuel Station page",
-    "si": "✅ සජීවී කොටස් සුරකින ලදී - F28 සාමාජිකයින්ට ඉන්ධන පිරවුම්හල් පිටුවේ දැක ගත හැකිය"
+    "si": "✅ වත්මන් ඉන්ධන තොගය සුරැකුණා. F28 ප්‍රවේශය ඇති සාමාජිකයින්ට ඉන්ධන පිරවුම්හල් පිටුවෙන් එය බැලිය හැක."
   },
   "✅ Updated — The 24-hour clock was also updated": {
     "en": "✅ Updated — The 24-hour clock was also updated",
@@ -14892,11 +14892,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Delete this live stock entry?": {
     "en": "Delete this live stock entry?",
-    "si": "මෙම සජීවී කොටස් ප්‍රවේශය මකන්නද?"
+    "si": "වත්මන් ඉන්ධන තොගය පිළිබඳ මෙම සටහන මකන්නද?"
   },
   "මෙම සජීවී කොටස් ප්‍රවේශය මකන්නද?": {
     "en": "Delete this live stock entry?",
-    "si": "මෙම සජීවී කොටස් ප්‍රවේශය මකන්නද?"
+    "si": "වත්මන් ඉන්ධන තොගය පිළිබඳ මෙම සටහන මකන්නද?"
   },
   "ඉන්ධන මිල කළමනාකරණය": {
     "en": "Fuel Price Management",
@@ -14904,11 +14904,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Fuel prices and live stock records available to F28 members": {
     "en": "Fuel prices and live stock records available to F28 members",
-    "si": "ඉන්ධන මිල සහ සජීවී කොටස් වාර්තා F28 සාමාජිකයින්ට ලබා ගත හැකිය"
+    "si": "ඉන්ධන මිල සහ F28 සාමාජිකයින්ට පෙන්වන වත්මන් තොග වාර්තා කළමනාකරණය කරන්න"
   },
   "ඉන්ධන මිල සහ සජීවී කොටස් වාර්තා F28 සාමාජිකයින්ට ලබා ගත හැකිය": {
     "en": "Fuel prices and live stock records available to F28 members",
-    "si": "ඉන්ධන මිල සහ සජීවී කොටස් වාර්තා F28 සාමාජිකයින්ට ලබා ගත හැකිය"
+    "si": "ඉන්ධන මිල සහ F28 සාමාජිකයින්ට පෙන්වන වත්මන් තොග වාර්තා කළමනාකරණය කරන්න"
   },
   "අද ඉන්ධන මිල කළමනාකරණය": {
     "en": "Today's Fuel Price Management",
@@ -14956,11 +14956,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Enter the current number of liters — after saving, F28 members will see it as Live Stock & Value on the Fuel Station page.": {
     "en": "Enter the current number of liters — after saving, F28 members will see it as Live Stock & Value on the Fuel Station page.",
-    "si": "වත්මන් ලීටර් ගණන ඇතුළත් කරන්න - ඉතිරි කිරීමෙන් පසු, F28 සාමාජිකයින් එය ඉන්ධන පිරවුම්හල් පිටුවේ සජීවී කොටස් සහ වටිනාකම ලෙස දකිනු ඇත."
+    "si": "වත්මන් ලීටර් ප්‍රමාණය ඇතුළත් කර සුරකින්න. F28 ප්‍රවේශය ඇති සාමාජිකයින්ට ඉන්ධන පිරවුම්හල් පිටුවේ තොග ප්‍රමාණය සහ වටිනාකම පෙන්වයි."
   },
   "වත්මන් ලීටර් ගණන ඇතුළත් කරන්න - ඉතිරි කිරීමෙන් පසු, F28 සාමාජිකයින් එය ඉන්ධන පිරවුම්හල් පිටුවේ සජීවී කොටස් සහ වටිනාකම ලෙස දකිනු ඇත.": {
     "en": "Enter the current number of liters — after saving, F28 members will see it as Live Stock & Value on the Fuel Station page.",
-    "si": "වත්මන් ලීටර් ගණන ඇතුළත් කරන්න - ඉතිරි කිරීමෙන් පසු, F28 සාමාජිකයින් එය ඉන්ධන පිරවුම්හල් පිටුවේ සජීවී කොටස් සහ වටිනාකම ලෙස දකිනු ඇත."
+    "si": "වත්මන් ලීටර් ප්‍රමාණය ඇතුළත් කර සුරකින්න. F28 ප්‍රවේශය ඇති සාමාජිකයින්ට ඉන්ධන පිරවුම්හල් පිටුවේ තොග ප්‍රමාණය සහ වටිනාකම පෙන්වයි."
   },
   "number of liters (amount)": {
     "en": "number of liters (amount)",
@@ -15092,11 +15092,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Delete comment (replies to McKay)": {
     "en": "Delete comment (replies to McKay)",
-    "si": "අදහස මකන්න (McKay වෙත පිළිතුරු)"
+    "si": "අදහස සහ එයට ලැබුණු පිළිතුරු මකන්න"
   },
   "අදහස මකන්න (McKay වෙත පිළිතුරු)": {
     "en": "Delete comment (replies to McKay)",
-    "si": "අදහස මකන්න (McKay වෙත පිළිතුරු)"
+    "si": "අදහස සහ එයට ලැබුණු පිළිතුරු මකන්න"
   },
   "✅ පිළිතුර මකා ඇත": {
     "en": "✅ Reply deleted",
@@ -15108,11 +15108,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Browse albums, edit or delete photographs and moderate comments.": {
     "en": "Browse albums, edit or delete photographs and moderate comments.",
-    "si": "ඇල්බම බ්‍රවුස් කරන්න, ඡායාරූප සංස්කරණය කරන්න හෝ මකා දමන්න සහ අදහස් මධ්‍යස්ථ කරන්න."
+    "si": "ඇල්බම බලන්න, ඡායාරූප සංස්කරණය හෝ මකා දමන්න, සහ අදහස් කළමනාකරණය කරන්න."
   },
   "ඇල්බම බ්‍රවුස් කරන්න, ඡායාරූප සංස්කරණය කරන්න හෝ මකා දමන්න සහ අදහස් මධ්‍යස්ථ කරන්න.": {
     "en": "Browse albums, edit or delete photographs and moderate comments.",
-    "si": "ඇල්බම බ්‍රවුස් කරන්න, ඡායාරූප සංස්කරණය කරන්න හෝ මකා දමන්න සහ අදහස් මධ්‍යස්ථ කරන්න."
+    "si": "ඇල්බම බලන්න, ඡායාරූප සංස්කරණය හෝ මකා දමන්න, සහ අදහස් කළමනාකරණය කරන්න."
   },
   "ඇල්බම, උපශීර්ෂ හෝ අදහස් සොයන්න…": {
     "en": "Search albums, taglines or comments...",
@@ -15224,11 +15224,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "An album matching the search was not found.\nThe same tagline & description applies to": {
     "en": "An album matching the search was not found.\nThe same tagline & description applies to",
-    "si": "සෙවුමට ගැලපෙන ඇල්බමයක් හමු නොවීය.\nඑකම ටැග්ලයින් සහ විස්තරය අදාළ වේ"
+    "si": "සෙවුමට ගැළපෙන ඇල්බමයක් හමු නොවීය.\nඑකම ටැග්ලයින් සහ විස්තරය අදාළ වේ"
   },
   "සෙවුමට ගැලපෙන ඇල්බමයක් හමු නොවීය.\nඑකම ටැග්ලයින් සහ විස්තරය අදාළ වේ": {
     "en": "An album matching the search was not found.\nThe same tagline & description applies to",
-    "si": "සෙවුමට ගැලපෙන ඇල්බමයක් හමු නොවීය.\nඑකම ටැග්ලයින් සහ විස්තරය අදාළ වේ"
+    "si": "සෙවුමට ගැළපෙන ඇල්බමයක් හමු නොවීය.\nඑකම ටැග්ලයින් සහ විස්තරය අදාළ වේ"
   },
   "ඇල්බම විස්තර සංස්කරණය": {
     "en": "Edit Album Details",
@@ -15308,11 +15308,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Select the shape shown on the card here. The actual pixel size of the photo can be seen separately in the card and View as professional.": {
     "en": "Select the shape shown on the card here. The actual pixel size of the photo can be seen separately in the card and View as professional.",
-    "si": "මෙහි කාඩ්පතේ පෙන්වා ඇති හැඩය තෝරන්න. ඡායාරූපයේ සත්‍ය පික්සල් ප්‍රමාණය කාඩ්පතේ වෙන වෙනම දැකිය හැකි අතර වෘත්තීය ලෙස බලන්න."
+    "si": "කාඩ්පතේ ඡායාරූපය පෙන්විය යුතු හැඩය තෝරන්න. රූපයේ සැබෑ පළල සහ උස පික්සල්වලින් වෙනම පෙන්වයි."
   },
   "මෙහි කාඩ්පතේ පෙන්වා ඇති හැඩය තෝරන්න. ඡායාරූපයේ සත්‍ය පික්සල් ප්‍රමාණය කාඩ්පතේ වෙන වෙනම දැකිය හැකි අතර වෘත්තීය ලෙස බලන්න.": {
     "en": "Select the shape shown on the card here. The actual pixel size of the photo can be seen separately in the card and View as professional.",
-    "si": "මෙහි කාඩ්පතේ පෙන්වා ඇති හැඩය තෝරන්න. ඡායාරූපයේ සත්‍ය පික්සල් ප්‍රමාණය කාඩ්පතේ වෙන වෙනම දැකිය හැකි අතර වෘත්තීය ලෙස බලන්න."
+    "si": "කාඩ්පතේ ඡායාරූපය පෙන්විය යුතු හැඩය තෝරන්න. රූපයේ සැබෑ පළල සහ උස පික්සල්වලින් වෙනම පෙන්වයි."
   },
   "ඇල්බම විස්තරය": {
     "en": "Album Description",
@@ -15496,11 +15496,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Delete “{0}” and its usage records? This cannot be repeated. Private PDF original is available for recovery.": {
     "en": "Delete “{0}” and its usage records? This cannot be repeated. Private PDF original is available for recovery.",
-    "si": "\"{0}\" සහ එහි භාවිත වාර්තා මකන්නද? මෙය නැවත නැවතත් කළ නොහැක. පුද්ගලික PDF මුල් පිටපත ප්‍රතිසාධනය සඳහා ඇත."
+    "si": "\"{0}\" සහ එහි භාවිත වාර්තා මකන්නද? මෙම ක්‍රියාව ආපසු හැරවිය නොහැක. පුද්ගලික PDF මුල් පිටපත ප්‍රතිසාධනය සඳහා ඇත."
   },
   "\"{0}\" සහ එහි භාවිත වාර්තා මකන්නද? මෙය නැවත නැවතත් කළ නොහැක. පුද්ගලික PDF මුල් පිටපත ප්‍රතිසාධනය සඳහා ඇත.": {
     "en": "Delete “{0}” and its usage records? This cannot be repeated. Private PDF original is available for recovery.",
-    "si": "\"{0}\" සහ එහි භාවිත වාර්තා මකන්නද? මෙය නැවත නැවතත් කළ නොහැක. පුද්ගලික PDF මුල් පිටපත ප්‍රතිසාධනය සඳහා ඇත."
+    "si": "\"{0}\" සහ එහි භාවිත වාර්තා මකන්නද? මෙම ක්‍රියාව ආපසු හැරවිය නොහැක. පුද්ගලික PDF මුල් පිටපත ප්‍රතිසාධනය සඳහා ඇත."
   },
   "✅ Gazette record deleted. Public access is disabled.": {
     "en": "✅ Gazette record deleted. Public access is disabled.",
@@ -15624,11 +15624,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "භාවිතය නැවුම් කරන්න": {
     "en": "Refresh usage",
-    "si": "භාවිතය නැවුම් කරන්න"
+    "si": "භාවිත තොරතුරු නැවත පූරණය කරන්න"
   },
   "උඩුගත ගැසට්": {
     "en": "Upload Gazette",
-    "si": "උඩුගත ගැසට්"
+    "si": "ගැසට් පත්‍රයක් උඩුගත කරන්න"
   },
   "ප්‍රකාශනය": {
     "en": "Publication",
@@ -15652,7 +15652,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "පෙරදසුන PDF (ගණන් කර නැත)": {
     "en": "Preview PDF (not counted)",
-    "si": "පෙරදසුන PDF (ගණන් කර නැත)"
+    "si": "PDF පෙරදසුන (භාවිත ගණනට ඇතුළත් නොවේ)"
   },
   "පෙරදසුන {0}": {
     "en": "Preview {0}",
@@ -15772,11 +15772,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "PDF download ON / OFF · Download is enabled\nIf": {
     "en": "PDF download ON / OFF · Download is enabled\nIf",
-    "si": "PDF බාගැනීම සක්‍රිය / අක්‍රිය · බාගැනීම සක්‍රීය කර ඇත\nනම්"
+    "si": "PDF බාගැනීම සක්‍රිය / අක්‍රිය · බාගැනීම සක්‍රිය කර ඇත\nනම්"
   },
   "PDF බාගැනීම සක්‍රිය / අක්‍රිය · බාගැනීම සක්‍රීය කර ඇත\nනම්": {
     "en": "PDF download ON / OFF · Download is enabled\nIf",
-    "si": "PDF බාගැනීම සක්‍රිය / අක්‍රිය · බාගැනීම සක්‍රීය කර ඇත\nනම්"
+    "si": "PDF බාගැනීම සක්‍රිය / අක්‍රිය · බාගැනීම සක්‍රිය කර ඇත\nනම්"
   },
   "පොදු පුස්තකාලයේ පළ කරන්න": {
     "en": "Publish to public library",
@@ -15804,11 +15804,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Sign in with an administrator or superadministrator account to view this page.": {
     "en": "Sign in with an administrator or superadministrator account to view this page.",
-    "si": "මෙම පිටුව බැලීමට පරිපාලක හෝ සුපිරි පරිපාලක ගිණුමක් සමඟින් පුරනය වන්න."
+    "si": "මෙම පිටුව බැලීමට පරිපාලක හෝ ප්‍රධාන පරිපාලක ගිණුමක් සමඟින් පිවිසෙන්න."
   },
   "මෙම පිටුව බැලීමට පරිපාලක හෝ සුපිරි පරිපාලක ගිණුමක් සමඟින් පුරනය වන්න.": {
     "en": "Sign in with an administrator or superadministrator account to view this page.",
-    "si": "මෙම පිටුව බැලීමට පරිපාලක හෝ සුපිරි පරිපාලක ගිණුමක් සමඟින් පුරනය වන්න."
+    "si": "මෙම පිටුව බැලීමට පරිපාලක හෝ ප්‍රධාන පරිපාලක ගිණුමක් සමඟින් පිවිසෙන්න."
   },
   "පිවිසෙන්න": {
     "en": "Sign In",
@@ -15828,11 +15828,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Server setup is low — add SUPABASE_SERVICE_ROLE_KEY env to Vercel and redeploy (see steps below).": {
     "en": "Server setup is low — add SUPABASE_SERVICE_ROLE_KEY env to Vercel and redeploy (see steps below).",
-    "si": "සේවාදායක සැකසුම අඩුයි — Vercel වෙත SUPABASE_SERVICE_ROLE_KEY env එක් කර නැවත යෙදවීම (පහත පියවර බලන්න)."
+    "si": "සේවාදායක සැකසුම අසම්පූර්ණයි. Vercel හි SUPABASE_SERVICE_ROLE_KEY පරිසර විචල්‍යය සකසා නැවත deploy කරන්න (පහත පියවර බලන්න)."
   },
   "සේවාදායක සැකසුම අඩුයි — Vercel වෙත SUPABASE_SERVICE_ROLE_KEY env එක් කර නැවත යෙදවීම (පහත පියවර බලන්න).": {
     "en": "Server setup is low — add SUPABASE_SERVICE_ROLE_KEY env to Vercel and redeploy (see steps below).",
-    "si": "සේවාදායක සැකසුම අඩුයි — Vercel වෙත SUPABASE_SERVICE_ROLE_KEY env එක් කර නැවත යෙදවීම (පහත පියවර බලන්න)."
+    "si": "සේවාදායක සැකසුම අසම්පූර්ණයි. Vercel හි SUPABASE_SERVICE_ROLE_KEY පරිසර විචල්‍යය සකසා නැවත deploy කරන්න (පහත පියවර බලන්න)."
   },
   "has not saved a Gemini API key yet — paste the key and save.": {
     "en": "has not saved a Gemini API key yet — paste the key and save.",
@@ -15844,11 +15844,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "AI is turned off — enable above and save.": {
     "en": "AI is turned off — enable above and save.",
-    "si": "AI ක්‍රියාවිරහිත කර ඇත — ඉහත සක්‍රීය කර සුරකින්න."
+    "si": "AI ක්‍රියාවිරහිත කර ඇත — ඉහත සක්‍රිය කර සුරකින්න."
   },
   "AI ක්‍රියාවිරහිත කර ඇත — ඉහත සක්‍රීය කර සුරකින්න.": {
     "en": "AI is turned off — enable above and save.",
-    "si": "AI ක්‍රියාවිරහිත කර ඇත — ඉහත සක්‍රීය කර සුරකින්න."
+    "si": "AI ක්‍රියාවිරහිත කර ඇත — ඉහත සක්‍රිය කර සුරකින්න."
   },
   "Gemini API key seems to be wrong (rejected by Google) — check the key again and save.": {
     "en": "Gemini API key seems to be wrong (rejected by Google) — check the key again and save.",
@@ -15936,7 +15936,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "නිලධාරි ඔව්/නැත ක්ෂණිකව": {
     "en": "Officer Yes/No prompt",
-    "si": "නිලධාරි ඔව්/නැත ක්ෂණිකව"
+    "si": "නිලධාරියෙකු හා සම්බන්ධ වීමේ තහවුරු කිරීම"
   },
   "නිලධාරියා - ප්‍රතික්ෂේප විය": {
     "en": "Officer — declined",
@@ -16068,19 +16068,19 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "⏳ Testing... Requesting a Sinhala answer from Gemini": {
     "en": "⏳ Testing... Requesting a Sinhala answer from Gemini",
-    "si": "⏳ පරීක්ෂා කිරීම... මිථුන ලග්නය වෙතින් සිංහල පිළිතුරක් ඉල්ලමින්"
+    "si": "⏳ පරීක්ෂා කරමින්… Gemini වෙතින් සිංහල පිළිතුරක් ඉල්ලමින්"
   },
   "⏳ පරීක්ෂා කිරීම... මිථුන ලග්නය වෙතින් සිංහල පිළිතුරක් ඉල්ලමින්": {
     "en": "⏳ Testing... Requesting a Sinhala answer from Gemini",
-    "si": "⏳ පරීක්ෂා කිරීම... මිථුන ලග්නය වෙතින් සිංහල පිළිතුරක් ඉල්ලමින්"
+    "si": "⏳ පරීක්ෂා කරමින්… Gemini වෙතින් සිංහල පිළිතුරක් ඉල්ලමින්"
   },
   "What is a cooperative? Be brief in two sentences.": {
     "en": "What is a cooperative? Be brief in two sentences.",
-    "si": "සමුපකාරයක් යනු කුමක්ද? වාක්‍ය දෙකකින් කෙටියෙන් කියන්න."
+    "si": "සමූපකාරයක් යනු කුමක්ද? වාක්‍ය දෙකකින් කෙටියෙන් කියන්න."
   },
   "සමුපකාරයක් යනු කුමක්ද? වාක්‍ය දෙකකින් කෙටියෙන් කියන්න.": {
     "en": "What is a cooperative? Be brief in two sentences.",
-    "si": "සමුපකාරයක් යනු කුමක්ද? වාක්‍ය දෙකකින් කෙටියෙන් කියන්න."
+    "si": "සමූපකාරයක් යනු කුමක්ද? වාක්‍ය දෙකකින් කෙටියෙන් කියන්න."
   },
   "✅ Working!{0} Example Answer: {1}": {
     "en": "✅ Working!{0} Example Answer: {1}",
@@ -16148,7 +16148,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "සක්‍රීය සංවාදය": {
     "en": "active chat",
-    "si": "සක්‍රීය සංවාදය"
+    "si": "සක්‍රිය සංවාදය"
   },
   "· නව පණිවිඩ {0}{1}": {
     "en": "· {0} new message{1}",
@@ -16168,11 +16168,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "⚠ The live_chat_events table has not been created yet": {
     "en": "⚠ The live_chat_events table has not been created yet",
-    "si": "⚠ සජීවී_චැට්_සිදුවීම් වගුව තවම නිර්මාණය කර නැත"
+    "si": "⚠ live_chat_events වගුව තවම සාදා නොමැත"
   },
   "⚠ සජීවී_චැට්_සිදුවීම් වගුව තවම නිර්මාණය කර නැත": {
     "en": "⚠ The live_chat_events table has not been created yet",
-    "si": "⚠ සජීවී_චැට්_සිදුවීම් වගුව තවම නිර්මාණය කර නැත"
+    "si": "⚠ live_chat_events වගුව තවම සාදා නොමැත"
   },
   "Run the last \"§20. LIVE CHAT\" block in supabase/schema.sql in Supabase → SQL Editor. After that the usage analytics are filled.": {
     "en": "Run the last \"§20. LIVE CHAT\" block in supabase/schema.sql in Supabase → SQL Editor. After that the usage analytics are filled.",
@@ -16228,15 +16228,15 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "For common questions that are not answered by the information on the site (eg, \"What is a cooperative?\"), Gemini AI also looks at Google Search to answer them. In the same language as asked — if asked in Sinhala, in Sinhala. The actual information of the site (numbers, prices, names) is the same as before from the site brain; The AI ​​does not make them.": {
     "en": "For common questions that are not answered by the information on the site (eg, \"What is a cooperative?\"), Gemini AI also looks at Google Search to answer them. In the same language as asked — if asked in Sinhala, in Sinhala. The actual information of the site (numbers, prices, names) is the same as before from the site brain; The AI ​​does not make them.",
-    "si": "වෙබ් අඩවියේ ඇති තොරතුරු මගින් පිළිතුරු නොලැබෙන පොදු ප්‍රශ්න සඳහා (උදා: \"සමුපකාරයක් යනු කුමක්ද?\"), Gemini AI ඒවාට පිළිතුරු දීමට Google සෙවීම ද බලයි. අහපු භාෂාවෙන්ම - සිංහලෙන් ඇහුවොත්, සිංහලෙන්. වෙබ් අඩවියේ සත්‍ය තොරතුරු (අංක, මිල, නම්) වෙබ් අඩවියේ මොළයෙන් පෙරට සමාන වේ; AI ඒවා හදන්නේ නැහැ."
+    "si": "වෙබ් අඩවියේ ඇති තොරතුරු මගින් පිළිතුරු නොලැබෙන පොදු ප්‍රශ්න සඳහා (උදා: \"සමූපකාරයක් යනු කුමක්ද?\"), Gemini AI ඒවාට පිළිතුරු දීමට Google සෙවීම ද බලයි. අහපු භාෂාවෙන්ම - සිංහලෙන් ඇහුවොත්, සිංහලෙන්. වෙබ් අඩවියේ සත්‍ය තොරතුරු (අංක, මිල, නම්) වෙබ් අඩවියේ මොළයෙන් පෙරට සමාන වේ; AI ඒවා හදන්නේ නැහැ."
   },
   "වෙබ් අඩවියේ ඇති තොරතුරු මගින් පිළිතුරු නොලැබෙන පොදු ප්‍රශ්න සඳහා (උදා: \"සමුපකාරයක් යනු කුමක්ද?\"), Gemini AI ඒවාට පිළිතුරු දීමට Google සෙවීම ද බලයි. අහපු භාෂාවෙන්ම - සිංහලෙන් ඇහුවොත්, සිංහලෙන්. වෙබ් අඩවියේ සත්‍ය තොරතුරු (අංක, මිල, නම්) වෙබ් අඩවියේ මොළයෙන් පෙරට සමාන වේ; AI ඒවා හදන්නේ නැහැ.": {
     "en": "For common questions that are not answered by the information on the site (eg, \"What is a cooperative?\"), Gemini AI also looks at Google Search to answer them. In the same language as asked — if asked in Sinhala, in Sinhala. The actual information of the site (numbers, prices, names) is the same as before from the site brain; The AI ​​does not make them.",
-    "si": "වෙබ් අඩවියේ ඇති තොරතුරු මගින් පිළිතුරු නොලැබෙන පොදු ප්‍රශ්න සඳහා (උදා: \"සමුපකාරයක් යනු කුමක්ද?\"), Gemini AI ඒවාට පිළිතුරු දීමට Google සෙවීම ද බලයි. අහපු භාෂාවෙන්ම - සිංහලෙන් ඇහුවොත්, සිංහලෙන්. වෙබ් අඩවියේ සත්‍ය තොරතුරු (අංක, මිල, නම්) වෙබ් අඩවියේ මොළයෙන් පෙරට සමාන වේ; AI ඒවා හදන්නේ නැහැ."
+    "si": "වෙබ් අඩවියේ ඇති තොරතුරු මගින් පිළිතුරු නොලැබෙන පොදු ප්‍රශ්න සඳහා (උදා: \"සමූපකාරයක් යනු කුමක්ද?\"), Gemini AI ඒවාට පිළිතුරු දීමට Google සෙවීම ද බලයි. අහපු භාෂාවෙන්ම - සිංහලෙන් ඇහුවොත්, සිංහලෙන්. වෙබ් අඩවියේ සත්‍ය තොරතුරු (අංක, මිල, නම්) වෙබ් අඩවියේ මොළයෙන් පෙරට සමාන වේ; AI ඒවා හදන්නේ නැහැ."
   },
   "කෘත්‍රිම බුද්ධිය අක්‍රීයයි": {
     "en": "AI OFF",
-    "si": "කෘත්‍රිම බුද්ධිය අක්‍රීයයි"
+    "si": "කෘත්‍රිම බුද්ධිය අක්‍රියයි"
   },
   "Turn on Gemini AI": {
     "en": "Turn on Gemini AI",
@@ -16264,11 +16264,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Gemini API keys — up to 5 (auto switches)": {
     "en": "Gemini API keys — up to 5 (auto switches)",
-    "si": "Gemini API යතුරු — 5 දක්වා (ස්වයං ස්විච)"
+    "si": "Gemini API යතුරු — උපරිම 5ක් (ස්වයංක්‍රීය මාරුව)"
   },
   "Gemini API යතුරු — 5 දක්වා (ස්වයං ස්විච)": {
     "en": "Gemini API keys — up to 5 (auto switches)",
-    "si": "Gemini API යතුරු — 5 දක්වා (ස්වයං ස්විච)"
+    "si": "Gemini API යතුරු — උපරිම 5ක් (ස්වයංක්‍රීය මාරුව)"
   },
   "You can put several keys. working\nStarting with": {
     "en": "You can put several keys. working\nStarting with",
@@ -16620,15 +16620,15 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "ℹ️ This person was not found in the electoral roll (NIC/Name does not match)": {
     "en": "ℹ️ This person was not found in the electoral roll (NIC/Name does not match)",
-    "si": "ℹ️ මෙම පුද්ගලයා ඡන්ද හිමි නාමලේඛනයේ හමු නොවීය (NIC/නම නොගැලපේ)"
+    "si": "ℹ️ මෙම පුද්ගලයා ඡන්ද හිමි නාමලේඛනයේ හමු නොවීය (NIC/නම නොගැළපේ)"
   },
   "ℹ️ මෙම පුද්ගලයා ඡන්ද හිමි නාමලේඛනයේ හමු නොවීය (NIC/නම නොගැලපේ)": {
     "en": "ℹ️ This person was not found in the electoral roll (NIC/Name does not match)",
-    "si": "ℹ️ මෙම පුද්ගලයා ඡන්ද හිමි නාමලේඛනයේ හමු නොවීය (NIC/නම නොගැලපේ)"
+    "si": "ℹ️ මෙම පුද්ගලයා ඡන්ද හිමි නාමලේඛනයේ හමු නොවීය (NIC/නම නොගැළපේ)"
   },
   "Chanda Thero": {
     "en": "Chanda Thero",
-    "si": "චන්ද හිමි"
+    "si": "ඡන්ද හිමි"
   },
   "{0} {1} යාවත්කාලීන විය{2}": {
     "en": "{0} {1} updated{2}",
@@ -16944,11 +16944,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "AREA": {
     "en": "AREA",
-    "si": "ප්රදේශය"
+    "si": "ප්‍රදේශය"
   },
   "ප්රදේශය": {
     "en": "AREA",
-    "si": "ප්රදේශය"
+    "si": "ප්‍රදේශය"
   },
   "මුරපදය": {
     "en": "PASSWORD",
@@ -17012,11 +17012,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "No accounts match this area/search. / No matching accounts.": {
     "en": "No accounts match this area/search. / No matching accounts.",
-    "si": "මෙම ප්‍රදේශයට/සෙවුමට ගැලපෙන ගිණුම් නොමැත. / ගැළපෙන ගිණුම් නැත."
+    "si": "මෙම ප්‍රදේශයට/සෙවුමට ගැළපෙන ගිණුම් නොමැත. / ගැළපෙන ගිණුම් නැත."
   },
   "මෙම ප්‍රදේශයට/සෙවුමට ගැලපෙන ගිණුම් නොමැත. / ගැළපෙන ගිණුම් නැත.": {
     "en": "No accounts match this area/search. / No matching accounts.",
-    "si": "මෙම ප්‍රදේශයට/සෙවුමට ගැලපෙන ගිණුම් නොමැත. / ගැළපෙන ගිණුම් නැත."
+    "si": "මෙම ප්‍රදේශයට/සෙවුමට ගැළපෙන ගිණුම් නොමැත. / ගැළපෙන ගිණුම් නැත."
   },
   "ලියාපදිංචි ගිණුම් පිටුකරණය": {
     "en": "Registered accounts pagination",
@@ -17036,11 +17036,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "⚠ You are not allowed to edit this account — Admin accounts only for Original Super Admin": {
     "en": "⚠ You are not allowed to edit this account — Admin accounts only for Original Super Admin",
-    "si": "⚠ ඔබට මෙම ගිණුම සංස්කරණය කිරීමට අවසර නැත - පරිපාලක ගිණුම් මුල් සුපිරි පරිපාලක සඳහා පමණි"
+    "si": "⚠ ඔබට මෙම ගිණුම සංස්කරණය කිරීමට අවසර නැත - පරිපාලක ගිණුම් මුල් ප්‍රධාන පරිපාලක සඳහා පමණි"
   },
   "⚠ ඔබට මෙම ගිණුම සංස්කරණය කිරීමට අවසර නැත - පරිපාලක ගිණුම් මුල් සුපිරි පරිපාලක සඳහා පමණි": {
     "en": "⚠ You are not allowed to edit this account — Admin accounts only for Original Super Admin",
-    "si": "⚠ ඔබට මෙම ගිණුම සංස්කරණය කිරීමට අවසර නැත - පරිපාලක ගිණුම් මුල් සුපිරි පරිපාලක සඳහා පමණි"
+    "si": "⚠ ඔබට මෙම ගිණුම සංස්කරණය කිරීමට අවසර නැත - පරිපාලක ගිණුම් මුල් ප්‍රධාන පරිපාලක සඳහා පමණි"
   },
   "⚠ You are not allowed to reset the password of this account": {
     "en": "⚠ You are not allowed to reset the password of this account",
@@ -17056,11 +17056,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Only Original Super Admin can reset the password of Admin accounts": {
     "en": "Only Original Super Admin can reset the password of Admin accounts",
-    "si": "පරිපාලක ගිණුම්වල මුරපදය නැවත සැකසිය හැක්කේ මුල් සුපිරි පරිපාලකවරයාට පමණි"
+    "si": "පරිපාලක ගිණුම්වල මුරපදය නැවත සැකසිය හැක්කේ මුල් ප්‍රධාන පරිපාලකවරයාට පමණි"
   },
   "පරිපාලක ගිණුම්වල මුරපදය නැවත සැකසිය හැක්කේ මුල් සුපිරි පරිපාලකවරයාට පමණි": {
     "en": "Only Original Super Admin can reset the password of Admin accounts",
-    "si": "පරිපාලක ගිණුම්වල මුරපදය නැවත සැකසිය හැක්කේ මුල් සුපිරි පරිපාලකවරයාට පමණි"
+    "si": "පරිපාලක ගිණුම්වල මුරපදය නැවත සැකසිය හැක්කේ මුල් ප්‍රධාන පරිපාලකවරයාට පමණි"
   },
   "Server setup missing — requires SUPABASE_SERVICE_ROLE_KEY env in Vercel": {
     "en": "Server setup missing — requires SUPABASE_SERVICE_ROLE_KEY env in Vercel",
@@ -17136,7 +17136,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Area": {
     "en": "Area",
-    "si": "ප්රදේශය"
+    "si": "ප්‍රදේශය"
   },
   "Reset login password (fill only if you want to change)": {
     "en": "Reset login password (fill only if you want to change)",
@@ -17164,11 +17164,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "🔒 Only Original Super Admin can reset the password of Admin accounts.": {
     "en": "🔒 Only Original Super Admin can reset the password of Admin accounts.",
-    "si": "🔒 පරිපාලක ගිණුම්වල මුරපදය නැවත සැකසිය හැක්කේ මුල් සුපිරි පරිපාලකවරයාට පමණි."
+    "si": "🔒 පරිපාලක ගිණුම්වල මුරපදය නැවත සැකසිය හැක්කේ මුල් ප්‍රධාන පරිපාලකවරයාට පමණි."
   },
   "🔒 පරිපාලක ගිණුම්වල මුරපදය නැවත සැකසිය හැක්කේ මුල් සුපිරි පරිපාලකවරයාට පමණි.": {
     "en": "🔒 Only Original Super Admin can reset the password of Admin accounts.",
-    "si": "🔒 පරිපාලක ගිණුම්වල මුරපදය නැවත සැකසිය හැක්කේ මුල් සුපිරි පරිපාලකවරයාට පමණි."
+    "si": "🔒 පරිපාලක ගිණුම්වල මුරපදය නැවත සැකසිය හැක්කේ මුල් ප්‍රධාන පරිපාලකවරයාට පමණි."
   },
   "Change your own password Go to Admin → Profile.": {
     "en": "Change your own password Go to Admin → Profile.",
@@ -17216,7 +17216,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "පොදු සමාජ විමසීම්": {
     "en": "General Society Inquiries",
-    "si": "පොදු සමාජ විමසීම්"
+    "si": "සමිතිය පිළිබඳ සාමාන්‍ය විමසීම්"
   },
   "⚠ Could not load message: {0}": {
     "en": "⚠ Could not load message: {0}",
@@ -17232,11 +17232,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Delete this message ({0} — {1})? This cannot be taken back.": {
     "en": "Delete this message ({0} — {1})? This cannot be taken back.",
-    "si": "මෙම පණිවිඩය මකන්න ({0} — {1})? මේක ආපහු ගන්න බෑ."
+    "si": "මෙම පණිවිඩය මකන්න ({0} — {1})? මෙම ක්‍රියාව ආපසු හැරවිය නොහැක."
   },
   "මෙම පණිවිඩය මකන්න ({0} — {1})? මේක ආපහු ගන්න බෑ.": {
     "en": "Delete this message ({0} — {1})? This cannot be taken back.",
-    "si": "මෙම පණිවිඩය මකන්න ({0} — {1})? මේක ආපහු ගන්න බෑ."
+    "si": "මෙම පණිවිඩය මකන්න ({0} — {1})? මෙම ක්‍රියාව ආපසු හැරවිය නොහැක."
   },
   "✅ Message deleted": {
     "en": "✅ Message deleted",
@@ -17340,7 +17340,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "සෙවුම් නිවේදන...": {
     "en": "Search announcements...",
-    "si": "සෙවුම් නිවේදන..."
+    "si": "නිවේදන සොයන්න…"
   },
   "නිවේදනය එකතු කරන්න": {
     "en": "Add Announcement",
@@ -17364,11 +17364,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "No News — Add \"Add Announcement\".": {
     "en": "No News — Add \"Add Announcement\".",
-    "si": "පුවත් නැත - \"නිවේදනය එක් කරන්න\" එක් කරන්න."
+    "si": "තවම පුවත් නැත. \"නිවේදනය එක් කරන්න\" තෝරන්න."
   },
   "පුවත් නැත - \"නිවේදනය එක් කරන්න\" එක් කරන්න.": {
     "en": "No News — Add \"Add Announcement\".",
-    "si": "පුවත් නැත - \"නිවේදනය එක් කරන්න\" එක් කරන්න."
+    "si": "තවම පුවත් නැත. \"නිවේදනය එක් කරන්න\" තෝරන්න."
   },
   "නිවේදනය සංස්කරණය": {
     "en": "Edit Announcement",
@@ -17396,7 +17396,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "සාමාන්ය": {
     "en": "General",
-    "si": "සාමාන්ය"
+    "si": "සාමාන්‍ය"
   },
   "ලාංඡන පෙළ (විකල්ප)": {
     "en": "Badge Text (Optional)",
@@ -17516,7 +17516,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "බලාපොරොත්තු වන අයදුම්පත්": {
     "en": "Pending Applications",
-    "si": "බලාපොරොත්තු වන අයදුම්පත්"
+    "si": "තීරණයක් බලාපොරොත්තුවෙන් ඇති අයදුම්පත්"
   },
   "තවම තීරණය නොකළ අයදුම්පත්": {
     "en": "Applications not yet approved or declined",
@@ -17660,19 +17660,19 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "⚠ Not logged in": {
     "en": "⚠ Not logged in",
-    "si": "⚠ පුරනය වී නොමැත"
+    "si": "⚠ පිවිසී නොමැත"
   },
   "⚠ පුරනය වී නොමැත": {
     "en": "⚠ Not logged in",
-    "si": "⚠ පුරනය වී නොමැත"
+    "si": "⚠ පිවිසී නොමැත"
   },
   "⚠ The two new passwords do not match": {
     "en": "⚠ The two new passwords do not match",
-    "si": "⚠ නව මුරපද දෙක නොගැලපේ"
+    "si": "⚠ නව මුරපද දෙක නොගැළපේ"
   },
   "⚠ නව මුරපද දෙක නොගැලපේ": {
     "en": "⚠ The two new passwords do not match",
-    "si": "⚠ නව මුරපද දෙක නොගැලපේ"
+    "si": "⚠ නව මුරපද දෙක නොගැළපේ"
   },
   "✅ Password updated — now you can login with the new password (even if you refresh it, the new password is the same)": {
     "en": "✅ Password updated — now you can login with the new password (even if you refresh it, the new password is the same)",
@@ -17708,7 +17708,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "● සක්‍රීය සත්‍යාපිත සැසිය": {
     "en": "● Active Authenticated Session",
-    "si": "● සක්‍රීය සත්‍යාපිත සැසිය"
+    "si": "● සක්‍රිය සත්‍යාපිත සැසිය"
   },
   "පුද්ගලික සහ සම්බන්ධතා තොරතුරු": {
     "en": "Personal & Contact Information",
@@ -17772,11 +17772,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "⚠ Hero images up to 10 maximum": {
     "en": "⚠ Hero images up to 10 maximum",
-    "si": "⚠ වීර රූප උපරිම 10 දක්වා"
+    "si": "⚠ ප්‍රධාන පසුබිම් රූප උපරිම 10ක් පමණක් එක් කළ හැක"
   },
   "⚠ වීර රූප උපරිම 10 දක්වා": {
     "en": "⚠ Hero images up to 10 maximum",
-    "si": "⚠ වීර රූප උපරිම 10 දක්වා"
+    "si": "⚠ ප්‍රධාන පසුබිම් රූප උපරිම 10ක් පමණක් එක් කළ හැක"
   },
   "Gazettes · Gazette Library\nUpload PDF with": {
     "en": "Gazettes · Gazette Library\nUpload PDF with",
@@ -17840,35 +17840,35 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Total Voters": {
     "en": "Total Voters",
-    "si": "මුළු ඡන්ද දායකයින්"
+    "si": "මුළු ඡන්දදායකයින්"
   },
   "මුළු ඡන්ද දායකයින්": {
     "en": "Total Voters",
-    "si": "මුළු ඡන්ද දායකයින්"
+    "si": "මුළු ඡන්දදායකයින්"
   },
   "Site Logo (Header / Footer Ball)": {
     "en": "Site Logo (Header / Footer Ball)",
-    "si": "අඩවි ලාංඡනය (ශීර්ෂය / පාද බෝලය)"
+    "si": "අඩවි ලාංඡනය (ඉහළ සහ පහළ කොටස්)"
   },
   "අඩවි ලාංඡනය (ශීර්ෂය / පාද බෝලය)": {
     "en": "Site Logo (Header / Footer Ball)",
-    "si": "අඩවි ලාංඡනය (ශීර්ෂය / පාද බෝලය)"
+    "si": "අඩවි ලාංඡනය (ඉහළ සහ පහළ කොටස්)"
   },
   "If you upload a logo image here, that logo will be displayed in the round ball in the header, footer and hero. Same as before without a logo": {
     "en": "If you upload a logo image here, that logo will be displayed in the round ball in the header, footer and hero. Same as before without a logo",
-    "si": "ඔබ මෙහි ලාංඡන රූපයක් උඩුගත කළහොත්, එම ලාංඡනය වටකුරු පන්දුවේ ශීර්ෂය, පාදය සහ වීරයා තුළ දර්ශනය වේ. ලාංඡනයක් නොමැතිව පෙර පරිදිම"
+    "si": "මෙහි උඩුගත කරන ලාංඡනය අඩවියේ ඉහළ, පහළ සහ ප්‍රධාන පසුබිම් කොටසේ වටකුරු සලකුණ තුළ පෙන්වයි. ලාංඡනයක් නොමැති නම් පෙර පරිදි"
   },
   "ඔබ මෙහි ලාංඡන රූපයක් උඩුගත කළහොත්, එම ලාංඡනය වටකුරු පන්දුවේ ශීර්ෂය, පාදය සහ වීරයා තුළ දර්ශනය වේ. ලාංඡනයක් නොමැතිව පෙර පරිදිම": {
     "en": "If you upload a logo image here, that logo will be displayed in the round ball in the header, footer and hero. Same as before without a logo",
-    "si": "ඔබ මෙහි ලාංඡන රූපයක් උඩුගත කළහොත්, එම ලාංඡනය වටකුරු පන්දුවේ ශීර්ෂය, පාදය සහ වීරයා තුළ දර්ශනය වේ. ලාංඡනයක් නොමැතිව පෙර පරිදිම"
+    "si": "මෙහි උඩුගත කරන ලාංඡනය අඩවියේ ඉහළ, පහළ සහ ප්‍රධාන පසුබිම් කොටසේ වටකුරු සලකුණ තුළ පෙන්වයි. ලාංඡනයක් නොමැති නම් පෙර පරිදි"
   },
   "shows the ball.": {
     "en": "shows the ball.",
-    "si": "පන්දුව පෙන්වයි."
+    "si": "සලකුණ පෙන්වයි."
   },
   "පන්දුව පෙන්වයි.": {
     "en": "shows the ball.",
-    "si": "පන්දුව පෙන්වයි."
+    "si": "සලකුණ පෙන්වයි."
   },
   "අඩවි ලාංඡනය": {
     "en": "Site logo",
@@ -17904,11 +17904,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "💡 It will be saved as soon as it is uploaded. For best results": {
     "en": "💡 It will be saved as soon as it is uploaded. For best results",
-    "si": "💡 එය උඩුගත කළ වහාම සුරැකෙනු ඇත. හොඳම ප්රතිඵල සඳහා"
+    "si": "💡 එය උඩුගත කළ වහාම සුරැකෙනු ඇත. හොඳම ප්‍රතිඵල සඳහා"
   },
   "💡 එය උඩුගත කළ වහාම සුරැකෙනු ඇත. හොඳම ප්රතිඵල සඳහා": {
     "en": "💡 It will be saved as soon as it is uploaded. For best results",
-    "si": "💡 එය උඩුගත කළ වහාම සුරැකෙනු ඇත. හොඳම ප්රතිඵල සඳහා"
+    "si": "💡 එය උඩුගත කළ වහාම සුරැකෙනු ඇත. හොඳම ප්‍රතිඵල සඳහා"
   },
   "Less than 500×500 round (square) PNG\nUse a": {
     "en": "Less than 500×500 round (square) PNG\nUse a",
@@ -17924,11 +17924,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Photos (5 or more) displayed in the hero background of the home page. Photos are automatically switched with an animation — use ↑ ↓ to change the order (max 10).": {
     "en": "Photos (5 or more) displayed in the hero background of the home page. Photos are automatically switched with an animation — use ↑ ↓ to change the order (max 10).",
-    "si": "ඡායාරූප (5 හෝ ඊට වැඩි) මුල් පිටුවේ වීර පසුබිමේ සංදර්ශන කෙරේ. සජීවිකරණයක් සමඟ ඡායාරූප ස්වයංක්‍රීයව මාරු වේ - අනුපිළිවෙල වෙනස් කිරීමට ↑ ↓ භාවිතා කරන්න (උපරිම 10)."
+    "si": "මුල් පිටුවේ ප්‍රධාන පසුබිම් රූප ස්වයංක්‍රීයව මාරු වේ. පෙන්වන අනුපිළිවෙළ වෙනස් කිරීමට ↑ ↓ භාවිත කරන්න (උපරිම රූප 10ක්)."
   },
   "ඡායාරූප (5 හෝ ඊට වැඩි) මුල් පිටුවේ වීර පසුබිමේ සංදර්ශන කෙරේ. සජීවිකරණයක් සමඟ ඡායාරූප ස්වයංක්‍රීයව මාරු වේ - අනුපිළිවෙල වෙනස් කිරීමට ↑ ↓ භාවිතා කරන්න (උපරිම 10).": {
     "en": "Photos (5 or more) displayed in the hero background of the home page. Photos are automatically switched with an animation — use ↑ ↓ to change the order (max 10).",
-    "si": "ඡායාරූප (5 හෝ ඊට වැඩි) මුල් පිටුවේ වීර පසුබිමේ සංදර්ශන කෙරේ. සජීවිකරණයක් සමඟ ඡායාරූප ස්වයංක්‍රීයව මාරු වේ - අනුපිළිවෙල වෙනස් කිරීමට ↑ ↓ භාවිතා කරන්න (උපරිම 10)."
+    "si": "මුල් පිටුවේ ප්‍රධාන පසුබිම් රූප ස්වයංක්‍රීයව මාරු වේ. පෙන්වන අනුපිළිවෙළ වෙනස් කිරීමට ↑ ↓ භාවිත කරන්න (උපරිම රූප 10ක්)."
   },
   "ඉහළට ගෙනයන්න": {
     "en": "Move up",
@@ -17940,11 +17940,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "✅ Hero image removed — also removed from the site": {
     "en": "✅ Hero image removed — also removed from the site",
-    "si": "✅ වීර රූපය ඉවත් කරන ලදී - අඩවියෙන් ද ඉවත් කරන ලදී"
+    "si": "✅ ප්‍රධාන පසුබිම් රූපය අඩවියෙන් ඉවත් කර ඇත"
   },
   "✅ වීර රූපය ඉවත් කරන ලදී - අඩවියෙන් ද ඉවත් කරන ලදී": {
     "en": "✅ Hero image removed — also removed from the site",
-    "si": "✅ වීර රූපය ඉවත් කරන ලදී - අඩවියෙන් ද ඉවත් කරන ලදී"
+    "si": "✅ ප්‍රධාන පසුබිම් රූපය අඩවියෙන් ඉවත් කර ඇත"
   },
   "✅ The image is uploaded and displayed on the site\nEnter an image from your computer with": {
     "en": "✅ The image is uploaded and displayed on the site\nEnter an image from your computer with",
@@ -17992,11 +17992,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Member Details (All) + Eligible Voters The notice shown at the top of both pages — show / hide here": {
     "en": "Member Details (All) + Eligible Voters The notice shown at the top of both pages — show / hide here",
-    "si": "සාමාජික විස්තර (සියල්ල) + සුදුසුකම් ලත් ඡන්ද දායකයින් පිටු දෙකෙහිම ඉහළින් දැක්වෙන දැන්වීම — මෙහි පෙන්වන්න / සඟවන්න"
+    "si": "සාමාජික විස්තර (සියල්ල) + සුදුසුකම් ලත් ඡන්දදායකයින් පිටු දෙකෙහිම ඉහළින් දැක්වෙන දැන්වීම — මෙහි පෙන්වන්න / සඟවන්න"
   },
   "සාමාජික විස්තර (සියල්ල) + සුදුසුකම් ලත් ඡන්ද දායකයින් පිටු දෙකෙහිම ඉහළින් දැක්වෙන දැන්වීම — මෙහි පෙන්වන්න / සඟවන්න": {
     "en": "Member Details (All) + Eligible Voters The notice shown at the top of both pages — show / hide here",
-    "si": "සාමාජික විස්තර (සියල්ල) + සුදුසුකම් ලත් ඡන්ද දායකයින් පිටු දෙකෙහිම ඉහළින් දැක්වෙන දැන්වීම — මෙහි පෙන්වන්න / සඟවන්න"
+    "si": "සාමාජික විස්තර (සියල්ල) + සුදුසුකම් ලත් ඡන්දදායකයින් පිටු දෙකෙහිම ඉහළින් දැක්වෙන දැන්වීම — මෙහි පෙන්වන්න / සඟවන්න"
   },
   "VISIBLE · Shows": {
     "en": "VISIBLE · Shows",
@@ -18016,7 +18016,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "ප්‍රධාන සක්‍රීය / අක්‍රීය පාලනය": {
     "en": "Master on / off",
-    "si": "ප්‍රධාන සක්‍රීය / අක්‍රීය පාලනය"
+    "si": "ප්‍රධාන සක්‍රිය / අක්‍රිය පාලනය"
   },
   "සාමාජික විස්තර (සියල්ල)": {
     "en": "Member Details (All)",
@@ -18032,11 +18032,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Voting Members Page": {
     "en": "Voting Members Page",
-    "si": "ඡන්ද සාමාජික පිටුව"
+    "si": "සුදුසුකම් ලත් ඡන්දදායකයින්ගේ පිටුව"
   },
   "ඡන්ද සාමාජික පිටුව": {
     "en": "Voting Members Page",
-    "si": "ඡන්ද සාමාජික පිටුව"
+    "si": "සුදුසුකම් ලත් ඡන්දදායකයින්ගේ පිටුව"
   },
   "Sinhala": {
     "en": "Sinhala",
@@ -18060,7 +18060,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "සියලු සාමාජික වාර්තා යාවත්කාලීන වෙමින් පවතී": {
     "en": "All Member Records Are Being Updated",
-    "si": "සියලු සාමාජික වාර්තා යාවත්කාලීන වෙමින් පවතී"
+    "si": "සියලු සාමාජික තොරතුරු යාවත්කාලීන කරමින් පවතී"
   },
   "· Call button number": {
     "en": "· Call button number",
@@ -18072,11 +18072,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "The number displayed on the button — when clicked, calls directly from the phone.": {
     "en": "The number displayed on the button — when clicked, calls directly from the phone.",
-    "si": "බොත්තම මත දර්ශනය වන අංකය - ක්ලික් කළ විට, දුරකථනයෙන් කෙලින්ම ඇමතුම්."
+    "si": "බොත්තමේ පෙන්වන දුරකථන අංකයයි. බොත්තම තේරූ විට එම අංකයට ඇමතුමක් ගැනීමට හැක."
   },
   "බොත්තම මත දර්ශනය වන අංකය - ක්ලික් කළ විට, දුරකථනයෙන් කෙලින්ම ඇමතුම්.": {
     "en": "The number displayed on the button — when clicked, calls directly from the phone.",
-    "si": "බොත්තම මත දර්ශනය වන අංකය - ක්ලික් කළ විට, දුරකථනයෙන් කෙලින්ම ඇමතුම්."
+    "si": "බොත්තමේ පෙන්වන දුරකථන අංකයයි. බොත්තම තේරූ විට එම අංකයට ඇමතුමක් ගැනීමට හැක."
   },
   "පෙරනිමි පෙළ": {
     "en": "Default Text",
@@ -18084,11 +18084,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "✅ Notice saved — displayed on page {0}{1}{2}": {
     "en": "✅ Notice saved — displayed on page {0}{1}{2}",
-    "si": "✅ දැන්වීම සුරකින ලදි - {0}{1}{2} පිටුවේ සංදර්ශණය වේ"
+    "si": "✅ දැන්වීම සුරකින ලදි - {0}{1}{2} පිටුවේ ප්‍රදර්ශනය වේ"
   },
   "✅ දැන්වීම සුරකින ලදි - {0}{1}{2} පිටුවේ සංදර්ශණය වේ": {
     "en": "✅ Notice saved — displayed on page {0}{1}{2}",
-    "si": "✅ දැන්වීම සුරකින ලදි - {0}{1}{2} පිටුවේ සංදර්ශණය වේ"
+    "si": "✅ දැන්වීම සුරකින ලදි - {0}{1}{2} පිටුවේ ප්‍රදර්ශනය වේ"
   },
   "✅ Notice was saved — now hidden (Hidden)": {
     "en": "✅ Notice was saved — now hidden (Hidden)",
@@ -18120,11 +18120,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Not yet saved — Press Save Notice.": {
     "en": "Not yet saved — Press Save Notice.",
-    "si": "තවම සුරැකී නැත — Save Notice ඔබන්න."
+    "si": "තවම සුරැකී නැත. \"දැන්වීම සුරකින්න\" ඔබන්න."
   },
   "තවම සුරැකී නැත — Save Notice ඔබන්න.": {
     "en": "Not yet saved — Press Save Notice.",
-    "si": "තවම සුරැකී නැත — Save Notice ඔබන්න."
+    "si": "තවම සුරැකී නැත. \"දැන්වීම සුරකින්න\" ඔබන්න."
   },
   "Social Media Links / Social Media Links": {
     "en": "Social Media Links / Social Media Links",
@@ -18260,11 +18260,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "You are not allowed to write to this table — sign in again with an admin account (RLS)": {
     "en": "You are not allowed to write to this table — sign in again with an admin account (RLS)",
-    "si": "ඔබට මෙම වගුවට ලිවීමට අවසර නැත - පරිපාලක ගිණුමකින් (RLS) නැවත පුරනය වන්න"
+    "si": "ඔබට මෙම වගුවට ලිවීමට අවසර නැත - පරිපාලක ගිණුමකින් (RLS) නැවත පිවිසෙන්න"
   },
   "ඔබට මෙම වගුවට ලිවීමට අවසර නැත - පරිපාලක ගිණුමකින් (RLS) නැවත පුරනය වන්න": {
     "en": "You are not allowed to write to this table — sign in again with an admin account (RLS)",
-    "si": "ඔබට මෙම වගුවට ලිවීමට අවසර නැත - පරිපාලක ගිණුමකින් (RLS) නැවත පුරනය වන්න"
+    "si": "ඔබට මෙම වගුවට ලිවීමට අවසර නැත - පරිපාලක ගිණුමකින් (RLS) නැවත පිවිසෙන්න"
   },
   "delete failed — row not found/no permission": {
     "en": "delete failed — row not found/no permission",
@@ -18336,11 +18336,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "button is visible. They should be signed in. Those who do not have permission to sign in will not see the button.": {
     "en": "button is visible. They should be signed in. Those who do not have permission to sign in will not see the button.",
-    "si": "බොත්තම දෘශ්‍යමාන වේ. ඔවුන් පුරනය විය යුතුය. පුරනය වීමට අවසර නොමැති අයට බොත්තම නොපෙනේ."
+    "si": "බොත්තම දෘශ්‍යමාන වේ. ඔවුන් පුරනය විය යුතුය. පිවිසීමට අවසර නොමැති අයට බොත්තම නොපෙනේ."
   },
   "බොත්තම දෘශ්‍යමාන වේ. ඔවුන් පුරනය විය යුතුය. පුරනය වීමට අවසර නොමැති අයට බොත්තම නොපෙනේ.": {
     "en": "button is visible. They should be signed in. Those who do not have permission to sign in will not see the button.",
-    "si": "බොත්තම දෘශ්‍යමාන වේ. ඔවුන් පුරනය විය යුතුය. පුරනය වීමට අවසර නොමැති අයට බොත්තම නොපෙනේ."
+    "si": "බොත්තම දෘශ්‍යමාන වේ. ඔවුන් පුරනය විය යුතුය. පිවිසීමට අවසර නොමැති අයට බොත්තම නොපෙනේ."
   },
   "Table not found:": {
     "en": "Table not found:",
@@ -18380,11 +18380,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Signed in users (": {
     "en": "Signed in users (",
-    "si": "පුරනය වී ඇති පරිශීලකයින් ("
+    "si": "පිවිසී ඇති පරිශීලකයින් ("
   },
   "පුරනය වී ඇති පරිශීලකයින් (": {
     "en": "Signed in users (",
-    "si": "පුරනය වී ඇති පරිශීලකයින් ("
+    "si": "පිවිසී ඇති පරිශීලකයින් ("
   },
   "No user found": {
     "en": "No user found",
@@ -18412,11 +18412,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "After authenticating, when this user is signed in, the \"Download With Special\" button can be seen on the member/subscriber pages. All he has to do is download the search results as a PDF.": {
     "en": "After authenticating, when this user is signed in, the \"Download With Special\" button can be seen on the member/subscriber pages. All he has to do is download the search results as a PDF.",
-    "si": "සත්‍යාපනය කිරීමෙන් පසු, මෙම පරිශීලකයා පුරනය වූ විට, \"විශේෂයෙන් බාගන්න\" බොත්තම සාමාජික/ග්‍රාහක පිටු මත දැකිය හැක. ඔහු කළ යුත්තේ සෙවුම් ප්‍රතිඵල PDF ලෙස බාගත කිරීමයි."
+    "si": "සත්‍යාපනය කිරීමෙන් පසු, මෙම පරිශීලකයා පිවිසුණු විට, \"විශේෂයෙන් බාගන්න\" බොත්තම සාමාජික/ග්‍රාහක පිටු මත දැකිය හැක. ඔහු කළ යුත්තේ සෙවුම් ප්‍රතිඵල PDF ලෙස බාගත කිරීමයි."
   },
   "සත්‍යාපනය කිරීමෙන් පසු, මෙම පරිශීලකයා පුරනය වූ විට, \"විශේෂයෙන් බාගන්න\" බොත්තම සාමාජික/ග්‍රාහක පිටු මත දැකිය හැක. ඔහු කළ යුත්තේ සෙවුම් ප්‍රතිඵල PDF ලෙස බාගත කිරීමයි.": {
     "en": "After authenticating, when this user is signed in, the \"Download With Special\" button can be seen on the member/subscriber pages. All he has to do is download the search results as a PDF.",
-    "si": "සත්‍යාපනය කිරීමෙන් පසු, මෙම පරිශීලකයා පුරනය වූ විට, \"විශේෂයෙන් බාගන්න\" බොත්තම සාමාජික/ග්‍රාහක පිටු මත දැකිය හැක. ඔහු කළ යුත්තේ සෙවුම් ප්‍රතිඵල PDF ලෙස බාගත කිරීමයි."
+    "si": "සත්‍යාපනය කිරීමෙන් පසු, මෙම පරිශීලකයා පිවිසුණු විට, \"විශේෂයෙන් බාගන්න\" බොත්තම සාමාජික/ග්‍රාහක පිටු මත දැකිය හැක. ඔහු කළ යුත්තේ සෙවුම් ප්‍රතිඵල PDF ලෙස බාගත කිරීමයි."
   },
   "ඔව්, ප්‍රවේශය අනුමත කරන්න": {
     "en": "Yes, Authenticate",
@@ -18608,11 +18608,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Gazette Access / Gazette Access": {
     "en": "Gazette Access / Gazette Access",
-    "si": "ගැසට් ප්‍රවේශය / ගැසට් ප්‍රවේශය"
+    "si": "ගැසට් පත්‍ර සඳහා ප්‍රවේශය"
   },
   "ගැසට් ප්‍රවේශය / ගැසට් ප්‍රවේශය": {
     "en": "Gazette Access / Gazette Access",
-    "si": "ගැසට් ප්‍රවේශය / ගැසට් ප්‍රවේශය"
+    "si": "ගැසට් පත්‍ර සඳහා ප්‍රවේශය"
   },
   "පිවිසුම → එක් ඉල්ලීමක් → තත්පර හැටක් → දිගටම පවතින ප්‍රවේශය": {
     "en": "Login → one request → 60 seconds → lasting access",
@@ -18620,7 +18620,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "ප්‍රවේශ ද්වාරය ක්‍රියාත්මකයි · පුරනය වීම අවශ්‍යයි": {
     "en": "Access gate ON · Login required",
-    "si": "ප්‍රවේශ ද්වාරය ක්‍රියාත්මකයි · පුරනය වීම අවශ්‍යයි"
+    "si": "ප්‍රවේශ ද්වාරය ක්‍රියාත්මකයි · පිවිසීම අවශ්‍යයි"
   },
   "ප්‍රවේශ ගේට්ටුව අක්‍රියයි · පොදු": {
     "en": "Access gate OFF · Public",
@@ -18632,11 +18632,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "ON: Login and one-time request required. OFF: Anyone can read. Revoked get public access during OFF; Blocks again when ON. The server checks the 60 second limit for access. Email delivery runs at the next minute worker tick; SMTP acceptance is not proof of inbox delivery.": {
     "en": "ON: Login and one-time request required. OFF: Anyone can read. Revoked get public access during OFF; Blocks again when ON. The server checks the 60 second limit for access. Email delivery runs at the next minute worker tick; SMTP acceptance is not proof of inbox delivery.",
-    "si": "ON: පුරනය වීම සහ එක් වරක් ඉල්ලීමක් අවශ්‍යයි. අක්‍රියයි: ඕනෑම කෙනෙකුට කියවිය හැක. අවලංගු කරන ලද කාලය තුළ මහජන ප්‍රවේශය ලබා ගැනීම; ක්‍රියාත්මක වූ විට නැවත අවහිර කරයි. සේවාදායකය ප්‍රවේශය සඳහා තත්පර 60 සීමාව පරීක්ෂා කරයි. ඊමේල් බෙදාහැරීම ඊළඟ මිනිත්තුවේ සේවක ටික් එකෙන් ක්‍රියාත්මක වේ; SMTP පිළිගැනීම එන ලිපි බෙදා හැරීමේ සාක්ෂියක් නොවේ."
+    "si": "ON: පිවිසීම සහ එක් වරක් ඉල්ලීමක් අවශ්‍යයි. අක්‍රියයි: ඕනෑම කෙනෙකුට කියවිය හැක. අවලංගු කරන ලද කාලය තුළ මහජන ප්‍රවේශය ලබා ගැනීම; ක්‍රියාත්මක වූ විට නැවත අවහිර කරයි. සේවාදායකය ප්‍රවේශය සඳහා තත්පර 60 සීමාව පරීක්ෂා කරයි. ඊමේල් බෙදාහැරීම ඊළඟ මිනිත්තුවේ සේවක ටික් එකෙන් ක්‍රියාත්මක වේ; SMTP පිළිගැනීම එන ලිපි බෙදා හැරීමේ සාක්ෂියක් නොවේ."
   },
   "ON: පුරනය වීම සහ එක් වරක් ඉල්ලීමක් අවශ්‍යයි. අක්‍රියයි: ඕනෑම කෙනෙකුට කියවිය හැක. අවලංගු කරන ලද කාලය තුළ මහජන ප්‍රවේශය ලබා ගැනීම; ක්‍රියාත්මක වූ විට නැවත අවහිර කරයි. සේවාදායකය ප්‍රවේශය සඳහා තත්පර 60 සීමාව පරීක්ෂා කරයි. ඊමේල් බෙදාහැරීම ඊළඟ මිනිත්තුවේ සේවක ටික් එකෙන් ක්‍රියාත්මක වේ; SMTP පිළිගැනීම එන ලිපි බෙදා හැරීමේ සාක්ෂියක් නොවේ.": {
     "en": "ON: Login and one-time request required. OFF: Anyone can read. Revoked get public access during OFF; Blocks again when ON. The server checks the 60 second limit for access. Email delivery runs at the next minute worker tick; SMTP acceptance is not proof of inbox delivery.",
-    "si": "ON: පුරනය වීම සහ එක් වරක් ඉල්ලීමක් අවශ්‍යයි. අක්‍රියයි: ඕනෑම කෙනෙකුට කියවිය හැක. අවලංගු කරන ලද කාලය තුළ මහජන ප්‍රවේශය ලබා ගැනීම; ක්‍රියාත්මක වූ විට නැවත අවහිර කරයි. සේවාදායකය ප්‍රවේශය සඳහා තත්පර 60 සීමාව පරීක්ෂා කරයි. ඊමේල් බෙදාහැරීම ඊළඟ මිනිත්තුවේ සේවක ටික් එකෙන් ක්‍රියාත්මක වේ; SMTP පිළිගැනීම එන ලිපි බෙදා හැරීමේ සාක්ෂියක් නොවේ."
+    "si": "ON: පිවිසීම සහ එක් වරක් ඉල්ලීමක් අවශ්‍යයි. අක්‍රියයි: ඕනෑම කෙනෙකුට කියවිය හැක. අවලංගු කරන ලද කාලය තුළ මහජන ප්‍රවේශය ලබා ගැනීම; ක්‍රියාත්මක වූ විට නැවත අවහිර කරයි. සේවාදායකය ප්‍රවේශය සඳහා තත්පර 60 සීමාව පරීක්ෂා කරයි. ඊමේල් බෙදාහැරීම ඊළඟ මිනිත්තුවේ සේවක ටික් එකෙන් ක්‍රියාත්මක වේ; SMTP පිළිගැනීම එන ලිපි බෙදා හැරීමේ සාක්ෂියක් නොවේ."
   },
   "පරිපාලන ලබන්නන්:": {
     "en": "Admin recipients:",
@@ -18828,23 +18828,23 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "කියවීමේ පේළි": {
     "en": "Reading rows",
-    "si": "කියවීමේ පේළි"
+    "si": "පේළි කියවමින්"
   },
   "Processing pages": {
     "en": "Processing pages",
-    "si": "සැකසුම් පිටු"
+    "si": "පිටු සකසමින්"
   },
   "සැකසුම් පිටු": {
     "en": "Processing pages",
-    "si": "සැකසුම් පිටු"
+    "si": "පිටු සකසමින්"
   },
   "පිටු තැබීම": {
     "en": "Laying out pages",
-    "si": "පිටු තැබීම"
+    "si": "පිටු සකසමින්"
   },
   "විදැහුම්කරණ පිටු": {
     "en": "Rendering pages",
-    "si": "විදැහුම්කරණ පිටු"
+    "si": "පිටු සකසමින්"
   },
   "membership register": {
     "en": "membership register",
@@ -18956,11 +18956,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "These previews are only from backup bytes; Not from live image URLs. No need to restore. Encrypted SQL can also be opened with the password and viewed here.": {
     "en": "These previews are only from backup bytes; Not from live image URLs. No need to restore. Encrypted SQL can also be opened with the password and viewed here.",
-    "si": "මෙම පෙරදසුන් උපස්ථ බයිට් වලින් පමණි; සජීවී රූප URL වලින් නොවේ. ප්රතිෂ්ඨාපනය කිරීමට අවශ්ය නැත. සංකේතාත්මක SQL මුරපදය සමඟ විවෘත කර මෙහි නැරඹිය හැකිය."
+    "si": "මෙම පෙරදසුන් උපස්ථ බයිට් වලින් පමණි; සජීවී රූප URL වලින් නොවේ. ප්‍රතිස්ථාපනය කිරීමට අවශ්‍ය නැත. සංකේතාත්මක SQL මුරපදය සමඟ විවෘත කර මෙහි නැරඹිය හැකිය."
   },
   "මෙම පෙරදසුන් උපස්ථ බයිට් වලින් පමණි; සජීවී රූප URL වලින් නොවේ. ප්රතිෂ්ඨාපනය කිරීමට අවශ්ය නැත. සංකේතාත්මක SQL මුරපදය සමඟ විවෘත කර මෙහි නැරඹිය හැකිය.": {
     "en": "These previews are only from backup bytes; Not from live image URLs. No need to restore. Encrypted SQL can also be opened with the password and viewed here.",
-    "si": "මෙම පෙරදසුන් උපස්ථ බයිට් වලින් පමණි; සජීවී රූප URL වලින් නොවේ. ප්රතිෂ්ඨාපනය කිරීමට අවශ්ය නැත. සංකේතාත්මක SQL මුරපදය සමඟ විවෘත කර මෙහි නැරඹිය හැකිය."
+    "si": "මෙම පෙරදසුන් උපස්ථ බයිට් වලින් පමණි; සජීවී රූප URL වලින් නොවේ. ප්‍රතිස්ථාපනය කිරීමට අවශ්‍ය නැත. සංකේතාත්මක SQL මුරපදය සමඟ විවෘත කර මෙහි නැරඹිය හැකිය."
   },
   "සජීවී සංවාද සහායකය": {
     "en": "Live Chat bot",
@@ -19264,7 +19264,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "ප්‍රතිසාධනය කිසියම් උඩුගත කිරීම්/මකාදැමීමකට පෙර නතර විය - ගැසට් ප්‍රතිසාධනය සඳහා සක්‍රීය සුපිරි පරිපාලක සහ නවතම ගැසට් SQL යාවත්කාලීන කිරීම අවශ්‍ය වේ (අනුවාදය 3).": {
     "en": "Restore stopped before any upload/deletion — Gazette restore requires active superadmin and the latest Gazette SQL update (version 3).",
-    "si": "ප්‍රතිසාධනය කිසියම් උඩුගත කිරීම්/මකාදැමීමකට පෙර නතර විය - ගැසට් ප්‍රතිසාධනය සඳහා සක්‍රීය සුපිරි පරිපාලක සහ නවතම ගැසට් SQL යාවත්කාලීන කිරීම අවශ්‍ය වේ (අනුවාදය 3)."
+    "si": "ප්‍රතිසාධනය කිසියම් උඩුගත කිරීම්/මකාදැමීමකට පෙර නතර විය - ගැසට් ප්‍රතිසාධනය සඳහා සක්‍රිය ප්‍රධාන පරිපාලක සහ නවතම ගැසට් SQL යාවත්කාලීන කිරීම අවශ්‍ය වේ (අනුවාදය 3)."
   },
   "අවසරය ප්‍රතික්ෂේප විය": {
     "en": "Permission denied",
@@ -19460,11 +19460,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "If the SQL is newly added, the order of the supplemental blocks/dependencies should be reviewed by the owner.": {
     "en": "If the SQL is newly added, the order of the supplemental blocks/dependencies should be reviewed by the owner.",
-    "si": "SQL අලුතින් එකතු කර ඇත්නම්, පරිපූරක කොටස්/යැපීම් අනුපිළිවෙල හිමිකරු විසින් සමාලෝචනය කළ යුතුය."
+    "si": "SQL අලුතින් එකතු කර ඇත්නම්, පරිපූරක කොටස්/යැපීම් අනුපිළිවෙළ හිමිකරු විසින් සමාලෝචනය කළ යුතුය."
   },
   "SQL අලුතින් එකතු කර ඇත්නම්, පරිපූරක කොටස්/යැපීම් අනුපිළිවෙල හිමිකරු විසින් සමාලෝචනය කළ යුතුය.": {
     "en": "If the SQL is newly added, the order of the supplemental blocks/dependencies should be reviewed by the owner.",
-    "si": "SQL අලුතින් එකතු කර ඇත්නම්, පරිපූරක කොටස්/යැපීම් අනුපිළිවෙල හිමිකරු විසින් සමාලෝචනය කළ යුතුය."
+    "si": "SQL අලුතින් එකතු කර ඇත්නම්, පරිපූරක කොටස්/යැපීම් අනුපිළිවෙළ හිමිකරු විසින් සමාලෝචනය කළ යුතුය."
   },
   "6) Prepare and confirm Source deploy, environment/SMTP/cron secrets, Supabase Auth/storage/provider settings separately.": {
     "en": "6) Prepare and confirm Source deploy, environment/SMTP/cron secrets, Supabase Auth/storage/provider settings separately.",
@@ -19608,11 +19608,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "The six-hour absolute session deadline for new member logins is in the source code; Admins/superadmins are exempt.": {
     "en": "The six-hour absolute session deadline for new member logins is in the source code; Admins/superadmins are exempt.",
-    "si": "නව සාමාජික පිවිසුම් සඳහා පැය හයක නිරපේක්ෂ සැසි කාලසීමාව මූලාශ්‍ර කේතයෙහි ඇත; පරිපාලක/සුපිරි පරිපාලකයින් නිදහස් වේ."
+    "si": "නව සාමාජික පිවිසුම් සඳහා පැය හයක නිරපේක්ෂ සැසි කාලසීමාව මූලාශ්‍ර කේතයෙහි ඇත; පරිපාලක/ප්‍රධාන පරිපාලකයින් නිදහස් වේ."
   },
   "නව සාමාජික පිවිසුම් සඳහා පැය හයක නිරපේක්ෂ සැසි කාලසීමාව මූලාශ්‍ර කේතයෙහි ඇත; පරිපාලක/සුපිරි පරිපාලකයින් නිදහස් වේ.": {
     "en": "The six-hour absolute session deadline for new member logins is in the source code; Admins/superadmins are exempt.",
-    "si": "නව සාමාජික පිවිසුම් සඳහා පැය හයක නිරපේක්ෂ සැසි කාලසීමාව මූලාශ්‍ර කේතයෙහි ඇත; පරිපාලක/සුපිරි පරිපාලකයින් නිදහස් වේ."
+    "si": "නව සාමාජික පිවිසුම් සඳහා පැය හයක නිරපේක්ෂ සැසි කාලසීමාව මූලාශ්‍ර කේතයෙහි ඇත; පරිපාලක/ප්‍රධාන පරිපාලකයින් නිදහස් වේ."
   },
   "What to do by Owner / Admin": {
     "en": "What to do by Owner / Admin",
@@ -19916,7 +19916,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "පඬුවස්නුවර නව සමුපකාර සමිතිය — සම්පූර්ණ අඩවි උපස්ථය (ආකෘති අනුවාදය": {
     "en": "Panduwasnuwara New MPCS — FULL SITE BACKUP (Format v",
-    "si": "පඬුවස්නුවර නව සමුපකාර සමිතිය — සම්පූර්ණ අඩවි උපස්ථය (ආකෘති අනුවාදය"
+    "si": "පඬුවස්නුවර නව සමූපකාර සමිතිය — සම්පූර්ණ අඩවි උපස්ථය (ආකෘති අනුවාදය"
   },
   "සාදන ලද්දේ:": {
     "en": "Generated:",
@@ -20060,11 +20060,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "• Voters-Register.xlsx — All voter details (": {
     "en": "• Voters-Register.xlsx — All voter details (",
-    "si": "• Voters-Register.xlsx — සියලුම ඡන්ද දායකයින්ගේ විස්තර ("
+    "si": "• Voters-Register.xlsx — සියලුම ඡන්දදායකයින්ගේ විස්තර ("
   },
   "• Voters-Register.xlsx — සියලුම ඡන්ද දායකයින්ගේ විස්තර (": {
     "en": "• Voters-Register.xlsx — All voter details (",
-    "si": "• Voters-Register.xlsx — සියලුම ඡන්ද දායකයින්ගේ විස්තර ("
+    "si": "• Voters-Register.xlsx — සියලුම ඡන්දදායකයින්ගේ විස්තර ("
   },
   "• LOGIN-RECOVERY.json — recovery coverage; Missing-only Auth restore by auth/packets in encrypted backups": {
     "en": "• LOGIN-RECOVERY.json — recovery coverage; Missing-only Auth restore by auth/packets in encrypted backups",
@@ -20168,19 +20168,19 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "2) Target root-superadmin access/identity conflicts prepared by owner; Provision matching Auth IDs separately for a manual SQL restore": {
     "en": "2) Target root-superadmin access/identity conflicts prepared by owner; Provision matching Auth IDs separately for a manual SQL restore",
-    "si": "2) ඉලක්කගත root-superadmin ප්‍රවේශ/අනන්‍යතා ගැටුම් හිමිකරු විසින් සකස් කර ඇත; අතින් SQL ප්‍රතිසාධනයක් සඳහා වෙන වෙනම ගැලපෙන Auth ID ප්‍රතිපාදන"
+    "si": "2) ඉලක්කගත root-superadmin ප්‍රවේශ/අනන්‍යතා ගැටුම් හිමිකරු විසින් සකස් කර ඇත; අතින් SQL ප්‍රතිසාධනයක් සඳහා වෙන වෙනම ගැළපෙන Auth ID ප්‍රතිපාදන"
   },
   "2) ඉලක්කගත root-superadmin ප්‍රවේශ/අනන්‍යතා ගැටුම් හිමිකරු විසින් සකස් කර ඇත; අතින් SQL ප්‍රතිසාධනයක් සඳහා වෙන වෙනම ගැලපෙන Auth ID ප්‍රතිපාදන": {
     "en": "2) Target root-superadmin access/identity conflicts prepared by owner; Provision matching Auth IDs separately for a manual SQL restore",
-    "si": "2) ඉලක්කගත root-superadmin ප්‍රවේශ/අනන්‍යතා ගැටුම් හිමිකරු විසින් සකස් කර ඇත; අතින් SQL ප්‍රතිසාධනයක් සඳහා වෙන වෙනම ගැලපෙන Auth ID ප්‍රතිපාදන"
+    "si": "2) ඉලක්කගත root-superadmin ප්‍රවේශ/අනන්‍යතා ගැටුම් හිමිකරු විසින් සකස් කර ඇත; අතින් SQL ප්‍රතිසාධනයක් සඳහා වෙන වෙනම ගැළපෙන Auth ID ප්‍රතිපාදන"
   },
   "3) Transfer site env to new project and redeploy and login as verified target root-superadmin": {
     "en": "3) Transfer site env to new project and redeploy and login as verified target root-superadmin",
-    "si": "3) අඩවි env නව ව්‍යාපෘතියකට මාරු කර නැවත යෙදවීම සහ සත්‍යාපිත ඉලක්ක root-superadmin ලෙස පුරනය වීම"
+    "si": "3) අඩවි env නව ව්‍යාපෘතියකට මාරු කර නැවත යෙදවීම සහ සත්‍යාපිත ඉලක්ක root-superadmin ලෙස පිවිසීම"
   },
   "3) අඩවි env නව ව්‍යාපෘතියකට මාරු කර නැවත යෙදවීම සහ සත්‍යාපිත ඉලක්ක root-superadmin ලෙස පුරනය වීම": {
     "en": "3) Transfer site env to new project and redeploy and login as verified target root-superadmin",
-    "si": "3) අඩවි env නව ව්‍යාපෘතියකට මාරු කර නැවත යෙදවීම සහ සත්‍යාපිත ඉලක්ක root-superadmin ලෙස පුරනය වීම"
+    "si": "3) අඩවි env නව ව්‍යාපෘතියකට මාරු කර නැවත යෙදවීම සහ සත්‍යාපිත ඉලක්ක root-superadmin ලෙස පිවිසීම"
   },
   "4) Select the encrypted ZIP from Admin → Backup & Restore → Import; Confirm missing-only Auth recovery and import data/media": {
     "en": "4) Select the encrypted ZIP from Admin → Backup & Restore → Import; Confirm missing-only Auth recovery and import data/media",
@@ -20348,11 +20348,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Secret (Gemini key, MEGA login, cron secret, encryption)": {
     "en": "Secret (Gemini key, MEGA login, cron secret, encryption)",
-    "si": "රහස (මිථුන යතුර, MEGA පිවිසුම, ක්‍රෝන් රහස, සංකේතනය)"
+    "si": "රහස (Gemini යතුර, MEGA පිවිසුම, ක්‍රෝන් රහස, සංකේතනය)"
   },
   "රහස (මිථුන යතුර, MEGA පිවිසුම, ක්‍රෝන් රහස, සංකේතනය)": {
     "en": "Secret (Gemini key, MEGA login, cron secret, encryption)",
-    "si": "රහස (මිථුන යතුර, MEGA පිවිසුම, ක්‍රෝන් රහස, සංකේතනය)"
+    "si": "රහස (Gemini යතුර, MEGA පිවිසුම, ක්‍රෝන් රහස, සංකේතනය)"
   },
   "Site settings (all toggles, WhatsApp, notice…)": {
     "en": "Site settings (all toggles, WhatsApp, notice…)",
@@ -20376,11 +20376,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Voter details": {
     "en": "Voter details",
-    "si": "ඡන්ද දායකයින්ගේ විස්තර"
+    "si": "ඡන්දදායකයින්ගේ විස්තර"
   },
   "ඡන්ද දායකයින්ගේ විස්තර": {
     "en": "Voter details",
-    "si": "ඡන්ද දායකයින්ගේ විස්තර"
+    "si": "ඡන්දදායකයින්ගේ විස්තර"
   },
   "සාමාජික Excel ලේඛනය": {
     "en": "Members Excel (Register)",
@@ -20424,7 +20424,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "අඩවි අයිකන / ඡායාරූප / අක්ෂර (public/)": {
     "en": "Site icons / photos / fonts (public/)",
-    "si": "අඩවි අයිකන / ඡායාරූප / අක්ෂර (public/)"
+    "si": "අඩවි අයිකන / ඡායාරූප / අකුරු ගොනු (public/)"
   },
   "සැලසුම් මූලාශ්‍ර ගොනු (CSS, සජීවිකරණ, සංරචක)": {
     "en": "Design source files (CSS, animation, components)",
@@ -20492,19 +20492,19 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Notify email list": {
     "en": "Notify email list",
-    "si": "ඊමේල් ලැයිස්තුව දැනුම් දෙන්න"
+    "si": "දැනුම්දීම් ලබන විද්‍යුත් තැපැල් ලිපින"
   },
   "ඊමේල් ලැයිස්තුව දැනුම් දෙන්න": {
     "en": "Notify email list",
-    "si": "ඊමේල් ලැයිස්තුව දැනුම් දෙන්න"
+    "si": "දැනුම්දීම් ලබන විද්‍යුත් තැපැල් ලිපින"
   },
   "Communication · Logs": {
     "en": "Communication · Logs",
-    "si": "සන්නිවේදනය · ලඝු-සටහන්"
+    "si": "සන්නිවේදනය සහ ක්‍රියා සටහන්"
   },
   "සන්නිවේදනය · ලඝු-සටහන්": {
     "en": "Communication · Logs",
-    "si": "සන්නිවේදනය · ලඝු-සටහන්"
+    "si": "සන්නිවේදනය සහ ක්‍රියා සටහන්"
   },
   "Contact messages": {
     "en": "Contact messages",
@@ -20536,11 +20536,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "New schema tables": {
     "en": "New schema tables",
-    "si": "නව ක්‍රම වගු"
+    "si": "අලුතින් එකතු වූ දත්ත වගු"
   },
   "නව ක්‍රම වගු": {
     "en": "New schema tables",
-    "si": "නව ක්‍රම වගු"
+    "si": "අලුතින් එකතු වූ දත්ත වගු"
   },
   "ඇත්ත": {
     "en": "TRUE",
@@ -20572,11 +20572,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "This is not an encrypted backup file": {
     "en": "This is not an encrypted backup file",
-    "si": "මෙය සංකේතාත්මක උපස්ථ ගොනුවක් නොවේ"
+    "si": "මෙය සංකේතනය කළ උපස්ථ ගොනුවක් නොවේ"
   },
   "මෙය සංකේතාත්මක උපස්ථ ගොනුවක් නොවේ": {
     "en": "This is not an encrypted backup file",
-    "si": "මෙය සංකේතාත්මක උපස්ථ ගොනුවක් නොවේ"
+    "si": "මෙය සංකේතනය කළ උපස්ථ ගොනුවක් නොවේ"
   },
   "Encrypted backup is corrupted": {
     "en": "Encrypted backup is corrupted",
@@ -20864,11 +20864,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "6) Login as verified target root-superadmin and go to Admin → Backup → Import": {
     "en": "6) Login as verified target root-superadmin and go to Admin → Backup → Import",
-    "si": "6) සත්‍යාපිත ඉලක්ක root-superadmin ලෙස පුරනය වී පරිපාලක → උපස්ථ → ආයාත කරන්න"
+    "si": "6) සත්‍යාපිත ඉලක්ක root-superadmin ලෙස පිවිසී පරිපාලක → උපස්ථ → ආයාත කරන්න"
   },
   "6) සත්‍යාපිත ඉලක්ක root-superadmin ලෙස පුරනය වී පරිපාලක → උපස්ථ → ආයාත කරන්න": {
     "en": "6) Login as verified target root-superadmin and go to Admin → Backup → Import",
-    "si": "6) සත්‍යාපිත ඉලක්ක root-superadmin ලෙස පුරනය වී පරිපාලක → උපස්ථ → ආයාත කරන්න"
+    "si": "6) සත්‍යාපිත ඉලක්ක root-superadmin ලෙස පිවිසී පරිපාලක → උපස්ථ → ආයාත කරන්න"
   },
   "Select the trusted encrypted ZIP. Create missing accounts with original ID/hash if Auth packets are available.": {
     "en": "Select the trusted encrypted ZIP. Create missing accounts with original ID/hash if Auth packets are available.",
@@ -20928,19 +20928,19 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "8) Do the Baymax AI Test from Admin → Live Chat (Gemini key": {
     "en": "8) Do the Baymax AI Test from Admin → Live Chat (Gemini key",
-    "si": "8) පරිපාලකගෙන් Baymax AI පරීක්ෂණය කරන්න → Live Chat (මිථුන යතුර"
+    "si": "8) පරිපාලකගෙන් Baymax AI පරීක්ෂණය කරන්න → Live Chat (Gemini යතුර"
   },
   "8) පරිපාලකගෙන් Baymax AI පරීක්ෂණය කරන්න → Live Chat (මිථුන යතුර": {
     "en": "8) Do the Baymax AI Test from Admin → Live Chat (Gemini key",
-    "si": "8) පරිපාලකගෙන් Baymax AI පරීක්ෂණය කරන්න → Live Chat (මිථුන යතුර"
+    "si": "8) පරිපාලකගෙන් Baymax AI පරීක්ෂණය කරන්න → Live Chat (Gemini යතුර"
   },
   "has been restored from backup_secrets). Original Super Admin mark": {
     "en": "has been restored from backup_secrets). Original Super Admin mark",
-    "si": "backup_secrets වෙතින් ප්‍රතිසාධනය කර ඇත). මුල් සුපිරි පරිපාලක ලකුණ"
+    "si": "backup_secrets වෙතින් ප්‍රතිසාධනය කර ඇත). මුල් ප්‍රධාන පරිපාලක ලකුණ"
   },
   "backup_secrets වෙතින් ප්‍රතිසාධනය කර ඇත). මුල් සුපිරි පරිපාලක ලකුණ": {
     "en": "has been restored from backup_secrets). Original Super Admin mark",
-    "si": "backup_secrets වෙතින් ප්‍රතිසාධනය කර ඇත). මුල් සුපිරි පරිපාලක ලකුණ"
+    "si": "backup_secrets වෙතින් ප්‍රතිසාධනය කර ඇත). මුල් ප්‍රධාන පරිපාලක ලකුණ"
   },
   "(profiles.is_root_admin) also comes from backup so admin-protect": {
     "en": "(profiles.is_root_admin) also comes from backup so admin-protect",
@@ -20976,11 +20976,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Try + login. An untested backup cannot be trusted.": {
     "en": "Try + login. An untested backup cannot be trusted.",
-    "si": "උත්සාහ කරන්න + පුරනය වන්න. පරීක්ෂා නොකළ උපස්ථයක් විශ්වාස කළ නොහැක."
+    "si": "උත්සාහ කරන්න + පිවිසෙන්න. පරීක්ෂා නොකළ උපස්ථයක් විශ්වාස කළ නොහැක."
   },
   "උත්සාහ කරන්න + පුරනය වන්න. පරීක්ෂා නොකළ උපස්ථයක් විශ්වාස කළ නොහැක.": {
     "en": "Try + login. An untested backup cannot be trusted.",
-    "si": "උත්සාහ කරන්න + පුරනය වන්න. පරීක්ෂා නොකළ උපස්ථයක් විශ්වාස කළ නොහැක."
+    "si": "උත්සාහ කරන්න + පිවිසෙන්න. පරීක්ෂා නොකළ උපස්ථයක් විශ්වාස කළ නොහැක."
   },
   "■ Scheduled auto-backup (optional):": {
     "en": "■ Scheduled auto-backup (optional):",
@@ -21304,7 +21304,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "ඉදිරි දැක්ම": {
     "en": "Outlook",
-    "si": "ඉදිරි දැක්ම"
+    "si": "Outlook"
   },
   "SMTP provider mismatch: For Gmail address use smtp.gmail.com + App Password of that Gmail; Not smtp.mail.com.": {
     "en": "SMTP provider mismatch: For Gmail address use smtp.gmail.com + App Password of that Gmail; Not smtp.mail.com.",
@@ -21328,11 +21328,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "සක්‍රීයයි": {
     "en": "Active",
-    "si": "සක්‍රීයයි"
+    "si": "සක්‍රියයි"
   },
   "අක්‍රීයයි": {
     "en": "Disabled",
-    "si": "අක්‍රීයයි"
+    "si": "අක්‍රියයි"
   },
   "නොකියවූ": {
     "en": "Unread",
@@ -21392,7 +21392,7 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "සාමාජික සැසි ආරක්ෂාව තවම සූදානම් නැත. නිල SQL තුළ ඇති Auth access-token hook එක සක්‍රීය කර නැවත පිවිසෙන්න.": {
     "en": "Member session policy is not ready. Enable the canonical Auth access-token hook, then sign in again.",
-    "si": "සාමාජික සැසි ආරක්ෂාව තවම සූදානම් නැත. නිල SQL තුළ ඇති Auth access-token hook එක සක්‍රීය කර නැවත පිවිසෙන්න."
+    "si": "සාමාජික සැසි ආරක්ෂාව තවම සූදානම් නැත. නිල SQL තුළ ඇති Auth access-token hook එක සක්‍රිය කර නැවත පිවිසෙන්න."
   },
   "මකමින්…": {
     "en": "Deleting…",
@@ -21472,11 +21472,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "⚠ The hashes of the site design files do not match — those files may have changed!": {
     "en": "⚠ The hashes of the site design files do not match — those files may have changed!",
-    "si": "⚠ අඩවි නිර්මාණ ගොනු වල හැෂ් නොගැලපේ — එම ගොනු වෙනස් වී තිබිය හැක!"
+    "si": "⚠ අඩවි නිර්මාණ ගොනු වල හැෂ් නොගැළපේ — එම ගොනු වෙනස් වී තිබිය හැක!"
   },
   "⚠ අඩවි නිර්මාණ ගොනු වල හැෂ් නොගැලපේ — එම ගොනු වෙනස් වී තිබිය හැක!": {
     "en": "⚠ The hashes of the site design files do not match — those files may have changed!",
-    "si": "⚠ අඩවි නිර්මාණ ගොනු වල හැෂ් නොගැලපේ — එම ගොනු වෙනස් වී තිබිය හැක!"
+    "si": "⚠ අඩවි නිර්මාණ ගොනු වල හැෂ් නොගැළපේ — එම ගොනු වෙනස් වී තිබිය හැක!"
   },
   "Auth මුරපද හෑෂ් ගොනු නැත: මෙම සාමාන්‍ය/පැරණි උපස්ථයෙන් නැති පිවිසුම් මුරපද යළි සෑදිය නොහැක": {
     "en": "No Auth hash packets: this plain/legacy backup cannot recreate missing login passwords",
@@ -21612,11 +21612,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "⚠ Hash doesn't match!": {
     "en": "⚠ Hash doesn't match!",
-    "si": "⚠ Hash නොගැලපේ!"
+    "si": "⚠ Hash නොගැළපේ!"
   },
   "⚠ Hash නොගැලපේ!": {
     "en": "⚠ Hash doesn't match!",
-    "si": "⚠ Hash නොගැලපේ!"
+    "si": "⚠ Hash නොගැළපේ!"
   },
   "ℹ️ No hash": {
     "en": "ℹ️ No hash",
@@ -21652,11 +21652,11 @@ export const ADMIN_TRANSLATIONS: Record<string,{en:string;si:string}> = {
   },
   "Not one has gone yet": {
     "en": "Not one has gone yet",
-    "si": "තාම එකෙක්වත් ගිහින් නෑ"
+    "si": "තවම උපස්ථයක් ක්‍රියාත්මක වී නැත"
   },
   "තාම එකෙක්වත් ගිහින් නෑ": {
     "en": "Not one has gone yet",
-    "si": "තාම එකෙක්වත් ගිහින් නෑ"
+    "si": "තවම උපස්ථයක් ක්‍රියාත්මක වී නැත"
   },
   "AI is turned on": {
     "en": "AI is turned on",

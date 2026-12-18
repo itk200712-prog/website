@@ -23,7 +23,7 @@ import type { DataFile, MemberRow, RegisterNoticeSetting, VoterRow } from "@/lib
 
 type AnyRow = (MemberRow | VoterRow) & { member_no?: string; voter_no?: string; postal_address?: string; file_name?: string };
 
-/* ✅ member number ස්වාභාවික අනුපිළිවෙල (1/01, 1/02 … 33/02 … 41/01) */
+/* ✅ member number ස්වාභාවික අනුපිළිවෙළ (1/01, 1/02 … 33/02 … 41/01) */
 function natKey(s: string): (string | number)[] {
   return String(s || "")
     .split(/(\d+)/)
@@ -66,7 +66,7 @@ async function fetchAllRows(table: "member_rows" | "voter_rows"): Promise<AnyRow
 // 🔎 සෙවුම් කරන තීරු — address සහ postal_address දෙකම (ලිපිනයෙන් සොයන නිසා)
 const SEARCH_FIELDS = ["full_name", "nic", "address", "postal_address", "member_no", "voter_no", "file_name"];
 
-// ✅ ස්ත්‍රී/පුරුෂ — දෙකම එකම නිල් පාටින්
+// ✅ ස්ත්‍රී පුරුෂ භාවය — දෙකම එකම නිල් පාටින්
 function genderTone(_g: string): string {
   return "indigo";
 }
@@ -155,7 +155,7 @@ export function DirectoryTable({
   const [files, setFiles] = useState<DataFile[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // ✅ REAL uploaded data පමණයි — demo rows නෑ. member_no අනුව ස්වාභාවික අනුපිළිවෙල (1/01 සිට).
+  // ✅ REAL uploaded data පමණයි — demo rows නෑ. member_no අනුව ස්වාභාවික අනුපිළිවෙළ (1/01 සිට).
   //    ලොකු data (50,000+ පේළි) සඳහා progressive load — පළමු batch එකෙන් පස්සේ ම පෙන්වනවා.
   useEffect(() => {
     let alive = true;
@@ -283,7 +283,7 @@ export function DirectoryTable({
                   className="special-dl group relative inline-flex items-center gap-2 overflow-hidden rounded-2xl px-5 py-3 text-[13px] font-extrabold text-white shadow-[0_10px_30px_-10px_rgba(16,185,129,0.9)] transition-all hover:-translate-y-0.5 active:scale-[0.97]"
                   title={
                     lang === "si"
-                      ? "දැන් සර්ච් කරපු ප්‍රතිඵල විතරක් PDF එකක් ලෙස බාගන්න"
+                      ? "දැනට පෙන්වන සෙවුම් ප්‍රතිඵල පමණක් PDF ලෙස බාගන්න"
                       : "Download only the current search results as a PDF"
                   }
                 >
@@ -462,10 +462,10 @@ export function DirectoryTable({
                           <FileSpreadsheet size={28} className="text-slate-300" />
                         </div>
                         <div className="text-slate-500 font-semibold text-[13.5px]">
-                          {lang === "si" ? "තවම Excel දත්ත upload කර නැත" : "No uploaded data yet"}
+                          {lang === "si" ? "තවම Excel දත්ත උඩුගත කර නොමැත" : "No uploaded data yet"}
                         </div>
                         <div className="text-slate-400 text-[12px]">
-                          {lang === "si" ? "/admin/data එකෙන් Excel upload කරන්න" : "Upload Excel files from /admin/data"}
+                          {lang === "si" ? "දත්ත උඩුගත කිරීම සඳහා පරිපාලකයා අමතන්න." : "Upload Excel files from /admin/data"}
                         </div>
                       </div>
                     ) : (
@@ -602,7 +602,7 @@ export function DirectoryTable({
                 { label: "NIC", value: detail.nic },
                 { label: lang === "si" ? "ලිපිනය" : "Address", value: detail.address },
                 { label: lang === "si" ? "තැපැල් ලිපිනය" : "Postal Address", value: detail.postal_address },
-                { label: lang === "si" ? "ස්ත්‍රී/පුරුෂ" : "Gender", value: genderLabel(detail.gender) },
+                { label: lang === "si" ? "ස්ත්‍රී පුරුෂ භාවය" : "Gender", value: genderLabel(detail.gender) },
                 { label: lang === "si" ? "ගොනුව" : "File", value: detail.file_name },
               ].map((f) => (
                 <div key={f.label} className="flex items-start justify-between gap-4 border-b border-slate-100 pb-2.5">

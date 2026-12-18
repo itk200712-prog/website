@@ -3,6 +3,7 @@
 // ============================================================================
 
 import { cache } from "react";
+import { withBusinessSinhalaCopy } from "@/lib/business-copy";
 import { dedupeBoardRows, dedupeGalleryRows } from "@/lib/backup-utils";
 import { createAnonClient } from "@/lib/supabase/anon";
 import { isSupabaseConfigured } from "@/lib/env";
@@ -98,7 +99,7 @@ function mapBusinessRow(b: Record<string, unknown>, ex: BusinessExtras): Busines
   const dbBranches = ex.branches
     .filter((x) => x.business_slug === slug)
     .map(({ business_slug: _slug, ...br }) => br as BusinessBranch);
-  return {
+  return withBusinessSinhalaCopy({
     ...(b as unknown as BusinessUnit),
     animation: getBusinessAnimation(animations, slug),
     services: ex.services.filter((s) => s.business_slug === slug),
@@ -109,7 +110,7 @@ function mapBusinessRow(b: Record<string, unknown>, ex: BusinessExtras): Busines
           ? ruralBranches
           : withBranchPhotos(dbBranches, slug, branchPhotos)
         : withBranchPhotos(dbBranches, slug, branchPhotos),
-  } as unknown as BusinessUnit;
+  } as unknown as BusinessUnit);
 }
 
 // ⚡ වේගය: queries 5ම එකවර (parallel) + cache() එකෙන් එකම request එක තුළ dedupe වේ.

@@ -610,6 +610,8 @@ source.tables.set('gallery_comments',[{id:'notification-comment',item_id:'notifi
   pass('Actual backup source includes the Sinhala conjunct-font fix and its Unicode/browser regression test');
   for(const path of ['src/app/not-found.tsx','scripts/test-not-found.mts'])assert.equal(await zip.file('site-source/'+path)!.async('string'),readFileSync(path,'utf8'));
   pass('Actual ZIP preserves the animated bilingual 404 and its behavioral regression test');
+  for(const path of ['src/lib/business-copy.ts','src/components/public-page-headings.tsx','scripts/test-sinhala-copy.mts'])assert.equal(await zip.file('site-source/'+path)!.async('string'),readFileSync(path,'utf8'));
+  pass('Actual ZIP preserves Sinhala editorial display correction, localized headings and behavioral regression source');
   for(const path of ['src/app/hub/hub.html','src/app/hub/route.ts','src/lib/hub-document.ts','src/lib/admin-locale.tsx','src/lib/member-session-window.ts','src/components/session-guard.tsx','src/app/globals.css'])assert.equal(await zip.file('site-source/'+path)!.async('string'),readFileSync(path,'utf8'));
   for(const path of ['recovery/RESPONSIBILITIES.json','recovery/AUTOMATIC-STEPS-SI.txt','recovery/MANUAL-ADMIN-STEPS-SI.txt'])assert(zip.file(path));
   const responsibilities=JSON.parse(await zip.file('recovery/RESPONSIBILITIES.json')!.async('string'));assert(responsibilities.manualOwnerAdmin.some((v:string)=>v.includes('deploy')));assert(responsibilities.neverAutomatic.includes('Execute uploaded SQL/code'));

@@ -1,7 +1,8 @@
 // No production access. `--browser` additionally checks actual glyph shaping
 // in an installed Playwright Chromium, with all assets read from this checkout.
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,readdirSync} from 'node:fs';
+import {join} from 'node:path';
 import {translateAdmin} from '../src/lib/admin-locale';
 import {ADMIN_TRANSLATIONS} from '../src/lib/admin-copy';
 import {dictionaries} from '../src/lib/i18n';
@@ -28,7 +29,8 @@ for(const [source,pair] of Object.entries(ADMIN_TRANSLATIONS)){
   count++;
  }
 }
-const authoredUi=[...Object.values(ADMIN_TRANSLATIONS).map(p=>p.si),JSON.stringify(dictionaries.si)];
+const staticUiSources=(dir:string):string[]=>readdirSync(dir,{withFileTypes:true}).flatMap(entry=>entry.isDirectory()?staticUiSources(join(dir,entry.name)):entry.name.endsWith('.tsx')?[readFileSync(join(dir,entry.name),'utf8')]:[]);
+const authoredUi=[...staticUiSources('src/components'),...staticUiSources('src/app'),...Object.values(ADMIN_TRANSLATIONS).map(p=>p.si),JSON.stringify(dictionaries.si)];
 const corpus=authoredUi.flatMap(text=>text.match(/[\u0D80-\u0DFF\u200C\u200D]+/gu)??[]).filter(word=>/[\u200C\u200D]/.test(word));
 const joining=[...new Set(['ක්‍රියාත්මක','ක්‍රියාකර','ශ්‍රී','ප්‍රධාන','ත්‍රිකෝණය','බ්‍රහස්පතින්දා','ස්ත්‍රී','විද්‍යාලය','ක්\u200cර',...corpus])];
 for(const text of ['Private member නම ක්‍රියාත්මක 123456789012','private-file-ශ්‍රී.pdf'])for(const lang of ['si','en'] as const)if(!ADMIN_TRANSLATIONS[text])assert.equal(translateAdmin(text,lang),text,'Never rewrite user-authored records/join controls');

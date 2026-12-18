@@ -27,10 +27,12 @@ export function SectionHead({
   right?: React.ReactNode;
   dark?: boolean;
 }) {
+  const { lang } = useLang();
+  const badges: Record<string,string> = {"Offered Services":"සපයන සේවා","Contact & Information":"සම්බන්ධතා තොරතුරු","Branch Network":"ශාඛා ජාලය","Regional Branches":"ප්‍රාදේශීය ශාඛා","Fuel Prices":"ඉන්ධන මිල"};
   return (
     <div className="flex flex-wrap items-end justify-between gap-4 mb-7">
       <div>
-        {badge && <div className="section-badge mb-2">{badge}</div>}
+        {badge && <div className="section-badge mb-2">{lang === "si" ? badges[badge] ?? badge : badge}</div>}
         <h2 className={`text-2xl sm:text-3xl font-extrabold ${dark ? "text-white" : "text-slate-900"}`}>{title}</h2>
         {sub && <p className={`text-sm mt-1.5 max-w-2xl ${dark ? "text-white/70" : "text-slate-500"}`}>{sub}</p>}
       </div>
@@ -53,7 +55,7 @@ export function ServiceCard({ service, unitName, index }: { service: BusinessSer
       <div className="num-chip">{String(index + 1).padStart(2, "0")}</div>
       <h3 className="mt-4 text-lg font-extrabold text-slate-900">{title}</h3>
       <p className="text-slate-500 text-[13px] mt-1.5 leading-relaxed">
-        {desc || `Premier service offered by ${unitName}.`}
+        {desc || (lang === "si" ? t.biz.defaultSvc : `Premier service offered by ${unitName}.`)}
       </p>
       <div className="border-t border-slate-100 my-4" />
       <ul className="space-y-2">

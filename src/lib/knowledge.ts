@@ -13,6 +13,7 @@
 // for inflected words and small spelling mistakes.
 // ============================================================================
 
+import { withBusinessSinhalaCopy } from '@/lib/business-copy';
 import { cleanText } from "./chatbot";
 import { conversationQuestion, knowledgeFollowUp, needsKnowledgeContext, SINHALA_QUESTION_EXAMPLES } from "./chatbot-language";
 import { SITE } from "./seed";
@@ -277,9 +278,9 @@ const SYNONYMS: Record<string, string> = {
   "කළමනාකරුවා": "කළමනාකරු",
   "අධ්‍යක්ෂවරයා": "අධ්‍යක්ෂ",
   "අධ්‍යක්ෂවරුන්": "අධ්‍යක්ෂ",
-  "මැලිබන්": "මාලිබන්",
-  "බැලිබන්": "මාලිබන්",
-  "මාලිබ්න්": "මාලිබන්",
+  "මාලිබන්": "මැලිබන්",
+  "බැලිබන්": "මැලිබන්",
+  "මාලිබ්න්": "මැලිබන්",
   "සූපර්": "සුපර්",
   "මාකට්": "මාර්කට්",
   "ඔෆිස්": "කාර්යාල",
@@ -753,7 +754,7 @@ function staticEntries(data: KnowledgeSourceData): KnowledgeEntry[] {
 
 function businessEntries(data: KnowledgeSourceData): KnowledgeEntry[] {
   const entries: KnowledgeEntry[] = [];
-  const businesses = [...data.businesses].sort((a, b) => a.order - b.order);
+  const businesses = data.businesses.map(withBusinessSinhalaCopy).sort((a, b) => a.order - b.order);
 
   // One concise list answer for "what businesses/divisions do you have?"
   entries.push({
@@ -817,8 +818,8 @@ function businessEntries(data: KnowledgeSourceData): KnowledgeEntry[] {
         biz.desc_si || fallbackDescSi,
         svcSi.length ? `ප්‍රධාන සේවා: ${svcSi.slice(0, 6).join(" · ")}.` : "",
         firstContact ? `සම්බන්ධතා: ${firstContact.name} (${firstContact.role_si || firstContact.role_en}) — ${firstContact.phone}` : "",
-        biz.slug === "maliban-biscuits" && hasMalibanMilk ? "ඊට අමතරව මාලිබන් කිරි නිෂ්පාදන සඳහා වෙනම මාලිබන් කිරි නියෝජිතායතනයක්ද අප සතුව ඇත." : "",
-        biz.slug === "maliban-kiri" && hasMalibanBiscuits ? "බිස්කට් නිෂ්පාදන සඳහා වෙනම මාලිබන් බිස්කට් නියෝජිතායතනයක්ද අප සතුව ඇත." : "",
+        biz.slug === "maliban-biscuits" && hasMalibanMilk ? "ඊට අමතරව මැලිබන් කිරි නිෂ්පාදන සඳහා වෙනම මැලිබන් කිරි නියෝජිතායතනයක්ද අප සතුව ඇත." : "",
+        biz.slug === "maliban-kiri" && hasMalibanBiscuits ? "බිස්කට් නිෂ්පාදන සඳහා වෙනම මැලිබන් බිස්කට් නියෝජිතායතනයක්ද අප සතුව ඇත." : "",
         statusSi,
       ])),
       body_en: compact(sentenceList([
@@ -835,9 +836,9 @@ function businessEntries(data: KnowledgeSourceData): KnowledgeEntry[] {
       linkLabel_si: "අංශයේ පිටුව බලන්න",
       linkLabel_en: "View division page",
       chips_si: biz.slug === "maliban-biscuits" && hasMalibanMilk
-        ? [...businessChips(true), "මාලිබන් කිරි"]
+        ? [...businessChips(true), "මැලිබන් කිරි"]
         : biz.slug === "maliban-kiri" && hasMalibanBiscuits
-          ? [...businessChips(true), "මාලිබන් බිස්කට්"]
+          ? [...businessChips(true), "මැලිබන් බිස්කට්"]
           : businessChips(true),
       chips_en: biz.slug === "maliban-biscuits" && hasMalibanMilk
         ? [...businessChips(false), "Maliban Milk"]
@@ -1255,7 +1256,7 @@ function intentBoost(entry: IndexedKnowledgeEntry, queryNorm: string, tokens: Se
     const slugPhrase = entry.id.slice(4).replace(/-/g, " ");
     if (bareQuery === slugPhrase) boost += 18;
   }
-  if (entry.id === "biz:maliban-biscuits" && /^(maliban|මාලිබන්)$/.test(bareQuery)) boost += 22;
+  if (entry.id === "biz:maliban-biscuits" && /^(maliban|මැලිබන්)$/.test(bareQuery)) boost += 22;
   if (
     entry.id === "biz:gold-loan-service" &&
     has(/gold loan|gold pawning|ran ukas|රන් උකස්|රත්‍රන් ණය|රන් ණය/) &&

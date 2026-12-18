@@ -39,10 +39,10 @@ export function defaultRegisterNotice(): RegisterNoticeSetting {
     enabled: true,
     showMembers: true,
     showVoters: true,
-    title_si: "සියලුම සාමාජිකයන් යාවත්කාලීන වෙමින් පවතී",
+    title_si: "සියලුම සාමාජික තොරතුරු යාවත්කාලීන කරමින් පවතී",
     title_en: "All Member Records Are Being Updated",
     message_si:
-      "මේ මොහොත වන විට සියලුම සාමාජිකයන් යාවත්කාලීන වෙමින් පවතින අතර, මෙහි ඔබගේ තොරතුරු නැතිනම් එය යාවත්කාලීන වනතුරු රැඳී සිටින්න. යාවත්කාලීන වූ විගස එය මෙහි ප්‍රදර්ශනය වන්නේය. වැඩිදුර විස්තර සඳහා අප අමතන්න.",
+      "සාමාජික තොරතුරු මේ වන විට යාවත්කාලීන කරමින් පවතී. ඔබේ තොරතුරු තවම මෙහි නොපෙන්වන්නේ නම්, යාවත්කාලීන කිරීම අවසන් වන තෙක් රැඳී සිටින්න. තොරතුරු යාවත්කාලීන වූ පසු මෙහි පෙන්වනු ලැබේ. වැඩිදුර විස්තර සඳහා අප අමතන්න.",
     message_en:
       "All member records are being updated right now. If your information is not listed here yet, please wait until it is updated — it will appear here as soon as the update is complete. For further assistance, please contact us.",
     phone: REGISTER_NOTICE_PHONE,

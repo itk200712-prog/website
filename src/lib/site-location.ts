@@ -6,7 +6,7 @@ export function isSocietyLocationQuestion(raw: string): boolean {
   const q = cleanText(raw);
   if (/(?:email|e mail|ඊමේල්|විද්‍යුත් තැපැල්)/.test(q)) return false;
   // Do not send a named business/branch question to the head-office map.
-  if (/(?:branch|ශාඛා|shakha|shaka|rural bank|ග්‍රාමීය බැංකු|hemas|maliban|හෙමාස්|මාලිබන්)/i.test(q) && !/(?:head office|ප්‍රධාන කාර්යාල)/.test(q)) return false;
+  if (/(?:branch|ශාඛා|shakha|shaka|rural bank|ග්‍රාමීය බැංකු|hemas|maliban|හෙමාස්|මාලිබන්|මැලිබන්)/i.test(q) && !/(?:head office|ප්‍රධාන කාර්යාල)/.test(q)) return false;
   if (/^(?:(?:google )?maps?(?: link)?|location|address|directions|ලිපිනය|සිතියම|ලොකේෂන්|ලොකේශන්|මැප්)(?: එක| eka)?(?: දෙන්න| කියන්න| denna| kiyanna| please)?$/.test(q)) return true;
   if (/^where (?:are you|is your office)(?: located)?$/.test(q)) return true;
   const place = /(?:සම[ුූ]පකාර|සමිති|සමිතිය|කාර්යාල|පඬුවස්නුවර|panduwasnuwara|mpcs|co[ -]?op|society|samupakar|samoopakar|samithi|samiti|karyala|office|ඔයාලා|ඔයාලගේ|ඔබලා|oyala|oyalage)/.test(q);

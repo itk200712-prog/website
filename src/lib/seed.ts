@@ -274,7 +274,7 @@ export const BUSINESSES: BusinessUnit[] = [
     name_en: "Transport & Distribution Division",
     name_si: "ප්‍රවාහන හා බෙදාහැරීම් අංශය",
     category_en: "Community Welfare",
-    category_si: "ප්‍රජා සුභසාධන",
+    category_si: "ප්‍රජා සුබසාධන",
     tagline_en: "",
     tagline_si: "",
     desc_en: "",
@@ -406,7 +406,7 @@ export const BUSINESSES: BusinessUnit[] = [
         title_si: "ඉතුරුම් ගිණුම්",
         desc_en:
           "Flexible regular savings accounts with competitive interest rates and seamless withdrawals for daily needs.",
-        desc_si: "තරඟකාරී පොලි අනුපාත සහ දෛනික අවශ්‍යතා සඳහා පහසු මුදල් ගැනීම් සහිත නම්‍යශීලී සාමාන්‍ය ඉතුරුම් ගිණුම්.",
+        desc_si: "තරගකාරී පොලී අනුපාත සහ දෛනික අවශ්‍යතා සඳහා පහසු මුදල් ගැනීම් සහිත නම්‍යශීලී සාමාන්‍ය ඉතුරුම් ගිණුම්.",
         features_en: ["Instant account opening", "High annual interest", "Passbook facilities"],
         features_si: ["ක්ෂණික ගිණුම් විවෘත කිරීම", "ඉහළ වාර්ෂික පොලිය", "පාස්බුක් පහසුකම්"],
         active: true,
@@ -439,7 +439,7 @@ export const BUSINESSES: BusinessUnit[] = [
         title_si: "රන් උකස් සහ ආභරණ ණය",
         desc_en:
           "Confidential and highly secure gold pawning facilities with maximum valuation and lowest approved interest rates.",
-        desc_si: "උපරිම ඇගයීම් සහ අඩුම අනුමත පොලි අනුපාත සහිත රහස්‍ය හා අතිශය ආරක්ෂිත රන් උකස් පහසුකම්.",
+        desc_si: "උපරිම ඇගයීම් සහ අඩුම අනුමත පොලී අනුපාත සහිත රහස්‍ය හා අතිශය ආරක්ෂිත රන් උකස් පහසුකම්.",
         features_en: ["Highest advance per sovereign", "Vault security guarantee", "Part payment options"],
         features_si: ["සොවරින් එකකට උපරිම අත්තිකාරම", "තැන්පතු ආරක්ෂක සහතිකය", "කොටස් ගෙවීම් විකල්ප"],
         active: true,
@@ -581,15 +581,15 @@ export const BUSINESSES: BusinessUnit[] = [
     slug: "maliban-biscuits",
     order: 8,
     name_en: "Maliban Biscuits Agency",
-    name_si: "මාලිබන් බිස්කට් නියෝජිතායතනය",
+    name_si: "මැලිබන් බිස්කට් නියෝජිතායතනය",
     category_en: "Commercial Distribution",
     category_si: "වාණිජ බෙදාහැරීම්",
     tagline_en: "Authorized Maliban biscuits distribution",
-    tagline_si: "බලයලත් මාලිබන් බිස්කට් බෙදාහැරීම",
+    tagline_si: "බලයලත් මැලිබන් බිස්කට් බෙදාහැරීම",
     desc_en:
       "Official agency for Maliban biscuits — supplying shops, retailers, and wholesalers at competitive agency rates. Reliable and timely island-wide distribution.",
     desc_si:
-      "මාලිබන් බිස්කට් සඳහා නිල නියෝජිතායතනය — කඩ, සිල්ලර වෙළෙන්දන් සහ තොග වෙළෙන්දන් තරඟකාරී නියෝජිත ගාස්තුවලට සපයයි. විශ්වාසනීය හා නියමිත වේලාවට දිවයින පුරා බෙදාහැරීම.",
+      "මැලිබන් බිස්කට් සඳහා නිල නියෝජිතායතනය — කඩ, සිල්ලර වෙළෙන්දන් සහ තොග වෙළෙන්දන් තරගකාරී නියෝජිත ගාස්තුවලට සපයයි. විශ්වාසනීය හා නියමිත වේලාවට දිවයින පුරා බෙදාහැරීම.",
     logo: "/images/businesses/maliban-biscuits.jpg",
     cover: null,
     is_new: false,
@@ -607,7 +607,7 @@ export const BUSINESSES: BusinessUnit[] = [
       },
     ],
     branches: [],
-    services: genericServices("Maliban Biscuits Agency", "මාලිබන් බිස්කට් නියෝජිතායතනය", [
+    services: genericServices("Maliban Biscuits Agency", "මැලිබන් බිස්කට් නියෝජිතායතනය", [
       ["Wholesale Supply", "තොග සැපයුම"],
       ["Retail Distribution", "සිල්ලර බෙදාහැරීම"],
       ["Fresh Stock Delivery", "නැවුම් තොග බෙදාහැරීම"],
@@ -620,15 +620,15 @@ export const BUSINESSES: BusinessUnit[] = [
     slug: "maliban-kiri",
     order: 9,
     name_en: "Maliban Milk Agency",
-    name_si: "මාලිබන් කිරි නියෝජිතායතනය",
+    name_si: "මැලිබන් කිරි නියෝජිතායතනය",
     category_en: "Commercial Distribution",
     category_si: "වාණිජ බෙදාහැරීම්",
     tagline_en: "Trusted Maliban milk powder distribution",
-    tagline_si: "විශ්වාසනීය මාලිබන් කිරි පිටි බෙදාහැරීම",
+    tagline_si: "විශ්වාසනීය මැලිබන් කිරි පිටි බෙදාහැරීම",
     desc_en:
       "Official distributor for Maliban milk powder products — from daily milk powder to infant milk formulas. Regular delivery across the region.",
     desc_si:
-      "මාලිබන් කිරි පිටි නිෂ්පාදන සඳහා නිල බෙදාහරින්නා — දෛනික කිරි පිටි සිට ළදරු කිරි මිශ්‍රණ දක්වා. කලාපය පුරා නිතිපතා බෙදාහැරීම.",
+      "මැලිබන් කිරි පිටි නිෂ්පාදන සඳහා නිල බෙදාහරින්නා — දෛනික කිරි පිටි සිට ළදරු කිරි මිශ්‍රණ දක්වා. කලාපය පුරා නිතිපතා බෙදාහැරීම.",
     logo: "/images/businesses/maliban-kiri.jpg",
     cover: null,
     is_new: false,
@@ -646,7 +646,7 @@ export const BUSINESSES: BusinessUnit[] = [
       },
     ],
     branches: [],
-    services: genericServices("Maliban Milk Agency", "මාලිබන් කිරි නියෝජිතායතනය", [
+    services: genericServices("Maliban Milk Agency", "මැලිබන් කිරි නියෝජිතායතනය", [
       ["Wholesale Supply", "තොග සැපයුම"],
       ["Retail Distribution", "සිල්ලර බෙදාහැරීම"],
       ["Infant Formula Supply", "ළදරු කිරි මිශ්‍රණ සැපයුම"],
@@ -777,7 +777,7 @@ export const BUSINESSES: BusinessUnit[] = [
     name_en: "Funeral Services Section",
     name_si: "අන්තිම කටයුතු සේවා අංශය",
     category_en: "Community Welfare",
-    category_si: "ප්‍රජා සුභසාධන",
+    category_si: "ප්‍රජා සුබසාධන",
     tagline_en: "Compassionate & affordable funeral care services",
     tagline_si: "කරුණාවන්ත හා දැරිය හැකි අන්තිම කටයුතු රැකවරණ සේවා",
     desc_en:

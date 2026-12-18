@@ -241,7 +241,7 @@ export function SiteHeader() {
                         <UserRound size={18} className="text-indigo-700" />
                         <div>
                           <div className="text-[13px] font-bold text-slate-800">{me.name} — Profile</div>
-                          <div className="text-[11px] text-slate-500">මගේ විස්තර, F28 සහ password එක වෙනස් කිරීම</div>
+                          <div className="text-[11px] text-slate-500">මගේ තොරතුරු, F28 සහ මුරපදය වෙනස් කිරීම</div>
                         </div>
                       </Link>
                     ) : (

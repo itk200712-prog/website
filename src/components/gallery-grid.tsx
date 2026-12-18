@@ -113,11 +113,11 @@ function SignInPrompt({ open, onClose }: { open: boolean; onClose: () => void })
         <div className="relative z-10 -mt-8 px-5 pb-5">
           <div className="rounded-2xl bg-white p-5 text-center shadow-[0_16px_40px_-24px_rgba(15,23,42,0.5)] ring-1 ring-slate-100">
             <h3 className="text-[16px] font-extrabold leading-tight text-slate-900">
-              {si ? "Sign In අවශ්‍යයි" : "Sign in required"}
+              {si ? "පිවිසීම අවශ්‍යයි" : "Sign in required"}
             </h3>
             <p className="mt-1.5 text-[12.5px] leading-relaxed text-slate-500">
               {si
-                ? "අදහසක් (Comment) හෝ පිළිතුරක් (Reply) ලියන්න කරුණාකර ඔබේ ගිණුමට පිවිසෙන්න. Like කරන්න sign-in ඕන නෑ."
+                ? "අදහසක් හෝ පිළිතුරක් ලිවීමට ඔබේ ගිණුමට පිවිසෙන්න. කැමැත්ත පළ කිරීමට පිවිසීම අවශ්‍ය නොවේ."
                 : "Please sign in to write a comment or reply. Liking does not need sign-in."}
             </p>
 
@@ -126,7 +126,7 @@ function SignInPrompt({ open, onClose }: { open: boolean; onClose: () => void })
                 href={`/signin${next ? `?next=${next}` : ""}`}
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-[12.5px] font-extrabold text-white shadow-lg shadow-indigo-600/25 transition hover:bg-indigo-700"
               >
-                <LogIn size={15} /> {si ? "Sign In වන්න" : "Sign In"}
+                <LogIn size={15} /> {si ? "පිවිසෙන්න" : "Sign In"}
               </a>
               <button
                 onClick={onClose}
@@ -323,7 +323,7 @@ export function GallerySocial({
       } catch {
         /* ignore */
       }
-      setNotice(si ? "⚠ Like එක save වුණේ නෑ — පොඩ්ඩක් ඉඳලා ආයේ බලන්න" : "⚠ Could not save the like — please try again");
+      setNotice(si ? "⚠ කැමැත්ත සුරැකිය නොහැක. මඳ වේලාවකින් නැවත උත්සාහ කරන්න." : "⚠ Could not save the like — please try again");
     }
     setLikeBusy(false);
   }
@@ -370,7 +370,7 @@ export function GallerySocial({
         onCommentLike(c.id, oldCount);
         setNotice(
           si
-            ? "⚠ Comment Like එක save වුණේ නෑ (Gallery §17 SQL block එක run කරලා නැත්නම් ඒක run කරන්න)"
+            ? "⚠ අදහස සඳහා පළ කළ කැමැත්ත සුරැකිය නොහැක. නැවත උත්සාහ කරන්න; ගැටලුව පවතී නම් පරිපාලකයා අමතන්න."
             : "⚠ Could not save the comment like (run the Gallery §17 SQL block if not done)"
         );
       }
@@ -426,7 +426,7 @@ export function GallerySocial({
     } catch {
       setNotice(
         si
-          ? "⚠ Comment/Reply එක save වුණේ නෑ (Gallery §17 SQL block එක run කරලා නැත්නම් ඒක run කරන්න)"
+          ? "⚠ අදහස හෝ පිළිතුර සුරැකිය නොහැක. නැවත උත්සාහ කරන්න; ගැටලුව පවතී නම් පරිපාලකයා අමතන්න."
           : "⚠ Could not save the comment/reply (run the Gallery §17 SQL block if not done)"
       );
     }
@@ -711,7 +711,7 @@ export function GallerySocial({
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder={me ? "ඔබේ අදහස ලියන්න..." : "Comment කරන්න Sign In වන්න..."}
+          placeholder={me ? "ඔබේ අදහස ලියන්න..." : "Comment කරන්න පිවිසෙන්න..."}
           className="field !py-2.5 !text-[12.5px] flex-1"
           onFocus={() => {
             if (!me) setNeedSignin(true);
@@ -842,8 +842,8 @@ export function GalleryGrid({ items: initial }: { items: GalleryItem[] }) {
       {items.length === 0 ? (
         <div className="card p-12 text-center">
           <ImageIcon size={44} className="mx-auto text-slate-300" />
-          <p className="mt-4 font-extrabold text-slate-800 text-lg">Photo Gallery එක තවම හිස්</p>
-          <p className="mt-1.5 text-slate-500 text-[13px]">Admin → Gallery එකෙන් ඡායාරූප upload කළ පසු මෙහි පෙන්වයි.</p>
+          <p className="mt-4 font-extrabold text-slate-800 text-lg">තවම ඡායාරූප එක් කර නොමැත</p>
+          <p className="mt-1.5 text-slate-500 text-[13px]">සමිතිය පළ කරන ඡායාරූප මෙහි පෙන්වනු ලැබේ.</p>
         </div>
       ) : (
       <div className="columns-1 sm:columns-2 lg:columns-3 gap-6">

@@ -578,7 +578,7 @@ for (const [query, expectedId] of divisionKeywordCases) {
 }
 ok("brain: bare keyword score clears widget answer threshold", (askSite("රක්ෂණය")?.score ?? 0) >= 24 && (askSite("Hemas")?.score ?? 0) >= 24);
 ok("brain: bare Maliban mentions separate Milk agency", askSite("Maliban")?.entry.body_en.includes("Maliban Milk Agency") === true && askSite("Maliban")?.entry.chips_en.includes("Maliban Milk") === true);
-ok("brain: Maliban misspelling (Sinhala)", askSite("මැලිබන්")?.entry.id === "biz:maliban-biscuits");
+ok("brain: owner-approved Maliban Sinhala spelling", askSite("මැලිබන්")?.entry.id === "biz:maliban-biscuits");
 ok("brain: supermarket (colloquial Sinhala)", askSite("සූපර් මාර්කට්")?.entry.id === "biz:coop-city");
 ok("brain: gold pawning picks dedicated Gold Loan division", askSite("රන් උකස්")?.entry.id === "biz:gold-loan-service");
 ok("brain: vehicle hire (Sinhala)", askSite("වාහනයක් කුලියට ගන්න")?.entry.topic === "biz:transport");
@@ -1937,7 +1937,7 @@ ok("member/voter register update notice: default text + phone, admin show/hide p
   registerNoticeLib.REGISTER_NOTICE_KEY === "register_update_notice" &&
   noticeDefaults.phone === "+94 77 945 3982" &&
   noticeDefaults.phoneDial === "+94779453982" &&
-  noticeDefaults.message_si.includes("යාවත්කාලීන වෙමින් පවතින") &&
+  noticeDefaults.message_si.includes("සාමාජික තොරතුරු මේ වන විට යාවත්කාලීන කරමින් පවතී") &&
   registerNoticeLib.noticeDialFromPhone("0779453982") === "+94779453982" &&
   registerNoticeLib.noticeDialFromPhone("+94 77 945 3982") === "+94779453982" &&
   registerNoticeLib.shouldShowRegisterNotice(noticeDefaults, "member") === true &&

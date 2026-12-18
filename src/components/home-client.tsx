@@ -5,12 +5,14 @@
 // ============================================================================
 
 import Link from "next/link";
+import { withBusinessSinhalaCopy } from "@/lib/business-copy";
 import { ArrowRight, UserRound } from "lucide-react";
 import { PhoneImageIcon as Phone } from "@/components/site-icons";
 import { useLang } from "@/lib/i18n";
 import type { BusinessUnit } from "@/lib/types";
 
 export function BusinessCard({ b }: { b: BusinessUnit }) {
+  b = withBusinessSinhalaCopy(b);
   const { lang } = useLang();
   return (
     <Link href={`/businesses/${b.slug}`} className="card card-hover p-6 flex flex-col">
@@ -27,7 +29,7 @@ export function BusinessCard({ b }: { b: BusinessUnit }) {
           <span className="badge-blue rounded-full px-2.5 py-0.5 text-[10px] font-bold">
             {lang === "si" ? b.category_si || b.category_en : b.category_en}
           </span>
-          {b.is_new && <span className="badge-new">NEW</span>}
+          {b.is_new && <span className="badge-new">{lang === "si" ? "අලුත්" : "NEW"}</span>}
         </div>
       </div>
       <h3 className="mt-4 text-lg font-extrabold text-slate-900 leading-snug">
@@ -57,10 +59,10 @@ export function BusinessCard({ b }: { b: BusinessUnit }) {
       )}
       <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
         <span className="badge-amber rounded-full px-2.5 py-1 text-[11px] font-bold">
-          Services ({b.services.length})
+          {lang === "si" ? "සේවා" : "Services"} ({b.services.length})
         </span>
         <span className="text-indigo-700 text-[12px] font-bold flex items-center gap-1">
-          View Page <ArrowRight size={13} />
+          {lang === "si" ? "පිටුව බලන්න" : "View Page"} <ArrowRight size={13} />
         </span>
       </div>
     </Link>

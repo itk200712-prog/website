@@ -97,7 +97,7 @@ export default function RegisterPage() {
         },
         {
           icon: <BadgeCheck size={15} />,
-          label: si ? "F28 ඉන්ධන portal එක සහ සාමාජික දීමනා" : "F28 fuel portal & member offers",
+          label: si ? "F28 ඉන්ධන තොරතුරු සහ සාමාජික ප්‍රතිලාභ" : "F28 fuel portal & member offers",
         },
       ]}
       title={t.auth.registerTitle}
@@ -111,8 +111,8 @@ export default function RegisterPage() {
           </div>
           <p className="mt-1.5 text-[12.5px] leading-relaxed text-emerald-800/75">
             {confirmationRequired
-              ? (si ? "ඔබගේ ගිණුම සහ ප්‍රදේශය සුරැකුණා. Sign in කිරීමට පෙර ගිණුම සක්‍රිය කිරීමට administrator අමතන්න." : "Your account and area have been saved. Please contact the administrator to activate your account before signing in.")
-              : (si ? "දැන් ඔබට sign in කර ඔබේ ගිණුමට ප්‍රවේශ විය හැක." : "You can now sign in and access your account.")}
+              ? (si ? "ඔබේ ගිණුම සහ ප්‍රදේශය සුරැකුණා. පිවිසීමට පෙර ගිණුම සක්‍රිය කරගැනීම සඳහා පරිපාලකයා අමතන්න." : "Your account and area have been saved. Please contact the administrator to activate your account before signing in.")
+              : (si ? "දැන් ඔබට ඔබේ ගිණුමට පිවිසිය හැක." : "You can now sign in and access your account.")}
           </p>
           <Link href="/signin" className="btn btn-primary auth-submit-btn mt-5 w-full">
             {t.auth.signinBtn}
@@ -188,9 +188,9 @@ export default function RegisterPage() {
           </div>
 
           <div className="auth-field-block">
-            <label htmlFor="register-email" className="auth-label">{si ? "Email ලිපිනය (අනිවාර්ය)" : "Email address (required)"}</label>
+            <label htmlFor="register-email" className="auth-label">{si ? "විද්‍යුත් තැපැල් ලිපිනය (අනිවාර්යයි)" : "Email address (required)"}</label>
             <input id="register-email" name="notification_email" type="email" required aria-required="true" aria-describedby="register-email-help" maxLength={254} autoComplete="email" className="field auth-input mt-2" placeholder="you@example.com" />
-            <p id="register-email-help" className="mt-2 text-xs text-slate-400">{si ? "Gazette ඉල්ලීම් සහ අනුමැතිය පිළිබඳ දැනුම්දීම් සඳහා පමණි. NIC මගින් පිවිසීම වෙනස් නොවේ." : "For Gazette request and approval notifications. Your NIC sign-in stays the same."}</p>
+            <p id="register-email-help" className="mt-2 text-xs text-slate-400">{si ? "ගැසට් ප්‍රවේශ ඉල්ලීම් සහ අනුමැතිය පිළිබඳ දැනුම්දීම් සඳහා පමණි. ජාතික හැඳුනුම්පත් අංකය භාවිතයෙන් පිවිසීම වෙනස් නොවේ." : "For Gazette request and approval notifications. Your NIC sign-in stays the same."}</p>
           </div>
           <div className="auth-field-block">
             <div className="auth-label-row">
@@ -276,7 +276,7 @@ export default function RegisterPage() {
             {busy ? (
               <>
                 <span className="auth-spinner" aria-hidden="true" />
-                <span>{si ? "ගිණුම හදමින්…" : "Creating account…"}</span>
+                <span>{si ? "ගිණුම සාදමින්…" : "Creating account…"}</span>
               </>
             ) : (
               <>

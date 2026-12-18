@@ -5,6 +5,7 @@
 // ============================================================================
 
 import Link from "next/link";
+import { withBusinessSinhalaCopy } from "@/lib/business-copy";
 import {
   ChevronRight, Clock, Fuel, Home, Search, ShieldCheck, Star, Store, TrendingUp, UserRound,
 } from "lucide-react";
@@ -19,6 +20,7 @@ import { RURAL_BANK_BRANCHES } from "@/lib/seed";
 
 /* ---------------------------------------------------------------- hero ---- */
 export function BusinessHero({ b }: { b: BusinessUnit }) {
+  b = withBusinessSinhalaCopy(b);
   const { lang, t } = useLang();
   const products = b.animation?.products ?? [];
   return (
@@ -26,12 +28,12 @@ export function BusinessHero({ b }: { b: BusinessUnit }) {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-8 pb-14">
         {/* breadcrumb */}
         <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-2 text-[12px]">
-          <Home size={13} /> Home <ChevronRight size={12} className="text-white/40" /> Businesses
+          <Home size={13} /> {t.nav.home} <ChevronRight size={12} className="text-white/40" /> {t.nav.businesses}
           <ChevronRight size={12} className="text-white/40" />
           <span className="text-amber-300 font-semibold">{lang === "si" ? b.name_si : b.name_en}</span>
         </div>
 
-        <div className="flex items-center gap-2 text-[11px] font-bold tracking-[0.22em] uppercase text-amber-300 mt-8">
+        <div className="biz-hero-kicker flex items-center gap-2 text-[11px] font-bold tracking-[0.22em] uppercase text-amber-300 mt-8">
           <ShieldCheck size={15} /> {t.biz.badge}
         </div>
 
@@ -130,7 +132,7 @@ export function BusinessServices({ b }: { b: BusinessUnit }) {
       {services.length === 0 ? (
         <div className="card p-10 text-center text-slate-500">
           {lang === "si"
-            ? "මෙම ඒකකය සඳහා සේවා තවම එකතු කර නොමැත. Admin පැනලයෙන් සේවා එකතු කරන්න."
+            ? "මෙම අංශයේ සේවා පිළිබඳ තොරතුරු තවම එක් කර නොමැත."
             : "No services configured for this unit yet. Add services from the Admin panel."}
         </div>
       ) : (
@@ -290,7 +292,7 @@ export function RuralBankNetwork({ b }: { b: BusinessUnit }) {
               {filtered.length === 0 && (
                 <tr>
                   <td colSpan={4} className="py-8 text-center text-slate-500">
-                    {lang === "si" ? "ගැලපෙන ශාඛාවක් හමු නොවුණි." : "No matching branch found."}
+                    {lang === "si" ? "ගැළපෙන ශාඛාවක් හමු නොවුණි." : "No matching branch found."}
                   </td>
                 </tr>
               )}
@@ -302,7 +304,7 @@ export function RuralBankNetwork({ b }: { b: BusinessUnit }) {
       <div className="hero-dark rounded-2xl p-8 mt-8 text-white flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="text-xl font-black">Become a Member of Panduwasnuwara MPCS</div>
-          <div className="text-slate-300 text-sm mt-1">සාමාජිකත්වය ලබාගෙන අපේ බැංකු සේවා සියල්ලෙන් ප්‍රයෝජන ගන්න.</div>
+          <div className="text-slate-300 text-sm mt-1">සාමාජිකත්වය ලබාගෙන අපගේ බැංකු සේවා සහ පහසුකම්වල ප්‍රතිලාභ ලබාගන්න.</div>
         </div>
         <Link href={`/${lang}/membership/apply`} className="btn btn-amber">
           Apply for Membership →
@@ -412,7 +414,7 @@ export function CoopCityBranches({ b }: { b: BusinessUnit }) {
           title={si ? "අපගේ Coop City සහ Mini Coop City ශාඛා" : "Our Coop City & Mini Coop City Branch"}
           sub={
             si
-              ? "ඔබට ළඟම Coop City හෝ Mini Coop City ශාඛාව තෝරා ගන්න — වර්ගය, කළමනාකරු, ස්ථානය සහ හොට්ලයින් අංකය මෙහි ඇත."
+              ? "ඔබට ළඟම කෝප් සිටි හෝ මිනි කෝප් සිටි ශාඛාව තෝරන්න. ශාඛාවේ වර්ගය, කළමනාකරු, ලිපිනය සහ දුරකථන අංකය මෙහි දැක්වේ."
               : "Choose your nearest Coop City or Mini Coop City branch — branch type, manager, location and hotline are listed here."
           }
         />
@@ -760,14 +762,14 @@ export function FuelLiveStockSection() {
                 {lang === "si" ? "අවසාන යාවත්කාලීන කිරීම" : "Last Updated"}
               </div>
               <div className="text-[13.5px] font-bold text-slate-800 mt-0.5">
-                {lang === "si" ? "අවසානවරට යාවත්කාලීන කළ දිනය හා වේලාව" : "Date and time of the last stock update"}
+                {lang === "si" ? "අවසන් වරට යාවත්කාලීන කළ දිනය සහ වේලාව" : "Date and time of the last stock update"}
               </div>
             </div>
           </div>
           <div className="text-right leading-tight">
             <div className="text-[15px] font-extrabold text-slate-900 tabular-nums">{dateText}</div>
             <div className="text-[12px] font-semibold text-slate-500 tabular-nums mt-0.5">
-              {timeText || (lang === "si" ? "තාම යාවත්කාලීන කර නැත" : "Not updated yet")}
+              {timeText || (lang === "si" ? "තවම යාවත්කාලීන කර නොමැත" : "Not updated yet")}
             </div>
           </div>
         </div>

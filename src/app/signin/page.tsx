@@ -103,7 +103,7 @@ export default function SignInPage() {
         heroTitle={si ? "නැවත සාදරයෙන් පිළිගනිමු" : "Welcome Back"}
         heroText={
           si
-            ? "ඔබේ සාමාජික profile එක, F28 ඉන්ධන portal එක සහ පරිපාලන පැනල වෙත ප්‍රවේශ වීමට sign in කරන්න."
+            ? "ඔබේ සාමාජික පැතිකඩ, F28 ඉන්ධන තොරතුරු සහ අදාළ පරිපාලන අංශ වෙත ප්‍රවේශ වීමට පිවිසෙන්න."
             : "Sign in to access your member profile, the F28 fuel portal, and administrative panels."
         }
         features={[
@@ -113,11 +113,11 @@ export default function SignInPage() {
           },
           {
             icon: <UserRound size={15} />,
-            label: si ? "සාමාජික dashboard සහ profile කළමනාකරණය" : "Member dashboard & profile management",
+            label: si ? "සාමාජික පාලන පුවරුව සහ පැතිකඩ කළමනාකරණය" : "Member dashboard & profile management",
           },
           {
             icon: <BadgeCheck size={15} />,
-            label: si ? "නිල සමිති portal එක · ලියාපදිංචි: කුලි/186" : "Official society portal · Reg: කුලි/186",
+            label: si ? "සමිතියේ නිල ද්වාරය · ලියාපදිංචි අංකය: කුලි/186" : "Official society portal · Reg: කුලි/186",
           },
         ]}
         title={t.auth.signinTitle}
@@ -214,14 +214,14 @@ export default function SignInPage() {
 
         <div className="auth-trust-row">
           <ShieldCheck size={13} />
-          {si ? "මෙය ආරක්ෂිත නිල ප්‍රවේශ portal එකකි" : "This is a secure official access portal"}
+          {si ? "සමිතියේ නිල පිවිසුම් ද්වාරය" : "This is a secure official access portal"}
         </div>
       </AuthShell>
 
       <AuthSuccessOverlay
         open={success}
         title={si ? "සාදරයෙන් පිළිගනිමු!" : "Welcome back!"}
-        description={si ? "Sign in සාර්ථකයි. ඔබේ ගිණුමට රැගෙන යමින්…" : "Sign in successful. Taking you to your account…"}
+        description={si ? "පිවිසීම සාර්ථකයි. ඔබේ ගිණුම වෙත යොමු කරමින්…" : "Sign in successful. Taking you to your account…"}
         progressLabel={si ? "යොමු කරමින්" : "Redirecting"}
       />
 

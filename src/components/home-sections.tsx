@@ -45,7 +45,7 @@ const HOME_COPY = {
     officersTitle: "",
     all: "සියල්ල බලන්න →",
     statMembers: "සාමාජිකයින්",
-    statVoters: "ඡන්ද දායකයින්",
+    statVoters: "ඡන්දදායකයින්",
     statDivisions: "ව්‍යාපාර අංශ",
     statYears: "සේවා වසර",
     aboutBadge: "අප ගැන",
@@ -53,7 +53,7 @@ const HOME_COPY = {
     aboutP1:
       "අපගේ සමූපකාර සමිතිය ගමේ ජනතාවගේ යහපත උදෙසා ග්‍රාමීය බැංකුව, පාරිභෝගික භාණ්ඩ අලෙවිසැල, නිෂ්පාදන නියෝජිතායතන සහ ඉන්ධන පිරවුම්හල එකට එක් කරයි. සාමාජිකයින්ගේ ඉතුරුම් සුරැකීම, ප්‍රදේශයේ වෙළෙඳුන්ට සහාය වීම සහ ශක්තිමත් ප්‍රජාවක් ගොඩනැගීම අපගේ සමස්ත මෙහෙවරයි.",
     aboutP2:
-      "සමිතිය 1976 ඔක්තෝබර් 6 වන දින සමූපකාර දෙපාර්තමේන්තුව යටතේ ලියාපදිංචි කරන ලදී. අඩ සියවසකට වැඩි කාලයක් මුළුල්ලේ, මෙය තවමත් ක්‍රියාත්මක වන්නේ සාමාජිකයින් විසින් තෝරා පත් කරගත් සාමාජිකයින් වෙනුවෙනි.",
+      "සමිතිය 1976 ඔක්තෝබර් 6 වැනි දින සමූපකාර දෙපාර්තමේන්තුව යටතේ ලියාපදිංචි කරන ලදී. සාමාජිකයින් විසින් තෝරා පත් කරගන්නා නියෝජිතයින්ගේ පාලනය යටතේ, සාමාජිකයින්ගේ යහපත වෙනුවෙන් සමිතිය ක්‍රියාත්මක වේ.",
     principles: "සමූපකාර ස්වාධීනත්වය · ප්‍රජාතන්ත්‍රවාදී පාලනය · සාමාජික ආර්ථික සහභාගීත්වය · ප්‍රජා සුබසාධනය.",
     vision: "අපගේ දැක්ම",
     visionText: "බල ප්‍රදේශය තුළ උසස් මට්ටමේ ව්‍යාපාරික සේවාවන් සපයන ප්‍රමුඛ වෙළඳ ආයතනය බවට පත්වීම.",
@@ -238,7 +238,7 @@ export function HomeSections({
           <div className="inline-flex items-center gap-2.5 rounded-full border border-white/20 bg-white/10 backdrop-blur-md px-4 py-2">
             <SiteLogoBadge size={20} className="!shadow-none ring-1 ring-white/30" />
             <span className="text-[11px] sm:text-[12px] font-bold text-white/90">
-              {lang === "si" ? "ශ්‍රී ලංකා සමුපකාර චලනය" : "Sri Lanka Co-operative Movement"}
+              {lang === "si" ? "ශ්‍රී ලංකාවේ සමූපකාර ව්‍යාපාරය" : "Sri Lanka Co-operative Movement"}
             </span>
             <span className="rounded-full bg-amber-400 text-slate-900 px-2.5 py-0.5 text-[10px] font-extrabold">Est. 1976</span>
           </div>

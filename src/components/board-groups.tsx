@@ -3,6 +3,7 @@
 // Board category filter chips
 
 import { useState } from "react";
+import { useLang } from "@/lib/i18n";
 import type { BoardMember } from "@/lib/types";
 
 const GROUPS = [
@@ -14,6 +15,7 @@ const GROUPS = [
 ];
 
 export function BoardGroups({ board }: { board: BoardMember[] }) {
+  const {lang}=useLang();
   const [active, setActive] = useState("all");
   const counts: Record<string, number> = { all: board.length };
   for (const m of board) counts[m.category] = (counts[m.category] ?? 0) + 1;
@@ -30,7 +32,7 @@ export function BoardGroups({ board }: { board: BoardMember[] }) {
               : "bg-white text-slate-600 border-slate-200 hover:border-slate-400"
           }`}
         >
-          {g.en} ({counts[g.key] ?? 0})
+          {lang === "si" ? g.si : g.en} ({counts[g.key] ?? 0})
         </button>
       ))}
     </div>

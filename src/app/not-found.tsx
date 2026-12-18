@@ -26,7 +26,7 @@ export default function NotFound() {
             <span className="lost-spark lost-spark-two" />
             <span className="lost-coordinate">04° · 04′</span>
             <div className="lost-number"><span>4</span><span className="lost-zero"><Compass /></span><span>4</span></div>
-            <span className="lost-art-tag"><span /> {si ? "මාර්ගය හමු නොවීය" : "ROUTE NOT FOUND"}</span>
+            <span className="lost-art-tag"><span /> {si ? "පිටුව හමු නොවීය" : "ROUTE NOT FOUND"}</span>
           </div>
 
           <div className="lost-copy">

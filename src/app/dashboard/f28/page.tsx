@@ -1,7 +1,7 @@
 "use client";
 
 // ============================================================================
-// F28 view — authenticate කරපු (active) සාමාජිකයන්ට පමනක්.
+// F28 view — authenticate කරපු (active) සාමාජිකයන්ට පමණක්.
 //   නැති අයව /dashboard එකට redirect — F28 section එකක් තියෙනවා කියලාවත් පේන්නෑ.
 // ============================================================================
 
@@ -54,10 +54,10 @@ export default function F28ViewPage() {
       <section className="hero-dark text-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
           <div className="section-badge !text-amber-300">F28</div>
-          <h1 className="mt-3 text-3xl sm:text-4xl font-black">F28 — සමිතියේ ගිනුම්</h1>
-          <p className="mt-2 text-slate-300 text-[13.5px]">ලාබ අලාබ වාර්තා සහ ගිනුම් තොරතුරු — තෝරාගත් සාමාජිකයන්ට පමනක්.</p>
+          <h1 className="mt-3 text-3xl sm:text-4xl font-black">F28 — සමිතියේ ගිණුම්</h1>
+          <p className="mt-2 text-slate-300 text-[13.5px]">ලාභ හා අලාභ වාර්තා සහ ගිණුම් තොරතුරු — අවසර ලත් සාමාජිකයින්ට පමණි.</p>
           <Link href={`/${lang}/dashboard`} className="inline-flex items-center gap-2 mt-5 text-amber-300 text-[12.5px] font-bold hover:underline">
-            <ArrowLeft size={14} /> Dashboard එකට
+            <ArrowLeft size={14} /> පාලන පුවරුවට
           </Link>
         </div>
       </section>
@@ -68,7 +68,7 @@ export default function F28ViewPage() {
         ) : items.length === 0 ? (
           <div className="card p-12 text-center">
             <FileSpreadsheet size={44} className="mx-auto text-slate-300" />
-            <p className="mt-4 font-extrabold text-slate-800 text-lg">F28 තොරතුරු තවම නෑ</p>
+            <p className="mt-4 font-extrabold text-slate-800 text-lg">තවම F28 තොරතුරු නොමැත</p>
             <p className="mt-1.5 text-slate-500 text-[13px]">සමිතියේ නිලධාරීන් තොරතුරු යොදන තුරු රැඳී සිටින්න.</p>
           </div>
         ) : (
@@ -79,7 +79,7 @@ export default function F28ViewPage() {
                   /\.(pdf)$/i.test(it.file_url) ? (
                     <a href={it.file_url} target="_blank" rel="noreferrer" className="h-44 bg-slate-800 flex flex-col items-center justify-center text-white/80 hover:bg-slate-700">
                       <FileDown size={38} />
-                      <span className="mt-2 text-[12px] font-bold">PDF එක බලන්න / බාගන්න</span>
+                      <span className="mt-2 text-[12px] font-bold">PDF බලන්න / බාගන්න</span>
                     </a>
                   ) : (
                     <a href={it.file_url} target="_blank" rel="noreferrer" className="block h-44 bg-slate-100">

@@ -2850,3 +2850,11 @@ html:lang(si) .lost-footer{font-size:12px}
 @media(max-width:760px){.lost-page{padding:24px 18px}.lost-brand{margin-bottom:22px}.lost-card{grid-template-columns:1fr;border-radius:22px}.lost-art{min-height:255px;border-right:0;border-bottom:1px solid #ececf4}.lost-orbit-outer{width:230px;height:230px}.lost-orbit-inner{width:170px;height:170px}.lost-number{font-size:100px}.lost-coordinate{top:23px;left:23px}.lost-art-tag{bottom:22px;font-size:9px;padding:7px 11px}.lost-copy{padding:30px 25px}.lost-copy h1{font-size:30px}.lost-eyebrow{margin-bottom:12px}.lost-actions{margin-top:22px}.lost-shortcuts{margin-top:25px}.lost-footer{flex-direction:column;gap:4px;padding-top:19px}.lost-orbit-outer::after{top:29px;left:29px}}
 @media(max-width:360px){.lost-copy{padding:28px 20px}.lost-actions{flex-direction:column}.lost-button{width:100%}}
 @media(prefers-reduced-motion:reduce){.lost-page *,.lost-page *::before,.lost-page *::after{animation:none!important;transition:none!important}.lost-button:hover{transform:none}}
+
+/* Sinhala readability: Latin-style tracking and 10px brand copy are too tight
+   for Iskoola's vowel marks. Scope these adjustments to authored UI labels only. */
+html:lang(si) .section-badge{letter-spacing:normal;font-size:.85rem;line-height:1.7}
+html:lang(si) [data-testid="site-brand"]>div{font-size:13px;line-height:1.6}
+html:lang(si) .biz-hero-kicker{letter-spacing:normal;font-size:13px;line-height:1.7}
+@media(min-width:640px){html:lang(si) [data-testid="site-brand"]>div{font-size:14px;line-height:1.6}}
+@media(min-width:1024px){header[data-language="si"] .site-desktop-nav{font-size:14px;line-height:1.7}}
