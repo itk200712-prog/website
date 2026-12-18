@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {NextRequest} from 'next/server';
 import {MEGA_ACCOUNTS_KEY,readMegaAccounts,mergeMegaAccounts,accountViews,type MegaAccount} from '../src/lib/mega-accounts';
-import {uploadMegaWithFailover,MegaFailoverError,type MegaNode,type MegaSession} from '../src/lib/mega-backup-server';
+import {uploadMegaWithFailover,readMegaStorageInfo,MegaFailoverError,type MegaNode,type MegaSession} from '../src/lib/mega-backup-server';
 const a:MegaAccount={id:'a',email:'a@example.invalid',password:'  synthetic-secret-A  ',folder:'MPCS Backups',enabled:true};
 const b:MegaAccount={...a,id:'b',email:'b@example.invalid',password:'synthetic-secret-B',folder:'Secondary'};
 const c:MegaAccount={...b,id:'c',email:'c@example.invalid'};
@@ -41,6 +41,75 @@ reset();await assert.rejects(uploadMegaWithFailover([a,b],null,'mpcs-full-backup
 reset();await assert.rejects(uploadMegaWithFailover([{...a,enabled:false}],null,'x',zip,3,factory({})),MegaFailoverError);assert.equal(opened.length,0);
 reset();const cleanup=await uploadMegaWithFailover([a],null,'mpcs-full-backup-new.zip',zip,2,factory({a:'retention'},true));assert(cleanup.warnings.includes('retention_cleanup_failed'));assert.equal(cleanup.attempts[0].status,'success');
 pass('All-full/disabled stop without cycles or false success; existing retention executes only after verified success and cleanup failure is visible');
+// Provider quota can occur after a successful free-space precheck (transfer quota).
+for(const code of [-17,-24,-18]){
+ reset();const base=factory({});
+ const result=await uploadMegaWithFailover([a,b],null,'mpcs-full-backup-provider-quota.zip',zip,3,async(account,signal)=>{
+  const session=await base(account);
+  if(account.id==='a')session.getAccountInfo=()=>readMegaStorageInfo(async()=>{throw Object.assign(Error(code===-18?'ETEMPUNAVAIL synthetic':'EOVERQUOTA synthetic'),{code});});
+  return session;
+ });
+ assert.equal(result.accountId,'b');assert.deepEqual(opened,['a','b']);assert.deepEqual(closed,['a','b']);assert.equal(result.attempts[0].reason,code===-18?'connection_or_upload_failed':'storage_or_transfer_limit');assert.deepEqual(created,['b']);
+ reset();const uploadBase=factory({});
+ const afterPrecheck=await uploadMegaWithFailover([a,b],null,'mpcs-full-backup-transfer-quota.zip',zip,3,async(account,signal)=>{
+  const session=await uploadBase(account),mkdir=session.root.mkdir;
+  if(account.id==='a')session.root.mkdir=async name=>{const folder=await mkdir(name);folder.upload=()=>({complete:Promise.reject(Object.assign(Error(code===-18?'ETEMPUNAVAIL transfer':'EOVERQUOTA transfer'),{code}))});return folder;};
+  return session;
+ });
+ assert.equal(afterPrecheck.accountId,'b');assert.equal(afterPrecheck.attempts[0].reason,code===-18?'connection_or_upload_failed':'storage_or_transfer_limit');assert.equal(deleted.length,0);
+}
+assert.deepEqual(await readMegaStorageInfo(async()=>({cstrg:7,mstrg:100})),{spaceUsed:7,spaceTotal:100});
+for(const value of [null,-17,{}, {cstrg:'7',mstrg:100},{cstrg:NaN,mstrg:100},{cstrg:0,mstrg:-1}])await assert.rejects(readMegaStorageInfo(async()=>value),/Invalid storage/);
+// Exercise the installed SDK's real API rejection path with an offline fetch.
+const {API}=await import('megajs');
+for(const response of [-17,-24,-18,{cstrg:0,mstrg:1000}]){
+ let calls=0;
+ const api=new API(false,{fetch:(async()=>{calls++;return Response.json([response]);}) as typeof fetch});
+ const request=()=>api.request({a:'uq',strg:1,xfer:1,pro:1} as unknown as Parameters<typeof api.request>[0]);
+ if(typeof response==='number')await assert.rejects(readMegaStorageInfo(request),/EOVERQUOTA|EGOINGOVERQUOTA|ETEMPUNAVAIL/);
+ else assert.deepEqual(await readMegaStorageInfo(request),{spaceUsed:0,spaceTotal:1000});
+ assert.equal(calls,1);api.close();
+}
+pass('Actual provider -17/-24 quota and -18 temporary rejections at account-info OR upload fall through to the second account; raw SDK callback bug bypassed; invalid quota metadata rejected');
+
+// Deadlines encompass login, storage info, mkdir, upload, readback and close.
+const never=()=>new Promise<any>(()=>{});
+for(const stage of ['login','info','mkdir','upload','readback','close']){
+ reset();const base=factory({a:stage==='close'?'quota':'ok'});
+ const result=await uploadMegaWithFailover([a,b],null,'mpcs-full-backup-timeout.zip',zip,3,async(account,signal)=>{
+  if(account.id==='a'&&stage==='login'){opened.push('a');return never();}
+  const session=await base(account);
+  if(account.id==='a'){
+   if(stage==='info')session.getAccountInfo=never;
+   if(stage==='close')session.close=never;
+   const mkdir=session.root.mkdir;
+   session.root.mkdir=async name=>{
+    if(stage==='mkdir')return never();
+    const folder=await mkdir(name);
+    if(stage==='upload')folder.upload=()=>({complete:never()});
+    if(stage==='readback'){
+     const upload=folder.upload;
+     folder.upload=(opts,bytes)=>({complete:upload(opts,bytes).complete.then(node=>{node.download=()=>({async *[Symbol.asyncIterator](){await never();}});return node;})});
+    }
+    return folder;
+   };
+  }
+  return session;
+ },{accountTimeoutMs:25,closeTimeoutMs:5});
+ assert.equal(result.accountId,'b',stage+' must not prevent second account');
+ assert.deepEqual(opened,['a','b']);assert.equal(result.attempts[0].status,'failed');assert.equal(deleted.length,0);
+}
+reset();const lateBase=factory({});let release!:(session:MegaSession)=>void;
+const lateSession=await lateBase(a);opened.length=0;
+const late=await uploadMegaWithFailover([a,b],null,'mpcs-full-backup-late.zip',zip,3,async(account,signal)=>{
+ if(account.id==='a'){opened.push('a');return new Promise(resolve=>{release=resolve;});}return lateBase(account);
+},{accountTimeoutMs:25,closeTimeoutMs:5});
+assert.equal(late.accountId,'b');release(lateSession);await new Promise(resolve=>setImmediate(resolve));
+assert.deepEqual(uploads.map(u=>u.id),['b']);assert(closed.includes('a'));
+pass('Hung login/info/folder/upload/readback/logout cannot block next account; a late login is closed without a late duplicate upload');
+reset();const third=await uploadMegaWithFailover([a,{...b,enabled:false},c],null,'mpcs-full-backup-third.zip',zip,3,factory({a:'quota'}));assert.equal(third.accountId,'c');assert.deepEqual(opened,['a','c']);
+reset();const rotated=await uploadMegaWithFailover([a,b,c],'c','mpcs-full-backup-wrap.zip',zip,3,factory({c:'quota',a:'quota'}));assert.equal(rotated.accountId,'b');assert.deepEqual(opened,['c','a','b']);
+pass('Any enabled account may be the fallback: skip disabled entries, wrap priority exactly once, and retain the last verified account preference');
 // Isolated endpoint fixtures: no production requests or real MEGA accounts.
 process.env.NEXT_PUBLIC_SUPABASE_URL='https://mega-fixture.invalid';process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY='fixture-anon';process.env.SUPABASE_SERVICE_ROLE_KEY='fixture-service';
 const originalFetch=globalThis.fetch;let role='superadmin',status='active',dbFail=false;let stored=[{key:MEGA_ACCOUNTS_KEY,value:JSON.stringify([a,b])}],audit=0;
