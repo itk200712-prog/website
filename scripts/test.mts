@@ -27,8 +27,8 @@ const fontCss = readFileSync(join(root, "src/app/globals.css"), "utf8");
 const fontTailwind = readFileSync(join(root, "tailwind.config.ts"), "utf8");
 ok("Sinhala UI serves the owner-supplied Iskoola Pota font with bundled serif fallback, preserving Latin Inter",
   fontCss.includes('src: url("/fonts/IskoolaPota-Regular.ttf") format("truetype")') &&
-  fontCss.includes('unicode-range: U+0D80-0DFF') &&
-  fontCss.includes('--font-ui-sinhala: var(--font-inter), "Site Iskoola Pota Sinhala", var(--font-book), var(--font-sinhala), serif;') &&
+  fontCss.includes('unicode-range: U+0D80-0DFF, U+200C-200D;') &&
+  fontCss.includes('--font-ui-sinhala: "Site Iskoola Pota Sinhala", var(--font-inter), var(--font-book), var(--font-sinhala), serif;') &&
   fontCss.includes('html:lang(si) body {\n  --font-ui: var(--font-ui-sinhala);') &&
   fontCss.includes('html:lang(si) .font-book') &&
   fontTailwind.includes('sans: ["var(--font-ui)"]') && fontTailwind.includes('sinhala: ["var(--font-ui-sinhala)"]'));
@@ -1954,7 +1954,8 @@ ok("member/voter register update notice: default text + phone, admin show/hide p
   noticeDataSrc.includes('"register_update_notice"') &&
   noticeDataSrc.includes("parseRegisterNotice(map.get(\"register_update_notice\"))") &&
   noticeTypesSrc.includes("interface RegisterNoticeSetting") &&
-  noticeComponentSrc.includes("shouldShowRegisterNotice(notice, kind)") &&
+  noticeComponentSrc.includes("normalizeRegisterNotice(notice)") &&
+  noticeComponentSrc.includes("shouldShowRegisterNotice(setting, kind)") &&
   noticeComponentSrc.includes("tel:${dial}") &&
   noticeAdminSrc.includes("REGISTER_NOTICE_KEY") &&
   noticeAdminSrc.includes("Save Notice") &&

@@ -8,6 +8,7 @@
 import { AlertCircle, Phone, RefreshCw } from "lucide-react";
 import { useLang } from "@/lib/i18n";
 import {
+  normalizeRegisterNotice,
   noticeDialFromPhone,
   registerNoticeText,
   shouldShowRegisterNotice,
@@ -23,9 +24,10 @@ export function RegisterNotice({
 }) {
   const { lang } = useLang();
   const si = lang === "si";
-  if (!shouldShowRegisterNotice(notice, kind)) return null;
-
-  const setting = notice as RegisterNoticeSetting;
+  // Use the same normalised defaults for visibility, translated copy and phone.
+  // A fresh/unconfigured site may not yet have a saved notice.
+  const setting = normalizeRegisterNotice(notice);
+  if (!shouldShowRegisterNotice(setting, kind)) return null;
   const { title, message } = registerNoticeText(setting, lang);
   const dial = setting.phoneDial || noticeDialFromPhone(setting.phone);
   const pageLabel = kind === "member" ? (si ? "සාමාජික ලේඛනය" : "Member register") : si ? "ඡන්ද ලේඛනය" : "Voter register";

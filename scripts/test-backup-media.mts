@@ -605,6 +605,9 @@ source.tables.set('gallery_comments',[{id:'notification-comment',item_id:'notifi
   assert.equal(await zip.file('site-assets/public/fonts/IskoolaPota-NOTICE.txt')!.async('string'),readFileSync('public/fonts/IskoolaPota-NOTICE.txt','utf8'));
   for(const path of ['src/app/globals.css','tailwind.config.ts'])assert.equal(await zip.file('site-source/'+path)!.async('string'),readFileSync(path,'utf8'));
   pass('Actual ZIP preserves owner-supplied Iskoola Pota font bytes/hash, copyright notice and exact UI font configuration');
+  assert.equal(await zip.file('site-source/scripts/test-sinhala-typography.mts')!.async('string'),readFileSync('scripts/test-sinhala-typography.mts','utf8'));
+  assert((await zip.file('site-source/src/app/globals.css')!.async('string')).includes('U+200C-200D'));
+  pass('Actual backup source includes the Sinhala conjunct-font fix and its Unicode/browser regression test');
   for(const path of ['src/app/hub/hub.html','src/app/hub/route.ts','src/lib/hub-document.ts','src/lib/admin-locale.tsx','src/lib/member-session-window.ts','src/components/session-guard.tsx','src/app/globals.css'])assert.equal(await zip.file('site-source/'+path)!.async('string'),readFileSync(path,'utf8'));
   for(const path of ['recovery/RESPONSIBILITIES.json','recovery/AUTOMATIC-STEPS-SI.txt','recovery/MANUAL-ADMIN-STEPS-SI.txt'])assert(zip.file(path));
   const responsibilities=JSON.parse(await zip.file('recovery/RESPONSIBILITIES.json')!.async('string'));assert(responsibilities.manualOwnerAdmin.some((v:string)=>v.includes('deploy')));assert(responsibilities.neverAutomatic.includes('Execute uploaded SQL/code'));

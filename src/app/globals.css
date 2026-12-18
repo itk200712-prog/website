@@ -3,7 +3,8 @@
 @tailwind utilities;
 
 /* Owner-supplied original font, served locally so mobile devices need no
-   preinstalled Iskoola Pota. Limit this face to Sinhala; Latin remains Inter.
+   preinstalled Iskoola Pota. Include ZWJ/ZWNJ so Sinhala conjunct clusters
+   stay in one shaping font. Latin letters remain Inter.
    Only Regular was supplied: browsers synthesize bold, not a different face.
    Copyright/licensing context: public/fonts/IskoolaPota-NOTICE.txt. */
 @font-face {
@@ -12,7 +13,7 @@
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  unicode-range: U+0D80-0DFF;
+  unicode-range: U+0D80-0DFF, U+200C-200D;
 }
 
 /* ============================================================================
@@ -41,7 +42,7 @@ body {
   color: var(--ink);
   /* Keep the existing English-mode stack; share it with Tailwind font-sans. */
   --font-ui: var(--font-inter), "Iskoola Pota", var(--font-sinhala), "Noto Sans Sinhala", sans-serif;
-  --font-ui-sinhala: var(--font-inter), "Site Iskoola Pota Sinhala", var(--font-book), var(--font-sinhala), serif;
+  --font-ui-sinhala: "Site Iskoola Pota Sinhala", var(--font-inter), var(--font-book), var(--font-sinhala), serif;
   font-family: var(--font-ui);
 }
 
