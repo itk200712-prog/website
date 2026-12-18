@@ -1,4 +1,5 @@
 "use client";
+import {MegaAccountsSettings} from "@/components/mega-accounts-settings";
 import { AdminText, useAdminLocale } from "@/lib/admin-locale";
 
 import { readAuthPackets, restoreAuthPackets, type AuthPacket } from "@/lib/backup-auth-client";
@@ -103,9 +104,7 @@ function BackupRestorePage() {
   // 📅 Scheduled auto-backup (දවස් ගාණ + වෙලාව + Supabase/MEGA)
   const [sch, setSch] = useState<BackupScheduleSettings>(DEFAULT_SCHEDULE);
   const [settingsRevision, setSettingsRevision] = useState(0);
-  const [megaEmail, setMegaEmail] = useState("");
-  const [megaPwInput, setMegaPwInput] = useState("");
-  const [megaPwSaved, setMegaPwSaved] = useState(false);
+  const [megaAccountsReady, setMegaAccountsReady] = useState(false);
   const [cronSecret, setCronSecret] = useState("");
   const [showCronSql, setShowCronSql] = useState(false);
   const [savingSch, setSavingSch] = useState(false);
@@ -217,8 +216,7 @@ function BackupRestorePage() {
     if (sch.enabled && !sch.toSupabase && !sch.toMega) {
       return show("⚠ Backup එක යන තැනක් තෝරන්න — Supabase හරි MEGA හරි එකක්වත් on කරන්න");
     }
-    if (sch.toMega && !megaEmail.trim()) return show("⚠ MEGA email එක දාන්න");
-    if (sch.toMega && !megaPwSaved && !megaPwInput.trim()) return show("⚠ MEGA password එක දාන්න");
+    if (sch.toMega && !megaAccountsReady) return show("⚠ Save at least one enabled MEGA account first / මුලින් සක්‍රිය MEGA ගිණුමක් සුරකින්න");
     setSavingSch(true);
     try {
       const sb = await authedClient();
@@ -230,14 +228,6 @@ function BackupRestorePage() {
       };
       const { error } = await sb.from("system_settings").upsert(scheduleSettingsRows(next), { onConflict: "key" });
       if (error) throw new Error(error.message);
-      const emailErr = await setBackupSecret(SCHEDULE_SECRET_KEYS.megaEmail, megaEmail.trim());
-      if (emailErr) throw new Error(emailErr);
-      if (megaPwInput.trim()) {
-        const pwErr = await setBackupSecret(SCHEDULE_SECRET_KEYS.megaPassword, megaPwInput);
-        if (pwErr) throw new Error(pwErr);
-        setMegaPwSaved(true);
-        setMegaPwInput("");
-      }
       setSch(next);
       if (next.enabled) {
         if (!cronSecret.trim()) {
@@ -348,10 +338,8 @@ function BackupRestorePage() {
         const { data: secRows } = await sb
           .from("backup_secrets")
           .select("key,value")
-          .in("key", Object.values(SCHEDULE_SECRET_KEYS));
+          .in("key", [SCHEDULE_SECRET_KEYS.cronSecret]);
         const secMap = new Map(((secRows ?? []) as { key: string; value: string }[]).map((r) => [r.key, r.value]));
-        setMegaEmail(secMap.get(SCHEDULE_SECRET_KEYS.megaEmail) ?? "");
-        setMegaPwSaved(Boolean((secMap.get(SCHEDULE_SECRET_KEYS.megaPassword) ?? "").trim()));
         setCronSecret(secMap.get(SCHEDULE_SECRET_KEYS.cronSecret) ?? "");
       }
     })();
@@ -721,7 +709,6 @@ function BackupRestorePage() {
         { onlyTables: chosen, siteAssets: preview.siteAssets, mediaFiles: preview.mediaFiles, tableCounts: preview.tableCounts,verifyFiles:true,onFile:event=>setFileItems(items=>applyRestoreFileEvent(items,event)) }
       );
       // Reload restored credentials/settings; do not keep the pre-import form values.
-      setMegaPwInput("");
       setSettingsRevision(v => v + 1);
       const total = Object.values(restored).reduce((a, b) => a + b, 0);
       // 🔎 Import verify — backup එකේ ගාණ vs දැන් DB එකේ ඇත්ත ගාණ
@@ -1293,38 +1280,9 @@ insert into public.backup_secrets (key, value) values ('backup_download_password
           </label>
         </div>
 
-        {sch.toMega && (
-          <div className="mt-3 rounded-2xl border border-rose-200 bg-rose-50/60 p-4">
-            <div className="text-[12px] font-extrabold text-slate-800"><AdminText source={"🔴 MEGA ගිණුම"} /></div>
-            <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
-              <AdminText source={"Backup වලටම"} /><b><AdminText source={"වෙන්ම හදපු MEGA ගිණුමක්"} /></b> <AdminText source={"පාවිච්චි කරන්න. එහි"} /><b><AdminText source={"2FA දාලා තියෙන්න බෑ"} /></b> <AdminText source={"(auto login හිරවෙනවා). Password එක superadmin ලට විතරක් පෙනෙන රහස් තැනක save වෙනවා; ආයෙත් සම්පූර්ණයෙන් පෙන්වන්නේ නෑ."} /></p>
-            <div className="mt-2 grid gap-2 sm:grid-cols-3">
-              <input
-                type="email"
-                value={megaEmail}
-                onChange={(e) => setMegaEmail(e.target.value)}
-                placeholder={adminText("MEGA email එක")}
-                autoComplete="off"
-                className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[12.5px] outline-none focus:border-indigo-400"
-              />
-              <input
-                type="password"
-                value={megaPwInput}
-                onChange={(e) => setMegaPwInput(e.target.value)}
-                placeholder={megaPwSaved ? adminText("Password එක save වෙලා ✓ (අලුත් එකක් දාන්න නම් ලියන්න)") : adminText("MEGA password එක")}
-                autoComplete="new-password"
-                className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[12.5px] outline-none focus:border-indigo-400"
-              />
-              <input
-                type="text"
-                value={sch.megaFolder}
-                onChange={(e) => setSch({ ...sch, megaFolder: e.target.value })}
-                placeholder={adminText("Folder නම (උදා: MPCS Backups)")}
-                className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-[12.5px] outline-none focus:border-indigo-400"
-              />
-            </div>
-          </div>
-        )}
+        <div hidden={!sch.toMega}>
+          <MegaAccountsSettings key={settingsRevision} onReady={setMegaAccountsReady} />
+        </div>
 
         <div className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-[11.5px] leading-relaxed text-amber-800">
           <b><AdminText source={"⏰ Timer එක:"} /></b> <AdminText source={"පහත එක් SQL installer එක මුලින් Supabase SQL Editor එකේ run කරන්න. ඉන්පසු Schedule Save / Repair timer මගින් timer install/repair ස්වයංක්‍රීයව සිදුවේ. SQL එකට passwords/secrets paste කරන්න එපා."} />{cronSecret ? adminText("Cron secret එක තියෙනවා ✓") : adminText("Schedule Save කරන විට secret එක සෑදේ")} <AdminText source={"— පහත SQL එක copy කරලා"} /><b><AdminText source={"Supabase → SQL Editor"} /></b> <AdminText source={"එකේ"} /><b><AdminText source={"එක වරක්"} /></b> <AdminText source={"run කරන්න. ඊට පස්සේ දවස්/වෙලාව වෙනස් කරන හැම එකම මෙතැනින් විතරයි."} /><div className="mt-2 flex flex-wrap gap-2">

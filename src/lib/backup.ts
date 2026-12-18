@@ -1020,7 +1020,7 @@ export async function verifyRestore(
 /* ------------------------------------------------------------- SECRETS --- */
 export async function getBackupSecrets(): Promise<{ download: string; importPw: string; encryption: string } | null> {
   const sb = await authedClient();
-  const { data, error } = await sb.from("backup_secrets").select("key, value");
+  const { data, error } = await sb.from("backup_secrets").select("key, value").in("key", ["backup_download_password", "backup_import_password", "backup_encryption_password"]);
   if (error || !data) return null;
   const map = new Map(data.map((r: { key: string; value: string }) => [r.key, r.value]));
   return {

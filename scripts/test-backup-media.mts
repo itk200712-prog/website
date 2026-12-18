@@ -161,7 +161,10 @@ async function reexport(db: FakeDB) {
 
 const source = new FakeDB('https://backup-source.invalid');
 // Synthetic only: passwords deliberately resemble media URLs/JSON/inline data.
+const multiMegaFixture=[{id:'legacy',email:'fixture1@example.invalid',password:'  synthetic-only-password  ',enabled:true,folder:'MPCS Primary'},{id:'fallback',email:'fixture2@example.invalid',password:'fixture-not-real-2',enabled:true,folder:'MPCS Fallback'}];
 const secretRows = [
+ {key:'mega_accounts_v1',value:JSON.stringify(multiMegaFixture)},
+ {key:'mega_rotation_v1',value:JSON.stringify({activeId:'fallback',attempts:[]})},
  {key:'mega_email',value:'synthetic-mega@example.invalid'},
  {key:'mega_password',value:'  https://secrets-never-fetch.invalid/password.png  '},
  {key:'smtp_host',value:'smtp.example.invalid'}, {key:'smtp_port',value:'587'},
@@ -745,6 +748,11 @@ source.tables.set('gallery_comments',[{id:'notification-comment',item_id:'notifi
   assert.equal(scheduledSecrets.encryptionPassword,encodedUrl);
   const restoredSettingMap=new Map(encryptedTarget.tables.get('system_settings')!.map(row=>[row.key,row.value]));
   assert.deepEqual(parseScheduleSettings(key=>restoredSettingMap.get(key)),scheduleFixture);
+  const {readMegaAccounts}=await import('../src/lib/mega-accounts');
+  assert.deepEqual(readMegaAccounts(restoredSecretRows),multiMegaFixture);
+  assert.equal(JSON.parse(restoredSecretRows.find(r=>r.key==='mega_rotation_v1')!.value).activeId,'fallback');
+  for(const path of ['src/lib/mega-accounts.ts','src/lib/mega-backup-server.ts','src/components/mega-accounts-settings.tsx','src/app/api/admin/mega-accounts/route.ts','scripts/test-mega-failover.mts'])assert.equal(await zip.file('site-source/'+path)!.async('string'),readFileSync(path,'utf8'));
+  pass('Actual encrypted ZIP restores every MEGA account/password byte, priority, per-account folder and rotation state; actual source archive includes failover/config/API/UI/tests');
   pass('Real encrypted full ZIP restores exact MEGA/SMTP/cron/import/download/encryption and future secrets plus hourly/350-copy destination settings; scheduler parser consumes restored values');
   const savedServiceKey=process.env.SUPABASE_SERVICE_ROLE_KEY;process.env.SUPABASE_SERVICE_ROLE_KEY='synthetic-service-key';
   const savedFetch=globalThis.fetch;

@@ -980,10 +980,10 @@ ok("backup: scheduled run is locked + uploads are verified before reporting succ
   scheduledRouteSrc.includes("backup_schedule_running_at") &&
   scheduledRouteSrc.includes("already_running") &&
   scheduledRouteSrc.includes("async function clearRunLock") &&
-  scheduledRouteSrc.includes("MEGA verify failed") &&
+  readFileSync(join(root,"src/lib/mega-backup-server.ts"),"utf8").includes("MEGA verify failed") &&
   scheduledRouteSrc.includes("Supabase verify failed") &&
-  scheduledRouteSrc.includes("async function megaChildren") &&
-  scheduledRouteSrc.includes("files වැඩිම එක තෝරනවා"));
+  scheduledRouteSrc.includes("uploadMegaWithFailover") &&
+  readFileSync(join(root,"src/lib/mega-backup-server.ts"),"utf8").includes("sha256"));
 
 ok("security: schema.sql (default passwords) is server-only — not in the browser bundle",
   schemaRouteSrc.includes("auth/v1/user") &&
@@ -1535,7 +1535,7 @@ ok("schedule: route is secret-gated, builds the SAME full ZIP as manual (Encrypt
   backupSrc.includes("gatherWorker") &&
   backupSrc.includes('compression: "STORE"') &&
   scheduledBackupSrc.includes('"application/zip"') &&
-  scheduledBackupSrc.includes('await import("megajs")') &&
+  readFileSync(join(root,"src/lib/mega-backup-server.ts"),"utf8").includes("import('megajs')") &&
   scheduledBackupSrc.includes("uploadToMega") &&
   scheduledBackupSrc.includes("uploadToSupabase") &&
   scheduledBackupSrc.includes("force") &&
@@ -1550,7 +1550,7 @@ ok("schedule: Admin card (interval/time/destinations/encrypt/MEGA/cron SQL/test 
   adminBackupSrc.includes("testScheduleRun") &&
   adminBackupSrc.includes("buildCronSql") &&
   adminBackupSrc.includes("generateCronSecret") &&
-  adminBackupSrc.includes("megaEmail") &&
+  adminBackupSrc.includes("MegaAccountsSettings") &&
   backupSrc.includes('"mega_password"') &&
   backupSrc.includes('"backup_cron_secret"') &&
   backupTables.includes("backup_secrets"));

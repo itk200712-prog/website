@@ -1,3 +1,5 @@
+import {MEGA_ACCOUNTS_KEY,MEGA_STATE_KEY,readMegaAccounts} from '@/lib/mega-accounts';
+import {uploadMegaWithFailover,MegaFailoverError,type MegaAttempt} from '@/lib/mega-backup-server';
 import {attachFileEvidence} from '@/lib/backup-file-evidence';
 // ============================================================================
 //  POST /api/scheduled-backup — නියමිත දවස්/වෙලාවට auto backup (server only)
@@ -255,121 +257,22 @@ async function uploadToSupabase(fileName: string, zip: Buffer, keep: number): Pr
   }
 }
 
-// ── MEGA destination ──
-type MegaFileLike = {
-  name: string | null;
-  directory: boolean;
-  timestamp?: number;
-  children?: MegaFileLike[];
-  reload?: (deep?: boolean) => Promise<unknown>;
-  loadAttributes?: () => Promise<unknown>;
-  upload: (opts: { name: string; size: number }, source: Buffer) => { complete: Promise<MegaFileLike> };
-  mkdir: (name: string) => Promise<MegaFileLike>;
-  delete: (permanent?: boolean) => Promise<void>;
-};
-type MegaStorageLike = {
-  ready: Promise<MegaStorageLike>;
-  root: MegaFileLike;
-  mkdir: (name: string) => Promise<MegaFileLike>;
-  close: () => Promise<void>;
-};
-
-/** MEGA root/folder එකේ children refresh කරනවා — list එක හිස් නම් reload කරලා ආයෙ බලයි */
-async function megaChildren(folder: MegaFileLike): Promise<MegaFileLike[]> {
-  const reload = (folder as unknown as { reload?: (deep?: boolean) => Promise<unknown>; loadAttributes?: () => Promise<unknown> });
-  try {
-    if (reload.reload) await reload.reload();
-    else if (reload.loadAttributes) await reload.loadAttributes();
-  } catch {
-    /* reload බැරි වුණත් දැනට තියෙන list එකෙන් යනවා */
-  }
-  return folder.children ?? [];
-}
-
-/**
- * MEGA upload — "MPCS Backups" folder එක **හොයාගෙන** ඒකට upload කරයි.
- * (කලින් `root.children` හිස් නම් — MEGA root list එක lazy load නිසා —
- *  එකම නමින් අලුත් folder එකක් හැදිලා backup එක වෙන folder එකකට යන ප්‍රශ්නය තිබ්බා.
- *  දැන් reload කරලා බලනවා, හම්බුණොත් ඒකම පාවිච්චි කරනවා. upload එකට පස්සේ
- *  නැවත list කරලා file එක ඇත්තටම තියෙනවද verify කරනවා — නැත්නම් error.)
- */
-async function uploadToMega(
-  email: string,
-  password: string,
-  folderName: string,
-  fileName: string,
-  zip: Buffer,
-  keep: number
-): Promise<{ folder: string }> {
-  const mega = (await import("megajs")) as unknown as {
-    Storage: new (opts: { email: string; password: string; keepalive?: boolean }) => MegaStorageLike;
-  };
-  const openStorage = async () =>
-    await new mega.Storage({ email, password, keepalive: false }).ready;
-  let storage = await openStorage();
-  try {
-    // ① folder එක හොයනවා (children reload කරලා) — නැත්නම් අලුතින් හදනවා
-    let root = await megaChildren(storage.root);
-    let candidates = root.filter((f) => f.directory && (f.name ?? "") === folderName);
-    // එකම නමින් folders කිහිපයක් තිබ්බොත් (පරණ duplicate) → files වැඩිම එක තෝරනවා
-    let folder = candidates[0];
-    if (candidates.length > 1) {
-      let best = -1;
-      for (const c of candidates) {
-        const kids = await megaChildren(c);
-        if (kids.length > best) {
-          best = kids.length;
-          folder = c;
-        }
-      }
-    }
-    if (!folder) folder = await storage.mkdir(folderName);
-    // ② upload (එක වරක් fail වුණොත් MEGA session එක අලුතින් අරගෙන ආයෙ එක වරක්)
-    const put = async (f: MegaFileLike) => {
-      await f.upload({ name: fileName, size: zip.length }, zip).complete;
-    };
-    try {
-      await put(folder);
-    } catch {
-      try {
-        await storage.close();
-      } catch {
-        /* ignore */
-      }
-      storage = await openStorage();
-      root = await megaChildren(storage.root);
-      candidates = root.filter((f) => f.directory && (f.name ?? "") === folderName);
-      folder = candidates[0] ?? (await storage.mkdir(folderName));
-      await put(folder);
-    }
-    // ③ verify — folder එකේ ඇත්තටම අලුත් file එක තියෙනවද?
-    const after = await megaChildren(folder);
-    const mine = after
-      .filter((f) => !f.directory)
-      .sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0) || String(b.name).localeCompare(String(a.name)));
-    if (!mine.some((f) => f.name === fileName)) {
-      throw new Error(`MEGA verify failed — "${fileName}" folder එකේ හමු වුණේ නෑ`);
-    }
-    // ④ පරණ ඒවා (keep ගාණට වඩා) මකනවා
-    const autoFiles = mine.filter(
-      (f) => (f.name ?? "").startsWith("mpcs-full-backup-") || (f.name ?? "").startsWith("database-")
-    );
-    for (const stale of autoFiles.slice(keep)) {
-      try {
-        await stale.delete(true);
-      } catch {
-        /* එක file එකක් මකන්න බැරි වුණත් දිගටම යනවා */
-      }
-    }
-    const dupNote = candidates.length > 1 ? ` (folders ${candidates.length})` : "";
-    return { folder: `${folderName}${dupNote}` };
-  } finally {
-    try {
-      await storage.close();
-    } catch {
-      /* ignore */
-    }
-  }
+// MEGA credentials stay server-side. Saved multi-account config supersedes legacy keys.
+async function uploadToMega(fileName:string,zip:Buffer,folder:string,keep:number){
+ const rows=await restGet('backup_secrets?select=key,value&key=in.('+[MEGA_ACCOUNTS_KEY,MEGA_STATE_KEY,'mega_email','mega_password'].join(',')+')',SERVICE_KEY) as {key:string;value:string}[]|null;
+ if(!rows)throw Error('MEGA configuration unavailable');
+ const accounts=readMegaAccounts(rows,folder);let activeId:string|null=null;
+ try{const stored=JSON.parse(rows.find(r=>r.key===MEGA_STATE_KEY)?.value??'null')?.activeId;activeId=accounts.some(a=>a.id===stored)?stored:null;}catch{/* default priority */}
+ async function observe(attempts:MegaAttempt[],newActive:string|null){
+  const safe={activeId:newActive,at:new Date().toISOString(),attempts};
+  const response=await fetch(`${SUPA_BASE}/rest/v1/backup_secrets?on_conflict=key`,{method:'POST',headers:svcHeaders({'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'}),body:JSON.stringify([{key:MEGA_STATE_KEY,value:JSON.stringify(safe)}]),cache:'no-store'});
+  const audit=await fetch(`${SUPA_BASE}/rest/v1/admin_activity_logs`,{method:'POST',headers:svcHeaders({'Content-Type':'application/json',Prefer:'return=minimal'}),body:JSON.stringify({actor:'System',actor_role:'service_role',action:'MEGA_BACKUP_FAILOVER',detail:JSON.stringify(safe)}),cache:'no-store'});
+  return response.ok&&audit.ok;
+ }
+ try{const result=await uploadMegaWithFailover(accounts,activeId,fileName,zip,keep);
+  const recorded=await observe(result.attempts,result.accountId).catch(()=>false);
+  return {...result,recorded};
+ }catch(error){if(error instanceof MegaFailoverError){await observe(error.attempts,activeId).catch(()=>false);throw Error('MEGA accounts failed: '+error.attempts.map(a=>a.accountId+'='+a.reason).join(', '));}throw Error('MEGA configuration unavailable');}
 }
 
 async function pruneBackupHistory(): Promise<void> {
@@ -441,7 +344,7 @@ export async function GET() {
     backupRevision: "encrypted-media-timer-v2",
     serverTime: new Date().toISOString(),
     cronReady: Boolean(secrets.cronSecret),
-    megaConfigured: Boolean(secrets.megaEmail && secrets.megaPassword),
+    megaConfigured: await restGet('backup_secrets?select=key,value&key=in.('+[MEGA_ACCOUNTS_KEY,'mega_email','mega_password'].join(',')+')',SERVICE_KEY).then(rows=>{try{return readMegaAccounts((rows??[]) as {key:string;value:string}[]).some(a=>a.enabled&&a.password);}catch{return false;}}),
     encryptionConfigured: Boolean(secrets.encryptionPassword),
     enabled: settings.enabled,
   });
@@ -554,16 +457,13 @@ export async function POST(req: NextRequest) {
         .catch((e: Error) => void failed.push(`Supabase: ${e.message}`))
     );
   }
+  const megaNotes:string[]=[];
   if (settings.toMega) {
-    if (secrets.megaEmail && secrets.megaPassword) {
-      uploads.push(
-        uploadToMega(secrets.megaEmail, secrets.megaPassword, settings.megaFolder, fileName, built.zip, settings.keepCount)
-          .then((r) => void done.push(`MEGA${r?.folder ? ` (${r.folder})` : ""}`))
-          .catch((e: Error) => void failed.push(`MEGA: ${e.message}`))
-      );
-    } else {
-      failed.push("MEGA: email/password save කරලා නෑ");
-    }
+    uploads.push(uploadToMega(fileName,built.zip,settings.megaFolder,settings.keepCount)
+      .then(r=>{done.push(`MEGA (${r.accountId} / ${r.folder}; SHA-256 verified)`);
+        megaNotes.push(...r.attempts.filter(a=>a.status==='failed').map(a=>`MEGA attempt failed: ${a.accountId} (${a.reason}); next account tried`));
+        megaNotes.push(...r.warnings);if(!r.recorded)megaNotes.push('MEGA attempt activity/state save failed');})
+      .catch((e:Error)=>void failed.push(e.message)));
   }
   await Promise.all(uploads);
 
@@ -579,6 +479,7 @@ export async function POST(req: NextRequest) {
     encryptWarning,
     done.length ? `Saved to: ${done.join(" + ")}` : "",
     failed.length ? `Failed: ${failed.join("; ")}` : "",
+    ...megaNotes,
     `Took ${Math.round((Date.now() - startedAt) / 1000)}s`,
   ]
     .filter(Boolean)
@@ -591,7 +492,7 @@ export async function POST(req: NextRequest) {
     fileType: encrypted ? "ZIP — Full backup (encrypted database.sql + schema.sql + registers + site files)"
       : "ZIP — Full backup (database.sql + schema.sql + registers + site files)",
     fileSize: built.zip.length, durationMs: Date.now() - startedAt,
-    destinations: done, failures: failed, rows: built.totalRows, tables: built.tables, images: built.images, mediaCoverage: built.mediaCoverage,
+    destinations: done, failures: [...failed,...megaNotes], rows: built.totalRows, tables: built.tables, images: built.images, mediaCoverage: built.mediaCoverage,
     encrypted, schedule: force ? "Manual test run" : `Every ${settings.intervalHours}h from save time (${nextRunLabel(settings)})`,
   };
   let queueKey = "";
@@ -628,7 +529,7 @@ export async function POST(req: NextRequest) {
     emailReportPending: emailOutcome.pending,
     emailReportDelivery: "unconfirmed",
     emailReportError: reportError,
-    warnings: [encryptWarning, retryWarning, ...failed, ...(emailOutcome.pending ? [`Backup saved, but report email is pending: ${reportError || "SMTP retry queued"}`] : [])].filter(Boolean),
+    warnings: [encryptWarning, retryWarning, ...megaNotes, ...failed, ...(emailOutcome.pending ? [`Backup saved, but report email is pending: ${reportError || "SMTP retry queued"}`] : [])].filter(Boolean),
   });
   } catch (error) { await observe("failed", { reason: "unexpected_error" }); throw error; }
   finally { await clearRunLock(); }
